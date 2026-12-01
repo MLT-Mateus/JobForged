@@ -22,9 +22,34 @@ function LoadingLabel({ loading, idle }: { loading: boolean; idle: string }) {
 export function LoginClient({emailChanged=false}:{emailChanged?:boolean}={}) {
   const router = useRouter();
   const [values, setValues] = useState<LoginValues>({ identifier: "", password: "" });
+  const [authMode, setAuthMode] = useState<"login" | "recovery">("login");
+  const [recoveryLoading, setRecoveryLoading] = useState(false);
+  const [recoverySent, setRecoverySent] = useState(false);
   const [errors, setErrors] = useState<FieldErrors<LoginValues>>({});
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<ToastNotice | null>(null);
+
+  async function submitRecovery(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setNotice(null);
+    const email = values.identifier.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      focusFirstInvalid(event.currentTarget, ["email"]);
+      setNotice(createToastNotice({ kind: "danger", title: "Confira o e-mail", text: "Informe um endereço de e-mail válido." }));
+      return;
+    }
+    setRecoveryLoading(true);
+    try {
+      const result = await requestPasswordRecovery(email);
+      if (!result.ok) {
+        setNotice(createToastNotice({ kind: "danger", title: "Não foi possível solicitar", text: result.message }));
+        return;
+      }
+      setRecoverySent(true);
+    } finally {
+      setRecoveryLoading(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,11 +81,15 @@ export function LoginClient({emailChanged=false}:{emailChanged?:boolean}={}) {
   return (
     <AuthShell compact>
       <div className="auth-heading">
-        <p className="auth-eyebrow">Bem-vindo de volta</p>
-        <h1>Acesse sua conta</h1>
-        <p>{emailChanged?'E-mail de acesso alterado. Entre com o novo endereço e sua senha atual.':'Entre com o e-mail e a senha da sua conta empresarial.'}</p>
+        <p className="auth-eyebrow">{authMode === "login" ? "Bem-vindo de volta" : "Recuperação de acesso"}</p>
+        <h1>{authMode === "login" ? "Acesse sua conta" : recoverySent ? "Confira seu e-mail" : "Esqueceu sua senha?"}</h1>
+        <p>{authMode === "login"
+          ? (emailChanged ? 'E-mail de acesso alterado. Entre com o novo endereço e sua senha atual.' : 'Entre com o e-mail e a senha da sua conta empresarial.')
+          : recoverySent
+            ? "Se houver uma conta associada a esse endereço, enviaremos as instruções para redefinir a senha."
+            : "Informe o e-mail da sua conta empresarial para receber um link seguro de recuperação."}</p>
       </div>
-      <form className="auth-form" noValidate onSubmit={submit}>
+      {authMode === "login" && <form className="auth-form" noValidate onSubmit={submit}>
         <TextField
           name="email"
           type="email"
@@ -90,16 +119,33 @@ export function LoginClient({emailChanged=false}:{emailChanged?:boolean}={}) {
           }}
           error={errors.password}
         />
-        <Link className="auth-link-button auth-recovery" href="/recuperar-senha">Esqueci minha senha</Link>
+        <button type="button" className="auth-link-button auth-recovery" onClick={() => { setRecoverySent(false); setAuthMode("recovery"); }}>Esqueci minha senha</button>
         <ActionButton type="submit" disabled={loading} className="auth-submit">
           <LoadingLabel loading={loading} idle="Entrar" />
         </ActionButton>
-      </form>
-      <div className="auth-switch">
+      </form>}
+      {authMode === "recovery" && !recoverySent && <form className="auth-form" noValidate onSubmit={submitRecovery}>
+        <TextField
+          name="email"
+          type="email"
+          label="E-mail da conta"
+          placeholder="nome@empresa.com"
+          icon={Mail}
+          autoComplete="email"
+          maxLength={254}
+          value={values.identifier}
+          onChange={event => setValues(current => ({ ...current, identifier: event.target.value.slice(0, 254) }))}
+        />
+        <div className="auth-security-note"><LockKeyhole />Por segurança, a página sempre confirma a solicitação sem revelar se o e-mail está cadastrado.</div>
+        <ActionButton type="submit" disabled={recoveryLoading} className="auth-submit"><LoadingLabel loading={recoveryLoading} idle="Enviar link de recuperação" /></ActionButton>
+      </form>}
+      {authMode === "recovery" && recoverySent && <button type="button" className="auth-link-button" onClick={() => setRecoverySent(false)}>Usar outro e-mail ou solicitar outro link</button>}
+      {authMode === "recovery" && <button type="button" className="auth-back" onClick={() => setAuthMode("login")}><ArrowLeft />Voltar ao login</button>}
+      {authMode === "login" && <div className="auth-switch">
         <span>Sua empresa ainda não possui conta?</span>
         <Link href="/cadastro">Cadastrar empresa grátis</Link>
-      </div>
-      <Link className="auth-back" href="/"><ArrowLeft />Voltar ao início</Link>
+      </div>}
+      {authMode === "login" && <Link className="auth-back" href="/"><ArrowLeft />Voltar ao início</Link>}
       {notice && <AppToast notice={notice} onClose={() => setNotice(null)} />}
     </AuthShell>
   );
