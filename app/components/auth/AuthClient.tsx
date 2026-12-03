@@ -6,7 +6,7 @@ import { safeReturnPath } from "@/app/components/system/safe-return";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Building2, Check, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
-import { ActionButton, AppToast, CheckboxField, TextField, createToastNotice, showAppToast, type ToastNotice } from "@/app/components/ui";
+import { ActionButton, AppToast, CheckboxField, SelectField, TextField, createToastNotice, showAppToast, type ToastNotice } from "@/app/components/ui";
 import { maskCnpj, maskPhone, normalizeText, passwordRules, validateLogin, validateSignup, type LoginValues, type SignupValues } from "./auth-validation";
 import { requestPasswordRecovery, signInCompany, signUpCompany, updateRecoveredPassword } from "./auth-service";
 import { focusFirstInvalid } from "./focus-first-invalid";
@@ -364,15 +364,18 @@ export function SignupClient() {
   );
 }
 
-export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", recoveryType = "" }: { reset?: boolean; initialTokenHash?: string; recoveryType?: string }) {
+export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", recoveryType = "", canResume = false }: { reset?: boolean; initialTokenHash?: string; recoveryType?: string; canResume?: boolean }) {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [requestSent, setRequestSent] = useState(false);
   const [notice, setNotice] = useState<ToastNotice | null>(null);
-  const [recoveryStatus, setRecoveryStatus] = useState<"checking" | "link" | "ready" | "done" | "invalid">(
-    !reset ? "checking" : (recoveryType === "recovery" || recoveryType === "invite") && initialTokenHash ? "ready" : "invalid",
-  );
+  const [recoveryStatus, setRecoveryStatus] = useState<"ready" | "done" | "invalid">(initialTokenHash || canResume ? "ready" : "invalid");
+  const [recoveryError, setRecoveryError] = useState("Este link é inválido, expirou ou já foi usado. Solicite uma nova recuperação para continuar.");
   const [tokenHash, setTokenHash] = useState(initialTokenHash);
+  const [factors, setFactors] = useState<Array<{id: string; name: string}>>([]);
+  const [factorId, setFactorId] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpError, setOtpError] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordError, setPasswordError] = useState("");
@@ -403,6 +406,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
 
   async function saveNewPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return;
     setNotice(null);
     if (Object.values(rules).some((valid) => !valid)) {
       setPasswordError(!rules.maxBytes?"Esta senha é longa demais para o serviço de acesso. Tente uma frase mais curta.":"Use ao menos 8 caracteres, com maiúscula, minúscula, número e símbolo.");
@@ -420,17 +424,41 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
     }
     setPasswordError("");
     setConfirmPasswordError("");
+    if (factors.length && otp.length !== 6) {
+      setOtpError("Digite os seis dígitos do aplicativo autenticador.");
+      focusFirstInvalid(event.currentTarget, ["recovery-otp"]);
+      return;
+    }
+    setOtpError("");
     setLoading(true);
     try {
-      const result = await updateRecoveredPassword(password, confirmPassword, tokenHash, recoveryType === "invite" ? "invite" : "recovery");
+      const result = await updateRecoveredPassword(password, confirmPassword, tokenHash, recoveryType, factorId, otp);
+      if (result.linkVerified || (result.ok && !result.requiresMfa)) {
+        setTokenHash("");
+        window.history.replaceState(null, "", "/redefinir-senha");
+      }
       if (!result.ok) {
-        if (result.status === 400 || result.status === 401) {
+        if (["invalid_link", "restart_recovery", "recovery_blocked"].includes(result.code ?? "")) {
           setRecoveryStatus("invalid");
+          setRecoveryError(result.message);
           setTokenHash("");
+          setPassword("");
+          setConfirmPassword("");
           window.history.replaceState(null, "", "/redefinir-senha");
         }
-        setNotice(createToastNotice({ kind: "danger", title: "Não foi possível atualizar", text: result.message }));
-        if (result.message.toLowerCase().includes("expirou")) setRecoveryStatus("invalid");
+        if (result.code === "invalid_code") {
+          setOtp("");
+          setOtpError(result.message);
+          focusFirstInvalid(event.currentTarget, ["recovery-otp"]);
+        } else if (!["invalid_link", "restart_recovery", "recovery_blocked"].includes(result.code ?? "")) {
+          setNotice(createToastNotice({ kind: "danger", title: "Não foi possível atualizar", text: result.message }));
+        }
+        return;
+      }
+      if (result.requiresMfa && result.factors?.length) {
+        setFactors(result.factors);
+        setFactorId(result.factors[0].id);
+        setOtp("");
         return;
       }
       setPassword("");
@@ -452,7 +480,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
           ? "Use o link de recuperação enviado para seu e-mail e crie uma nova senha segura."
           : requestSent
             ? "Se houver uma conta associada a esse endereço, enviaremos as instruções para redefinir a senha."
-            : "Informe o e-mail da sua conta empresarial para receber um link seguro de recuperação."}</p>
+            : "Informe o e-mail da sua conta JobForged para receber um link de recuperação."}</p>
       </div>
       {!reset && !requestSent && <form className="auth-form" noValidate onSubmit={sendRecovery}>
         <TextField
@@ -473,14 +501,12 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
       </form>}
       {!reset && requestSent && <button type="button" className="auth-link-button" onClick={() => setRequestSent(false)}>Usar outro e-mail ou solicitar outro link</button>}
 
-      {reset && recoveryStatus === "checking" && <p role="status" className="auth-security-note">Preparando sua sessão segura…</p>}
-
       {reset && recoveryStatus === "ready" && <form className="auth-form" noValidate onSubmit={saveNewPassword}>
         <TextField
           name="new-password"
           type="password"
           label="Nova senha"
-          placeholder="Crie uma senha segura"
+          placeholder="Crie uma senha..."
           icon={LockKeyhole}
           autoComplete="new-password"
           value={password}
@@ -499,14 +525,19 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
           name="confirm-password"
           type="password"
           label="Confirme a nova senha"
-          placeholder="Digite a senha novamente"
+          placeholder="Repita a senha..."
           icon={LockKeyhole}
           autoComplete="new-password"
           value={confirmPassword}
           onChange={event => { setConfirmPassword(event.target.value); setConfirmPasswordError(""); }}
           error={confirmPasswordError}
         />
-        <div className="auth-security-note"><LockKeyhole />Ao concluir, as sessões anteriores da conta serão encerradas.</div>
+        {factors.length > 0 && <>
+          <p role="status" className="auth-security-note"><LockKeyhole />Para concluir, confirme o código do autenticador da sua conta JobForged.</p>
+          {factors.length > 1 && <SelectField label="Autenticador" value={factorId} onValueChange={value => { setFactorId(value); setOtp(""); setOtpError(""); }} options={factors.map(factor => ({value: factor.id, label: factor.name}))} />}
+          <TextField name="recovery-otp" label="Código do autenticador" format="otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} error={otpError} onChange={event => { setOtp(event.target.value.replace(/\D/g, "").slice(0, 6)); setOtpError(""); }} />
+        </>}
+        <p className="auth-security-note"><LockKeyhole />Ao concluir, as sessões anteriores da conta serão encerradas.</p>
         <ActionButton type="submit" disabled={loading} className="auth-submit">
           <LoadingLabel loading={loading} idle="Salvar nova senha" />
         </ActionButton>
@@ -518,7 +549,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
         <p>Sua nova senha já pode ser usada para entrar na JobForged. Por segurança, entre novamente com a nova senha.</p>
       </div>}
 
-      {reset && recoveryStatus === "invalid" && <div className="auth-security-note"><LockKeyhole />Este link é inválido ou expirou. Solicite uma nova recuperação para continuar.</div>}
+      {reset && recoveryStatus === "invalid" && <div role="alert" className="auth-security-note"><LockKeyhole />{recoveryError}</div>}
       <Link className="auth-back" href="/login"><ArrowLeft />Voltar ao login</Link>
       {reset && recoveryStatus === "invalid" && <Link className="auth-back" href="/recuperar-senha"><Mail />Solicitar outro link</Link>}
       {notice && <AppToast notice={notice} onClose={() => setNotice(null)} />}

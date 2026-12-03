@@ -12,6 +12,7 @@ export type SupabaseAuthConfig = { url: string; anonKey: string };
 const ACCESS_COOKIE = "jf_auth_access";
 const REFRESH_COOKIE = "jf_auth_refresh";
 const PASSWORD_RECOVERY_COOKIE = "jf_password_recovery";
+const RECOVERY_ACCESS_COOKIE = "jf_recovery_access";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
 export function getSupabaseConfig(): SupabaseAuthConfig | null {
@@ -25,7 +26,7 @@ export function isSupabaseConfigured() {
   return Boolean(getSupabaseConfig());
 }
 
-export function getCookie(request: NextRequest, name: string) {
+export function getCookie(request: Pick<NextRequest, "headers">, name: string) {
   const prefix = `${name}=`;
   const value = request.headers.get("cookie")?.split(";").map(part => part.trim()).find(part => part.startsWith(prefix))?.slice(prefix.length);
   if (!value) return null;
@@ -46,13 +47,19 @@ export function setPasswordRecoveryCookie(headers: Headers, nonce: string) {
   headers.append("Set-Cookie", serializeCookie(PASSWORD_RECOVERY_COOKIE, nonce, 15 * 60));
 }
 
-export function hasPasswordRecoveryCookie(request: NextRequest) {
-  return /^[0-9a-f]{64}$/.test(getCookie(request, PASSWORD_RECOVERY_COOKIE) || "");
+export function setRecoveryAccessCookie(headers: Headers, token: string) {
+  headers.append("Set-Cookie", serializeCookie(RECOVERY_ACCESS_COOKIE, token, 10 * 60));
+}
+
+export function getRecoveryAccess(request: Pick<NextRequest, "headers">) {
+  const nonce = getCookie(request, PASSWORD_RECOVERY_COOKIE);
+  const token = getCookie(request, RECOVERY_ACCESS_COOKIE);
+  return nonce && /^[a-f0-9]{64}$/.test(nonce) && token ? { nonce, token } : null;
 }
 
 export function clearPasswordRecoveryCookie(headers: Headers) {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  headers.append("Set-Cookie", `${PASSWORD_RECOVERY_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`);
+  headers.append("Set-Cookie", serializeCookie(PASSWORD_RECOVERY_COOKIE, "", 0));
+  headers.append("Set-Cookie", serializeCookie(RECOVERY_ACCESS_COOKIE, "", 0));
 }
 
 export function clearSessionCookies(headers: Headers) {

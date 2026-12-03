@@ -4,7 +4,9 @@ import {publicError} from '@/app/lib/api-response';
 import { useEffect, useState } from "react";
 import type { LoginValues, SignupValues } from "./auth-validation";
 
-type AuthResult = { ok: true; requiresConfirmation?: boolean; message?: string; status?: number } | { ok: false; message: string; status?: number };
+type RecoveryFactor = { id: string; name: string };
+type RecoveryResult = { linkVerified?: boolean; code?: string; requiresMfa?: boolean; factors?: RecoveryFactor[] };
+type AuthResult = RecoveryResult & ({ ok: true; requiresConfirmation?: boolean; message?: string; status?: number } | { ok: false; message: string; status?: number });
 export type AuthSessionState = {
   authenticated: boolean;
   checking: boolean;
@@ -24,9 +26,9 @@ async function postAuth(path: string, body?: unknown): Promise<AuthResult> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body ?? {}),
     });
-    const payload = (await response.json().catch(() => ({}))) as { message?: string; requiresConfirmation?: boolean };
-    if (!response.ok) return { ok: false, message: publicError(payload.message,"Não foi possível concluir a solicitação. Confira os dados e tente novamente."), status: response.status };
-    return { ok: true, requiresConfirmation: payload.requiresConfirmation, message: payload.message, status: response.status };
+    const payload = (await response.json().catch(() => ({}))) as RecoveryResult & { message?: string; requiresConfirmation?: boolean };
+    if (!response.ok) return { ok: false, message: publicError(payload.message,"Não foi possível concluir a solicitação. Confira os dados e tente novamente."), status: response.status, linkVerified: payload.linkVerified, code: payload.code };
+    return { ok: true, requiresConfirmation: payload.requiresConfirmation, message: payload.message, status: response.status, linkVerified: payload.linkVerified, requiresMfa: payload.requiresMfa, factors: payload.factors };
   } catch {
     return { ok: false, message: "Serviço de autenticação indisponível. Tente novamente em instantes." };
   }
@@ -53,12 +55,8 @@ export function requestPasswordRecovery(email: string) {
   return postAuth("recover", { email: email.trim().toLowerCase() });
 }
 
-export function verifyPasswordRecovery(tokenHash: string, type: "recovery" | "invite" = "recovery") {
-  return postAuth("recovery/session", { tokenHash, type });
-}
-
-export function updateRecoveredPassword(password: string, confirmPassword: string, tokenHash = "", type = "recovery") {
-  return postAuth("recovery/password", { password, confirmPassword, tokenHash, type });
+export function updateRecoveredPassword(password: string, confirmPassword: string, tokenHash: string, type: string, factorId: string, otp: string) {
+  return postAuth("recovery/password", { password, confirmPassword, tokenHash, type, factorId, otp });
 }
 
 export async function signOutCompany() {
