@@ -46,7 +46,7 @@
     "redirectUris": ["http://127.0.0.1:5555/callback"],
     "webOrigins": [],
     "defaultClientScopes": ["jbfd:read"],
-    "optionalClientScopes": [],
+    "optionalClientScopes": ["offline_access"],
     "attributes": {"pkce.code.challenge.method": "S256", "exclude.issuer.from.auth.response": "false"}
   }],
   "users": []
