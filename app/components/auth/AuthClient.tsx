@@ -372,6 +372,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
   const [recoveryStatus, setRecoveryStatus] = useState<"ready" | "done" | "invalid">(initialTokenHash || canResume ? "ready" : "invalid");
   const [recoveryError, setRecoveryError] = useState("Este link é inválido, expirou ou já foi usado. Solicite uma nova recuperação para continuar.");
   const [tokenHash, setTokenHash] = useState(initialTokenHash);
+  const [backofficeSecurity, setBackofficeSecurity] = useState(false);
   const [factors, setFactors] = useState<Array<{id: string; name: string}>>([]);
   const [factorId, setFactorId] = useState("");
   const [otp, setOtp] = useState("");
@@ -463,6 +464,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
       }
       setPassword("");
       setConfirmPassword("");
+      setBackofficeSecurity(result.backofficeSecurity === true);
       setRecoveryStatus("done");
       setNotice(createToastNotice({ kind: "success", title: "Senha atualizada", text: "Sua senha foi redefinida. Entre novamente com a nova senha." }));
 
@@ -546,11 +548,11 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
       {reset && recoveryStatus === "done" && <div className="auth-confirmation">
         <span><Check /></span>
         <h2>Senha atualizada</h2>
-        <p>Sua nova senha já pode ser usada para entrar na JobForged. Por segurança, entre novamente com a nova senha.</p>
+        <p>{backofficeSecurity ? "Entre com a nova senha para abrir a tela de Segurança do BackOffice e continuar com o autenticador." : "Sua nova senha já pode ser usada para entrar na JobForged."}</p>
       </div>}
 
       {reset && recoveryStatus === "invalid" && <div role="alert" className="auth-security-note"><LockKeyhole />{recoveryError}</div>}
-      <Link className="auth-back" href="/login"><ArrowLeft />Voltar ao login</Link>
+      <Link className="auth-back" href={backofficeSecurity ? "/login?next=%2Fbackoffice%2Fseguranca" : "/login"}><ArrowLeft />{backofficeSecurity ? "Entrar e abrir Segurança" : "Voltar ao login"}</Link>
       {reset && recoveryStatus === "invalid" && <Link className="auth-back" href="/recuperar-senha"><Mail />Solicitar outro link</Link>}
       {notice && <AppToast notice={notice} onClose={() => setNotice(null)} />}
     </AuthShell>

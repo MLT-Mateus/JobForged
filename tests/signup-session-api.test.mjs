@@ -1,17 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-test('password recovery uses the link account and requires its authenticator before saving', async () => {
+test('password recovery keeps ordinary MFA and sends BackOffice accounts to Security after saving', async () => {
   const originalFetch = globalThis.fetch;
   const originalUrl = process.env.SUPABASE_INTERNAL_URL;
   const originalKey = process.env.SUPABASE_ANON_KEY;
   const factorId = 'e472fed0-03d7-438a-9efc-a182c7fa583f';
   const nonce = 'a'.repeat(64);
   let hasFactor = true;
+  let platformAdmin = false;
   let verificationStatus = 200;
   let exchanges = 0;
   let writes = 0;
   let logouts = 0;
+  let backofficeWrites = 0;
+  let challenges = 0;
   process.env.SUPABASE_INTERNAL_URL = 'http://recovery-fixture.invalid';
   process.env.SUPABASE_ANON_KEY = 'fixture';
 
@@ -35,7 +38,8 @@ test('password recovery uses the link account and requires its authenticator bef
     if (path === '/auth/v1/user' && init.method === 'GET') {
       return Response.json({factors:hasFactor?[{id:factorId,status:'verified',factor_type:'totp',friendly_name:'Fixture'}]:[]});
     }
-    if (path.endsWith('/challenge')) return Response.json({id:'fixture-challenge'});
+    if (path.endsWith('/is_platform_admin')) return Response.json(platformAdmin);
+    if (path.endsWith('/challenge')) { challenges++; return Response.json({id:'fixture-challenge'}); }
     if (path.endsWith('/consume_password_recovery')) {
       assert.equal(body.nonce, nonce);
       assert.equal(authorization, hasFactor ? 'Bearer elevated-recovery' : 'Bearer recovery-session');
@@ -44,6 +48,12 @@ test('password recovery uses the link account and requires its authenticator bef
     if (path === '/auth/v1/user' && init.method === 'PUT') {
       assert.equal(authorization, hasFactor ? 'Bearer elevated-recovery' : 'Bearer recovery-session');
       writes++;
+      return Response.json({id:'fixture'});
+    }
+    if (path === '/auth/v1/jbfd-password-recovery' && init.method === 'PUT') {
+      assert.equal(authorization, 'Bearer recovery-session');
+      assert.deepEqual(body, {password:'Fixture9!Recovery',nonce});
+      backofficeWrites++;
       return Response.json({id:'fixture'});
     }
     if (path === '/auth/v1/logout') {
@@ -83,6 +93,15 @@ test('password recovery uses the link account and requires its authenticator bef
     hasFactor = false;
     assert.deepEqual(await (await send()).json(), {ok:true});
     assert.deepEqual(await (await send({...data,type:'invite'})).json(), {ok:true});
+    platformAdmin = true;
+    hasFactor = true;
+    assert.equal((await (await send({...data,tokenHash:''},cookie)).json()).code, 'restart_recovery');
+    const adminReset = await send();
+    assert.deepEqual(await adminReset.json(), {ok:true,backofficeSecurity:true});
+    assert.doesNotMatch(adminReset.headers.get('set-cookie'), /jf_auth_access=[^;]/);
+    assert.equal(backofficeWrites, 1);
+    assert.equal(challenges, 2);
+    assert.equal(logouts, 4);
     verificationStatus = 429;
     const limited = await send();
     assert.equal(limited.status, 429);

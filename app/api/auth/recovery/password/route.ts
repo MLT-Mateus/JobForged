@@ -76,12 +76,23 @@ export async function POST(request: NextRequest) {
       }
       return reply(503, unavailable);
     }
+
+    const admin = await requestDatabase("rpc/is_platform_admin", accessToken, {});
+    if (!admin?.ok) return reply(503, unavailable);
+    const role: unknown = await admin.json();
+    if (typeof role !== "boolean") return reply(503, unavailable);
+    const backofficeRecovery = role && body?.type !== "invite";
+    if (backofficeRecovery && !tokenHash) {
+      clearPasswordRecoveryCookie(headers);
+      return reply(401, "Solicite um novo link para redefinir a senha do BackOffice.", "restart_recovery");
+    }
+
     const factors = Array.isArray(account.payload?.factors)
       ? (account.payload.factors as Array<{ id: string; friendly_name?: string; status: string; factor_type: string }>)
         .filter(factor => factor.status === "verified" && factor.factor_type === "totp" && factorIdPattern.test(factor.id))
         .map((factor, index) => ({ id: factor.id, name: factor.friendly_name || `Autenticador ${index + 1}` }))
       : [];
-    if (factors.length) {
+    if (!backofficeRecovery && factors.length) {
       const selected = factors.find(factor => factor.id === body?.factorId);
       const otp = typeof body?.otp === "string" ? body.otp : "";
       if (!selected || !/^\d{6}$/.test(otp)) {
@@ -105,13 +116,17 @@ export async function POST(request: NextRequest) {
       pendingRecovery = { token: accessToken, nonce: recovery.nonce };
     }
 
-    const consumed = await requestDatabase("rpc/consume_password_recovery", accessToken, { nonce: recovery.nonce });
-    if (!consumed?.ok) return reply(503, unavailable);
-    if (await consumed.json() !== true) return reply(401, invalidLink, "invalid_link");
+    if (!backofficeRecovery) {
+      const consumed = await requestDatabase("rpc/consume_password_recovery", accessToken, { nonce: recovery.nonce });
+      if (!consumed?.ok) return reply(503, unavailable);
+      if (await consumed.json() !== true) return reply(401, invalidLink, "invalid_link");
+    }
     pendingRecovery = null;
     clearPasswordRecoveryCookie(headers);
 
-    const updated = await requestAuth("user", { password }, accessToken, "PUT").catch(() => null);
+    const updated = await (backofficeRecovery
+      ? requestAuth("jbfd-password-recovery", { password, nonce: recovery.nonce }, accessToken, "PUT")
+      : requestAuth("user", { password }, accessToken, "PUT")).catch(() => null);
     if (!updated?.response?.ok) {
       if (updated?.payload?.error_code === "same_password") {
         return reply(422, "Essa já é a senha atual. Entre com ela ou solicite outro link para escolher uma senha diferente.", "restart_recovery");
@@ -124,7 +139,7 @@ export async function POST(request: NextRequest) {
 
     await requestAuth("logout?scope=global", {}, accessToken).catch(() => null);
     clearSessionCookies(headers);
-    return Response.json({ ok: true }, { headers });
+    return Response.json(backofficeRecovery ? { ok: true, backofficeSecurity: true } : { ok: true }, { headers });
   } catch {
     return reply(503, unavailable);
   }

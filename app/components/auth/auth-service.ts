@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { LoginValues, SignupValues } from "./auth-validation";
 
 type RecoveryFactor = { id: string; name: string };
-type RecoveryResult = { linkVerified?: boolean; code?: string; requiresMfa?: boolean; factors?: RecoveryFactor[] };
+type RecoveryResult = { linkVerified?: boolean; code?: string; requiresMfa?: boolean; factors?: RecoveryFactor[]; backofficeSecurity?: boolean };
 type AuthResult = RecoveryResult & ({ ok: true; requiresConfirmation?: boolean; message?: string; status?: number } | { ok: false; message: string; status?: number });
 export type AuthSessionState = {
   authenticated: boolean;
@@ -28,7 +28,7 @@ async function postAuth(path: string, body?: unknown): Promise<AuthResult> {
     });
     const payload = (await response.json().catch(() => ({}))) as RecoveryResult & { message?: string; requiresConfirmation?: boolean };
     if (!response.ok) return { ok: false, message: publicError(payload.message,"Não foi possível concluir a solicitação. Confira os dados e tente novamente."), status: response.status, linkVerified: payload.linkVerified, code: payload.code };
-    return { ok: true, requiresConfirmation: payload.requiresConfirmation, message: payload.message, status: response.status, linkVerified: payload.linkVerified, requiresMfa: payload.requiresMfa, factors: payload.factors };
+    return { ok: true, requiresConfirmation: payload.requiresConfirmation, message: payload.message, status: response.status, linkVerified: payload.linkVerified, requiresMfa: payload.requiresMfa, factors: payload.factors, backofficeSecurity: payload.backofficeSecurity };
   } catch {
     return { ok: false, message: "Serviço de autenticação indisponível. Tente novamente em instantes." };
   }
