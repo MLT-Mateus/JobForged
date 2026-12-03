@@ -444,7 +444,11 @@ def main():
             else res.end(text);return;
           }
           const chunks=[];for await(const c of req)chunks.push(c);
-          const upstream=await fetch('http://security-gateway:8080/auth/v1/token?grant_type=password',{method:'POST',headers:{'Content-Type':'application/json'},body:Buffer.concat(chunks)});
+          const recovering=req.url==='/api/recovery-boundary-fixture';
+          const path=recovering?'/auth/v1/jbfd-password-recovery':'/auth/v1/token?grant_type=password';
+          const headers={'Content-Type':'application/json'};
+          if(recovering) headers.Authorization=req.headers.authorization||'';
+          const upstream=await fetch('http://security-gateway:8080'+path,{method:recovering?'PUT':'POST',headers,body:Buffer.concat(chunks)});
           res.writeHead(upstream.status,{'Content-Type':'application/json'});res.end(await upstream.text());
         }).listen(3000,'0.0.0.0');"""
         start(network+'-bff',None,{},options=['--network-alias','jbfd-test-app-1','--entrypoint','node'],command=['--input-type=module','-e',stub_code],image='jbfd-security-gateway:isolated-acceptance')
@@ -617,8 +621,7 @@ def main():
         assert sql("select state from app_private.company_deletion_jobs where id='"+job['id']+"';")=='completed'
         assert sql("select count(*) from public.platform_audit_events where action='platform.company.deletion.completed' and target_id='"+delete_cid+"';")=='1','Minimal deletion audit missing'
 
-        # Verify the administrator's entire recovery contract through the same
-        # native gateway used by the app, with MFA enforcement enabled.
+        # Verify mailbox recovery and MFA-protected login as separate stages.
         gateway=gateways[0][1]
         status,link=request(auth,'/admin/generate_link',{'type':'recovery','email':platform_email},admin)
         assert status==200,'Administrator recovery link was not issued'
@@ -631,24 +634,28 @@ def main():
         assert status==200 and any(f['id']==public_factor['id'] and f['status']=='verified' for f in account.get('factors',[])),'Recovery could not read the enrolled authenticator'
         new_password='Recovery9!'+secrets.token_hex(12)
         assert request(gateway,'/auth/v1/user',{'password':new_password},mailbox_token,method='PUT')[0]==401,'Administrative password changed without MFA'
-        while totp_code(public_factor['totp']['secret'])==enrolled_code:
-            time.sleep(1)
+        recovery_body={'password':new_password,'nonce':nonce}
+        assert request(gateway,'/auth/v1/jbfd-password-recovery',recovery_body,mailbox_token,method='PUT')[0]==403,'Private password recovery accepted public ingress'
+        assert request(gateway,'/api/recovery-boundary-fixture',{**recovery_body,'email':'different@example.invalid'},mailbox_token)[0]==403,'Recovery accepted fields beyond the password'
+        status,password_login=request(auth,'/token?grant_type=password',{'email':platform_email,'password':password})
+        assert status==200,'Administrative login fixture failed'
+        assert request(gateway,'/api/recovery-boundary-fixture',recovery_body,password_login['access_token'])[0]==403,'Recovery intent accepted an unrelated session'
+        status,saved=request(gateway,'/api/recovery-boundary-fixture',recovery_body,mailbox_token)
+        known_messages={'Private recovery required':'private_ingress','Recovery unavailable':'intent','Security gateway unavailable':'gateway'}
+        category=known_messages.get(saved.get('message'),'provider') if isinstance(saved,dict) else 'no_payload'
+        assert status==200,'Verified mailbox recovery could not save the password: HTTP '+str(status)+' '+category
+        assert request(gateway,'/api/recovery-boundary-fixture',recovery_body,mailbox_token)[0]==403,'Recovery intent was reusable'
+        assert request(gateway,'/auth/v1/user',token=mailbox_token)[0]==401,'Mailbox session survived the password update'
+        assert request(gateway,'/auth/v1/user',token=password_login['access_token'])[0]==401,'Previous administrator session survived the password update'
+        assert sql("select count(*) from public.platform_audit_events where action='platform.security.password_recovered' and actor_user_id='"+platform+"';")=='1','Password recovery was not audited'
         factor_path='/auth/v1/factors/'+public_factor['id']
-        status,challenge=request(gateway,factor_path+'/challenge',{},mailbox_token)
-        assert status==200,'Recovery could not issue an authenticator challenge'
-        recovery_code=totp_code(public_factor['totp']['secret'])
-        status,mfa_session=request(gateway,factor_path+'/verify',{'challenge_id':challenge['id'],'code':recovery_code},mailbox_token)
-        assert status==200,'Recovery could not verify the authenticator'
-        recovered_token=mfa_session['access_token']
-        assert request(gateway,'/rest/v1/rpc/consume_password_recovery',{'nonce':nonce},recovered_token)==(200,True),'MFA changed the identity of the recovery session'
-        assert request(gateway,'/auth/v1/user',{'password':new_password},recovered_token,method='PUT')[0]==200,'Gateway failed to save the verified administrative password'
-        assert request(gateway,'/auth/v1/logout?scope=global',{},recovered_token)[0] in (200,204),'Recovery session was not revoked'
         assert request(auth,'/token?grant_type=password',{'email':platform_email,'password':password})[0]==400,'Former administrative password remained valid'
         status,login=request(auth,'/token?grant_type=password',{'email':platform_email,'password':new_password})
         assert status==200,'Administrator could not sign in with the new password'
         login_token=login['access_token']
         assert request(gateway,'/rest/v1/rpc/platform_read',{'section':'overview'},login_token)[0]==403,'Recovery weakened the BackOffice MFA requirement'
-        while totp_code(public_factor['totp']['secret'])==recovery_code:
+        assert request(gateway,'/auth/v1/factors',{'factor_type':'totp','friendly_name':'Unapproved replacement'},login_token)[0]==401,'Mailbox recovery authorized an unapproved factor replacement'
+        while totp_code(public_factor['totp']['secret'])==enrolled_code:
             time.sleep(1)
         status,challenge=request(gateway,factor_path+'/challenge',{},login_token)
         assert status==200,'BackOffice login could not issue an authenticator challenge'

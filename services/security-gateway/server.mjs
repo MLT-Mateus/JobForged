@@ -32,7 +32,7 @@ const refresh=setInterval(()=>refreshTrustedPeers().catch(()=>{trustedPeers=new 
 let statusCache=null,statusPending=null;
 let active=0,activeApplication=0,applicationUploads=0,nativeUploads=0;
 const clientRequests=new Map();
-const reply=(res,status,message)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...(status===429?{'Retry-After':'60'}:status===503?{'Retry-After':'1'}:{})});res.end(JSON.stringify({message}));};
+const reply=(res,status,message,error_code)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...(status===429?{'Retry-After':'60'}:status===503?{'Retry-After':'1'}:{})});res.end(JSON.stringify({message,error_code}));};
 const server=http.createServer(async(req,res)=>{
  if(req.url==='/internal/service-status'){
   if(req.method!=='GET'||!bffPeers.has(req.socket.remoteAddress?.replace(/^::ffff:/,''))){reply(res,403,'Private service');return;}
@@ -60,6 +60,10 @@ const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url||'/',destination);
   if(url.origin!==destination.origin||(!application&&!['/auth/v1','/rest/v1','/storage/v1','/realtime/v1','/functions/v1','/graphql/v1'].some(p=>url.pathname===p||url.pathname.startsWith(p+'/')))){reply(res,404,'Not found');return;}
   const canonicalPath=url.pathname.replace(/\/+$/,'')||'/';
+  const backofficeRecovery=canonicalPath==='/auth/v1/jbfd-password-recovery';
+  if(backofficeRecovery&&(!bffRequest||req.method!=='PUT'||url.search||url.pathname!==canonicalPath)){
+   reply(res,403,'Private recovery required');return;
+  }
   if(!application&&(canonicalPath.startsWith('/auth/v1/admin')||privilegedCredential(req.headers.authorization)||privilegedCredential(req.headers.apikey))){reply(res,403,'Private administration required');return;}
   if(!application&&canonicalPath.startsWith('/storage/v1/')&&
     !/^\/storage\/v1\/object\/(?:authenticated\/)?company-branding\/(?:platform|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.png$/.test(canonicalPath)&&!/^\/storage\/v1\/object\/(?:authenticated\/)?candidate-resumes\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.pdf$/.test(canonicalPath)){
@@ -95,6 +99,22 @@ const server=http.createServer(async(req,res)=>{
   if(!application&&uploading&&canonicalPath.includes('/candidate-resumes/')&&(req.headers['content-type']!=='application/pdf'||!validResume(body))){reply(res,415,'Use a simple PDF up to 5 MB');return;}
   if(!application&&uploading&&!bffRequest&&!canonicalPath.includes('/candidate-resumes/')&&(req.headers['content-type']!=='image/png'||!validStaticPng(body))){reply(res,415,'Use a valid static PNG image');return;}
   if(!await budgets(data))return;
+  if(backofficeRecovery){
+   const hint=sessionClaimHints(req.headers.authorization);
+   if(!hint||typeof data?.password!=='string'||typeof data.nonce!=='string'||!/^[a-f0-9]{64}$/.test(data.nonce)||
+      Object.keys(data).length!==2){reply(res,403,'Recovery unavailable');return;}
+   // Ask Auth to validate the unchanged bearer before the recovery write.
+   const authHeaders={Authorization:req.headers.authorization};
+   if(typeof req.headers.apikey==='string')authHeaders.apikey=req.headers.apikey;
+   const verified=await fetch(new URL('/auth/v1/user',upstream),{headers:authHeaders,redirect:'error',signal:lifetime.signal});
+   if(!verified.ok){await verified.body?.cancel();reply(res,verified.status===401||verified.status===403?403:503,'Recovery unavailable');return;}
+   if((await verified.json()).id!==hint.person){reply(res,403,'Recovery unavailable');return;}
+   const result=await pool.query('select app_private.reset_backoffice_password($1,$2,$3,$4) outcome',[hint.person,hint.session,data.nonce,data.password]);
+   const outcome=result.rows[0]?.outcome;
+   if(outcome==='saved'){reply(res,200,'Password updated');return;}
+   if(outcome==='same_password'){reply(res,422,'Password unchanged','same_password');return;}
+   reply(res,403,'Recovery unavailable');return;
+  }
   if(!application&&!bffRequest&&canonicalPath==='/auth/v1/user'&&req.method==='PUT'&&data&&Object.hasOwn(data,'email')){reply(res,403,'Use account settings to change email');return;}
   if(canonicalPath==='/auth/v1/user'||canonicalPath==='/auth/v1/factors'||canonicalPath.startsWith('/auth/v1/factors/')){
    const hint=sessionClaimHints(req.headers.authorization);

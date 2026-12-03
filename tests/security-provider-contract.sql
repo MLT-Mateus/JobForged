@@ -15,12 +15,21 @@ create function auth.jwt() returns jsonb language sql stable as $$select coalesc
 create function auth.uid() returns uuid language sql stable as $$select nullif(auth.jwt()->>'sub','')::uuid$$;
 create table auth.users(id uuid primary key,email text,role text,email_confirmed_at timestamptz,deleted_at timestamptz,banned_until timestamptz,raw_user_meta_data jsonb default '{}');
 alter table auth.users add column encrypted_password text,add column is_sso_user boolean default false,
+ add column is_anonymous boolean not null default false,
  add column email_change text,add column email_change_token_new text,add column email_change_token_current text,
  add column email_change_sent_at timestamptz,add column email_change_confirm_status smallint default 0,
  add column confirmation_token text,add column recovery_token text,add column recovery_sent_at timestamptz,add column updated_at timestamptz;
 create table auth.identities(id uuid primary key default gen_random_uuid(),user_id uuid references auth.users(id),provider text,identity_data jsonb,
  email text generated always as (lower(identity_data->>'email')) stored,updated_at timestamptz);
 create table auth.refresh_tokens(id bigserial primary key,user_id varchar);
+create type auth.one_time_token_type as enum ('recovery_token');
+create table auth.one_time_tokens(
+ id uuid primary key default gen_random_uuid(),
+ user_id uuid not null references auth.users(id) on delete cascade,
+ token_type auth.one_time_token_type not null,
+ unique(user_id,token_type)
+);
+alter table auth.one_time_tokens enable row level security;
 create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id),created_at timestamptz,updated_at timestamptz,refreshed_at timestamp,aal text,not_after timestamptz);
 create table auth.mfa_amr_claims(id uuid primary key,session_id uuid references auth.sessions(id),authentication_method text,created_at timestamptz,updated_at timestamptz);
 create table auth.mfa_factors(id uuid primary key,user_id uuid references auth.users(id),status text,factor_type text,created_at timestamptz,updated_at timestamptz);
