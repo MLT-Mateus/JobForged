@@ -32,7 +32,7 @@ const refresh=setInterval(()=>refreshTrustedPeers().catch(()=>{trustedPeers=new 
 let statusCache=null,statusPending=null;
 let active=0,activeApplication=0,applicationUploads=0,nativeUploads=0;
 const clientRequests=new Map();
-const reply=(res,status,message)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...(status===429?{'Retry-After':'60'}:status===503?{'Retry-After':'1'}:{})});res.end(JSON.stringify({message}));};
+const reply=(res,status,message,error_code)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...(status===429?{'Retry-After':'60'}:status===503?{'Retry-After':'1'}:{})});res.end(JSON.stringify({message,error_code}));};
 const server=http.createServer(async(req,res)=>{
  if(req.url==='/internal/service-status'){
   if(req.method!=='GET'||!bffPeers.has(req.socket.remoteAddress?.replace(/^::ffff:/,''))){reply(res,403,'Private service');return;}
@@ -99,15 +99,21 @@ const server=http.createServer(async(req,res)=>{
   if(!application&&uploading&&canonicalPath.includes('/candidate-resumes/')&&(req.headers['content-type']!=='application/pdf'||!validResume(body))){reply(res,415,'Use a simple PDF up to 5 MB');return;}
   if(!application&&uploading&&!bffRequest&&!canonicalPath.includes('/candidate-resumes/')&&(req.headers['content-type']!=='image/png'||!validStaticPng(body))){reply(res,415,'Use a valid static PNG image');return;}
   if(!await budgets(data))return;
-  let upstreamBody=body;
   if(backofficeRecovery){
    const hint=sessionClaimHints(req.headers.authorization);
    if(!hint||typeof data?.password!=='string'||typeof data.nonce!=='string'||!/^[a-f0-9]{64}$/.test(data.nonce)||
       Object.keys(data).length!==2){reply(res,403,'Recovery unavailable');return;}
-   const gate=await pool.query('select app_private.consume_backoffice_password_recovery($1,$2,$3) allowed',[hint.person,hint.session,data.nonce]);
-   if(gate.rows[0]?.allowed!==true){reply(res,403,'Recovery unavailable');return;}
-   url.pathname='/auth/v1/user';
-   upstreamBody=Buffer.from(JSON.stringify({password:data.password}));
+   // Ask Auth to validate the unchanged bearer before the recovery write.
+   const authHeaders={Authorization:req.headers.authorization};
+   if(typeof req.headers.apikey==='string')authHeaders.apikey=req.headers.apikey;
+   const verified=await fetch(new URL('/auth/v1/user',upstream),{headers:authHeaders,redirect:'error',signal:lifetime.signal});
+   if(!verified.ok){await verified.body?.cancel();reply(res,verified.status===401||verified.status===403?403:503,'Recovery unavailable');return;}
+   if((await verified.json()).id!==hint.person){reply(res,403,'Recovery unavailable');return;}
+   const result=await pool.query('select app_private.reset_backoffice_password($1,$2,$3,$4) outcome',[hint.person,hint.session,data.nonce,data.password]);
+   const outcome=result.rows[0]?.outcome;
+   if(outcome==='saved'){reply(res,200,'Password updated');return;}
+   if(outcome==='same_password'){reply(res,422,'Password unchanged','same_password');return;}
+   reply(res,403,'Recovery unavailable');return;
   }
   if(!application&&!bffRequest&&canonicalPath==='/auth/v1/user'&&req.method==='PUT'&&data&&Object.hasOwn(data,'email')){reply(res,403,'Use account settings to change email');return;}
   if(canonicalPath==='/auth/v1/user'||canonicalPath==='/auth/v1/factors'||canonicalPath.startsWith('/auth/v1/factors/')){
@@ -121,7 +127,6 @@ const server=http.createServer(async(req,res)=>{
   const headers=new Headers();
   for(const [key,value]of Object.entries(req.headers)){
    if(['host','connection','transfer-encoding','content-length','x-forwarded-for','x-real-ip','forwarded'].includes(key)||value===undefined)continue;
-   if(backofficeRecovery&&!['apikey','authorization','content-type'].includes(key))continue;
    headers.set(key,Array.isArray(value)?value.join(','):value);
   }
   headers.set('x-forwarded-for',address);
@@ -130,7 +135,7 @@ const server=http.createServer(async(req,res)=>{
   // PNG assets are already compressed; this also avoids redundant processing.
   headers.set('accept-encoding','identity');
   if(application){headers.set('x-forwarded-host',req.headers.host||'');headers.set('x-forwarded-proto','https');}
-  const response=await fetch(url,{method:req.method,headers,...(upstreamBody.length?{body:upstreamBody}:{}),redirect:'manual',signal:lifetime.signal});
+  const response=await fetch(url,{method:req.method,headers,...(body.length?{body}:{}),redirect:'manual',signal:lifetime.signal});
   for(const [key,value]of response.headers){if(!['connection','transfer-encoding','content-length','content-encoding','set-cookie'].includes(key))res.setHeader(key,value);}
   const cookies=response.headers.getSetCookie();if(cookies.length)res.setHeader('set-cookie',cookies);
   res.statusCode=response.status;

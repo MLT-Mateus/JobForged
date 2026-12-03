@@ -137,7 +137,7 @@ export async function POST(request: NextRequest) {
       return reply(503, "Não foi possível confirmar a alteração. Tente entrar com a nova senha ou solicite outro link.", "restart_recovery");
     }
 
-    await requestAuth("logout?scope=global", {}, accessToken).catch(() => null);
+    if (!backofficeRecovery) await requestAuth("logout?scope=global", {}, accessToken).catch(() => null);
     clearSessionCookies(headers);
     return Response.json(backofficeRecovery ? { ok: true, backofficeSecurity: true } : { ok: true }, { headers });
   } catch {

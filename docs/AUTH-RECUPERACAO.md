@@ -9,7 +9,7 @@
 5. Ao enviar a senha, o servidor valida o hash no Supabase Auth e registra uma autorização de recuperação vinculada à identidade e à sessão retornadas pelo provedor. Um link novo sempre tem prioridade sobre sessões abertas no navegador.
 6. Para o BackOffice, o envio de um link novo permite redefinir a senha sem o TOTP antigo. O gateway aceita somente do backend uma operação de senha, vinculada ao usuário e à sessão de recuperação. A autorização vale uma vez e exige que a política de MFA administrativo esteja ativa.
 7. Nas demais contas, um autenticador cadastrado continua sendo confirmado durante a recuperação. Dois cookies HttpOnly permitem continuar após um código incorreto ou recarregamento. A credencial temporária expira no navegador em até dez minutos e fica separada da sessão normal de login.
-8. Após gravar a senha, o servidor solicita a revogação global das sessões. O fluxo do BackOffice oferece um atalho para entrar novamente e abrir Segurança com a nova senha.
+8. No BackOffice, uma função com permissões limitadas grava a senha em bcrypt, invalida sessões anteriores e registra a recuperação na auditoria na mesma transação. Nas demais contas, o servidor solicita a revogação global após a atualização no Auth. O fluxo do BackOffice oferece um atalho para entrar novamente e abrir Segurança com a nova senha.
 
 O teste de aceitação do CI usa uma conta administrativa sintética, o gateway e o Supabase Auth. Ele confirma a gravação via link de recuperação, a rejeição da senha anterior, o bloqueio de um cadastro não autorizado e o acesso aos dados depois do MFA no novo login.
 

@@ -640,22 +640,14 @@ def main():
         status,password_login=request(auth,'/token?grant_type=password',{'email':platform_email,'password':password})
         assert status==200,'Administrative login fixture failed'
         assert request(gateway,'/api/recovery-boundary-fixture',recovery_body,password_login['access_token'])[0]==403,'Recovery intent accepted an unrelated session'
-        # Check the gateway's database grant in a rolled-back transaction, then
-        # exercise the HTTP forwarding with that same unspent authorization.
-        mailbox_claims=json.loads(base64.urlsafe_b64decode(mailbox_token.split('.')[1]+'=='))
-        mailbox_sid=str(uuid.UUID(mailbox_claims['session_id']))
-        try:
-            eligible=sql("\\set VERBOSITY verbose\nbegin; set local role jbfd_security_gateway; select app_private.consume_backoffice_password_recovery('"+platform+"','"+mailbox_sid+"','"+nonce+"'); rollback;")
-        except subprocess.CalledProcessError as error:
-            sqlstate=(error.stderr.split('ERROR:  ',1)[-1] or '')[:5]
-            raise AssertionError('Private recovery database check failed with SQLSTATE '+sqlstate) from None
-        assert eligible=='t','Gateway database policy refused the valid recovery intent'
         status,saved=request(gateway,'/api/recovery-boundary-fixture',recovery_body,mailbox_token)
         known_messages={'Private recovery required':'private_ingress','Recovery unavailable':'intent','Security gateway unavailable':'gateway'}
         category=known_messages.get(saved.get('message'),'provider') if isinstance(saved,dict) else 'no_payload'
         assert status==200,'Verified mailbox recovery could not save the password: HTTP '+str(status)+' '+category
         assert request(gateway,'/api/recovery-boundary-fixture',recovery_body,mailbox_token)[0]==403,'Recovery intent was reusable'
-        assert request(gateway,'/auth/v1/logout?scope=global',{},mailbox_token)[0] in (200,204),'Recovery session was not revoked'
+        assert request(gateway,'/auth/v1/user',token=mailbox_token)[0]==401,'Mailbox session survived the password update'
+        assert request(gateway,'/auth/v1/user',token=password_login['access_token'])[0]==401,'Previous administrator session survived the password update'
+        assert sql("select count(*) from public.platform_audit_events where action='platform.security.password_recovered' and actor_user_id='"+platform+"';")=='1','Password recovery was not audited'
         factor_path='/auth/v1/factors/'+public_factor['id']
         assert request(auth,'/token?grant_type=password',{'email':platform_email,'password':password})[0]==400,'Former administrative password remained valid'
         status,login=request(auth,'/token?grant_type=password',{'email':platform_email,'password':new_password})

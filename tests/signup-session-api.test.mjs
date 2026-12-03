@@ -101,7 +101,7 @@ test('password recovery keeps ordinary MFA and sends BackOffice accounts to Secu
     assert.doesNotMatch(adminReset.headers.get('set-cookie'), /jf_auth_access=[^;]/);
     assert.equal(backofficeWrites, 1);
     assert.equal(challenges, 2);
-    assert.equal(logouts, 4);
+    assert.equal(logouts, 3);
     verificationStatus = 429;
     const limited = await send();
     assert.equal(limited.status, 429);
