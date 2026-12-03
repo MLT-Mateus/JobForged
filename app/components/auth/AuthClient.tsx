@@ -4,7 +4,7 @@ import {AuthShell} from './AuthShell';
 import Link from "next/link";
 import { safeReturnPath } from "@/app/components/system/safe-return";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Building2, Check, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
 import { ActionButton, AppToast, CheckboxField, TextField, createToastNotice, showAppToast, type ToastNotice } from "@/app/components/ui";
 import { maskCnpj, maskPhone, normalizeText, passwordRules, validateLogin, validateSignup, type LoginValues, type SignupValues } from "./auth-validation";
@@ -370,7 +370,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
   const [requestSent, setRequestSent] = useState(false);
   const [notice, setNotice] = useState<ToastNotice | null>(null);
   const [recoveryStatus, setRecoveryStatus] = useState<"checking" | "link" | "ready" | "done" | "invalid">(
-    !reset ? "checking" : (recoveryType === "recovery" || recoveryType === "invite") && initialTokenHash ? "link" : "invalid",
+    !reset ? "checking" : (recoveryType === "recovery" || recoveryType === "invite") && initialTokenHash ? "checking" : "invalid",
   );
   const [tokenHash, setTokenHash] = useState(initialTokenHash);
   const [password, setPassword] = useState("");
@@ -378,6 +378,13 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
   const [passwordError, setPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const rules = passwordRules(password);
+
+  useEffect(() => {
+    if (!reset || recoveryStatus !== "checking" || !tokenHash) return;
+    void verifyRecoveryLink();
+    // The token and status deliberately control this one-shot exchange.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reset, recoveryStatus, tokenHash]);
 
   async function sendRecovery(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -410,13 +417,11 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
         window.history.replaceState(null, "", "/redefinir-senha");
         setTokenHash("");
         setRecoveryStatus("ready");
-        setNotice(createToastNotice({kind:"success",title:"Link validado",text:"Agora você pode criar sua nova senha."}));
+        setNotice(createToastNotice({kind:"success",title:"Sessão segura preparada",text:"Agora você pode criar sua nova senha."}));
       } else {
-        if ((result.status ?? 500) < 500) {
-          window.history.replaceState(null, "", "/redefinir-senha");
-          setTokenHash("");
-          setRecoveryStatus("invalid");
-        }
+        window.history.replaceState(null, "", "/redefinir-senha");
+        setTokenHash("");
+        setRecoveryStatus("invalid");
         setNotice(createToastNotice({ kind: "danger", title: "Link indisponível", text: result.message }));
       }
     } finally {
@@ -454,6 +459,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
       setPassword("");
       setConfirmPassword("");
       setRecoveryStatus("done");
+      setNotice(createToastNotice({ kind: "success", title: "Senha atualizada", text: "Sua senha foi redefinida. Entre novamente com a nova senha." }));
 
     } finally {
       setLoading(false);
@@ -490,13 +496,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
       </form>}
       {!reset && requestSent && <button type="button" className="auth-link-button" onClick={() => setRequestSent(false)}>Usar outro e-mail ou solicitar outro link</button>}
 
-      {reset && recoveryStatus === "checking" && <p role="status" className="auth-security-note">Preparando a validação do link…</p>}
-      {reset && recoveryStatus === "link" && <div className="auth-form">
-        <div className="auth-security-note"><LockKeyhole />O link será validado somente quando você continuar. Isso evita consumir a recuperação apenas pela pré-visualização automática do e-mail.</div>
-        <ActionButton type="button" disabled={loading} className="auth-submit" onClick={verifyRecoveryLink}>
-          <LoadingLabel loading={loading} idle="Validar link e continuar" />
-        </ActionButton>
-      </div>}
+      {reset && recoveryStatus === "checking" && <p role="status" className="auth-security-note">Preparando sua sessão segura…</p>}
 
       {reset && recoveryStatus === "ready" && <form className="auth-form" noValidate onSubmit={saveNewPassword}>
         <TextField
