@@ -379,13 +379,6 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
   const rules = passwordRules(password);
 
-  useEffect(() => {
-    if (!reset || recoveryStatus !== "checking" || !tokenHash) return;
-    void verifyRecoveryLink();
-    // The token and status deliberately control this one-shot exchange.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reset, recoveryStatus, tokenHash]);
-
   async function sendRecovery(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice(null);
@@ -428,6 +421,13 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    if (!reset || recoveryStatus !== "checking" || !tokenHash) return;
+    void verifyRecoveryLink();
+    // The token and status deliberately control this one-shot exchange.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reset, recoveryStatus, tokenHash]);
 
   async function saveNewPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
