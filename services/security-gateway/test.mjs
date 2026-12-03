@@ -30,6 +30,7 @@ test('BFF actions use the same durable budgets, including trailing slashes',()=>
  assert.equal(policyPath('/api/auth/candidate-sign-up'),'/auth/v1/signup');
  assert.equal(policyPath('/rest/v1/rpc/create_candidate_signup_intent'),'/auth/v1/signup');
  assert.equal(policyPath('/api/auth/recover'),'/auth/v1/recover');
+ assert.deepEqual(limitsFor(policyPath('/api/auth/recovery/password'),'ip',{},secret).map(([key])=>key),['auth-ip','verify-ip']);
  assert.equal(policyPath('/auth/v1/recover/'),'/auth/v1/recover');
 });
 test('direct Storage accepts bounded static PNG and rejects spoofed formats',()=>{

@@ -164,7 +164,7 @@ function copyFor(id: EmailTemplateId): EmailCopy {
         title: "Redefina sua senha",
         paragraphs: [
           "Recebemos uma solicitação para redefinir a senha da sua conta JobForged.",
-          "O link é de uso único e expira. Você precisará confirmar a solicitação antes de criar a nova senha.",
+          "Use o link mais recente para escolher uma nova senha. Se sua conta usar um aplicativo autenticador, tenha o código à mão para concluir.",
         ],
         button: { label: "Redefinir minha senha", url: "{{ .SiteURL }}/redefinir-senha?token_hash={{ .TokenHash }}&amp;type=recovery" },
         note: "Se você não solicitou a recuperação, ignore esta mensagem. Sua senha não será alterada.",

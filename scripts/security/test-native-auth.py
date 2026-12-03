@@ -501,7 +501,8 @@ def main():
         status,public_factor=request(gateways[0][1],'/auth/v1/factors',{'factor_type':'totp','friendly_name':'Root approved recovery'},admin_reentry['access_token']);assert status==200,'Root-approved session cannot enroll through gateway'
         assert request(gateways[0][1],'/auth/v1/factors',{'factor_type':'totp','friendly_name':'Reused approval'},admin_reentry['access_token'])[0]==401,'Recovery approval reused'
         status,public_challenge=request(gateways[0][1],'/auth/v1/factors/'+public_factor['id']+'/challenge',{},admin_reentry['access_token']);assert status==200
-        status,public_verified=request(gateways[0][1],'/auth/v1/factors/'+public_factor['id']+'/verify',{'challenge_id':public_challenge['id'],'code':totp_code(public_factor['totp']['secret'])},admin_reentry['access_token']);assert status==200
+        enrolled_code=totp_code(public_factor['totp']['secret'])
+        status,public_verified=request(gateways[0][1],'/auth/v1/factors/'+public_factor['id']+'/verify',{'challenge_id':public_challenge['id'],'code':enrolled_code},admin_reentry['access_token']);assert status==200
         assert request(gateways[0][1],'/rest/v1/rpc/platform_read',{'section':'overview'},public_verified['access_token'])[0]==200,'Re-enrolled administrator denied'
         assert int(sql("select count(*) from app_private.administrative_recovery_audit where user_id='"+platform+"';"))==2,'Factor recovery approval/consumption not audited'
         assert request(auth,'/logout?scope=global',{},public_verified['access_token'])[0] in (200,204),'Recovery grant prevented session cleanup'
@@ -615,6 +616,45 @@ def main():
         assert sql("select exists(select 1 from public.companies where id='"+own_context['company_id']+"');")=='t','Another company was deleted'
         assert sql("select state from app_private.company_deletion_jobs where id='"+job['id']+"';")=='completed'
         assert sql("select count(*) from public.platform_audit_events where action='platform.company.deletion.completed' and target_id='"+delete_cid+"';")=='1','Minimal deletion audit missing'
+
+        # Verify the administrator's entire recovery contract through the same
+        # native gateway used by the app, with MFA enforcement enabled.
+        gateway=gateways[0][1]
+        status,link=request(auth,'/admin/generate_link',{'type':'recovery','email':platform_email},admin)
+        assert status==200,'Administrator recovery link was not issued'
+        status,mailbox_session=request(gateway,'/auth/v1/verify',{'type':'recovery','token_hash':link['hashed_token']})
+        assert status==200,'Gateway rejected the new administrator recovery link'
+        mailbox_token=mailbox_session['access_token']
+        status,nonce=request(gateway,'/rest/v1/rpc/begin_password_recovery',{'purpose':'recovery'},mailbox_token)
+        assert status==200,'Recovery session was not bound to an intent'
+        status,account=request(gateway,'/auth/v1/user',token=mailbox_token)
+        assert status==200 and any(f['id']==public_factor['id'] and f['status']=='verified' for f in account.get('factors',[])),'Recovery could not read the enrolled authenticator'
+        new_password='Recovery9!'+secrets.token_hex(12)
+        assert request(gateway,'/auth/v1/user',{'password':new_password},mailbox_token,method='PUT')[0]==401,'Administrative password changed without MFA'
+        while totp_code(public_factor['totp']['secret'])==enrolled_code:
+            time.sleep(1)
+        factor_path='/auth/v1/factors/'+public_factor['id']
+        status,challenge=request(gateway,factor_path+'/challenge',{},mailbox_token)
+        assert status==200,'Recovery could not issue an authenticator challenge'
+        recovery_code=totp_code(public_factor['totp']['secret'])
+        status,mfa_session=request(gateway,factor_path+'/verify',{'challenge_id':challenge['id'],'code':recovery_code},mailbox_token)
+        assert status==200,'Recovery could not verify the authenticator'
+        recovered_token=mfa_session['access_token']
+        assert request(gateway,'/rest/v1/rpc/consume_password_recovery',{'nonce':nonce},recovered_token)==(200,True),'MFA changed the identity of the recovery session'
+        assert request(gateway,'/auth/v1/user',{'password':new_password},recovered_token,method='PUT')[0]==200,'Gateway failed to save the verified administrative password'
+        assert request(gateway,'/auth/v1/logout?scope=global',{},recovered_token)[0] in (200,204),'Recovery session was not revoked'
+        assert request(auth,'/token?grant_type=password',{'email':platform_email,'password':password})[0]==400,'Former administrative password remained valid'
+        status,login=request(auth,'/token?grant_type=password',{'email':platform_email,'password':new_password})
+        assert status==200,'Administrator could not sign in with the new password'
+        login_token=login['access_token']
+        assert request(gateway,'/rest/v1/rpc/platform_read',{'section':'overview'},login_token)[0]==403,'Recovery weakened the BackOffice MFA requirement'
+        while totp_code(public_factor['totp']['secret'])==recovery_code:
+            time.sleep(1)
+        status,challenge=request(gateway,factor_path+'/challenge',{},login_token)
+        assert status==200,'BackOffice login could not issue an authenticator challenge'
+        status,login_mfa=request(gateway,factor_path+'/verify',{'challenge_id':challenge['id'],'code':totp_code(public_factor['totp']['secret'])},login_token)
+        assert status==200,'BackOffice login did not accept the existing authenticator'
+        assert request(gateway,'/rest/v1/rpc/platform_read',{'section':'overview'},login_mfa['access_token'])[0]==200,'Recovered administrator could not access BackOffice'
         print(json.dumps({'native_candidate_identity_and_isolation':True,'native_candidate_profile_and_alerts':True,'native_candidate_revocation':True,'native_password_login':True,'signed_jwt_rpc':True,'direct_select_denied':True,
             'native_password_policy':True,'recovery_link_single_use':True,'recovery_session_binding':True,'recovery_nonce_single_use':True,'revoked_jwt_denied':True,
             'refresh_cannot_bypass_revocation':True,'native_mfa_enrollment':True,'native_mfa_freshness':True,
@@ -626,7 +666,7 @@ def main():
             'gateway_denies_revoked_auth_session':True,'gateway_rejects_path_alias_bypass':True,'public_privileged_credentials_denied':True,'unsigned_session_hints_do_not_authorize':True,
             'bff_transport_and_single_budget':True,'all_password_symbols':True,'jwt_15_minutes':True,'session_30_days':True,'session_inactivity_24_hours':True,'native_password_change':True,
             'orphan_verified_quarantine':True,'registered_assets_never_collected':True,'quarantine_retention_gate':True,'maintenance_no_business_or_public_access':True,
-            'root_approved_session_bound_factor_recovery':True,
+            'root_approved_session_bound_factor_recovery':True,'admin_password_recovery_and_mfa_login':True,
             'real_orphan_worker':True,
             'browser_zstd_negotiation_safe':True,'legacy_baseline_backup_restore_upgrade':True,'bootstrap_mfa_session_bound_single_use':True,
             'direct_invitation_budget':True,'password_change_revokes_other_sessions':True,'refresh_rotation_old_token_rejected':True,'native_replay_revokes_current_family':False,
