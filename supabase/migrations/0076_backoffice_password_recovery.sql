@@ -15,7 +15,7 @@ grant insert(session_id,user_id) on app_private.session_revocations to jbfd_back
 grant select(session_id) on app_private.session_revocations to jbfd_backoffice_recovery_writer;
 grant insert(actor_user_id,target_id,action,reason) on public.platform_audit_events to jbfd_backoffice_recovery_writer;
 grant usage on sequence public.platform_audit_events_id_seq to jbfd_backoffice_recovery_writer;
-grant execute on function public.is_platform_admin(),extensions.digest(text,text),
+grant execute on function public.is_platform_admin(),app_private.identity_session_valid(),extensions.digest(text,text),
   extensions.crypt(text,text),extensions.gen_salt(text,integer) to jbfd_backoffice_recovery_writer;
 
 create function app_private.reset_backoffice_password(person uuid, session uuid, nonce text, new_password text)
@@ -29,7 +29,14 @@ begin
 
   perform set_config('request.jwt.claim.sub',person::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',person,'session_id',session,'role','authenticated')::text,true);
-  if not public.is_platform_admin()
+  if not public.is_platform_admin() then return 'denied'; end if;
+
+  -- Lock the account before checking the session so concurrent recoveries cannot reuse revoked sessions.
+  select u.encrypted_password into previous_hash from auth.users u
+  where u.id=person and not u.is_sso_user and not u.is_anonymous for update;
+  if not found or coalesce(previous_hash,'')='' then return 'denied'; end if;
+
+  if not app_private.identity_session_valid()
      or not exists(select 1 from app_private.security_settings where singleton and admin_mfa_enforced)
      or not exists(select 1 from auth.mfa_amr_claims a where a.session_id=session
                    and a.authentication_method in ('otp','recovery')
@@ -43,9 +50,6 @@ begin
     and r.expires_at>now() and r.nonce_hash=encode(extensions.digest(nonce,'sha256'),'hex');
   if not found then return 'denied'; end if;
 
-  select u.encrypted_password into previous_hash from auth.users u
-  where u.id=person and not u.is_sso_user and not u.is_anonymous for update;
-  if not found or coalesce(previous_hash,'')='' then return 'denied'; end if;
   if extensions.crypt(new_password,previous_hash)=previous_hash then return 'same_password'; end if;
 
   update auth.users set encrypted_password=extensions.crypt(new_password,extensions.gen_salt('bf',10)),
