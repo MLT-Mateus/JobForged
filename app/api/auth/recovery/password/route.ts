@@ -14,10 +14,31 @@ export async function POST(request: NextRequest) {
   }
   if (password !== confirmPassword) return Response.json({ message: "As senhas não coincidem." }, { status: 400 });
   const accessToken = getCookie(request, "jf_auth_access");
-  if (!accessToken) return Response.json({ message: "A sessão de recuperação expirou. Solicite um novo link." }, { status: 401 });
+  const refreshToken = getCookie(request, "jf_auth_refresh");
+  if (!accessToken && !refreshToken) return Response.json({ message: "A sessão de recuperação expirou. Solicite um novo link." }, { status: 401 });
 
   try {
-    const result = await requestAuth("user", { password }, accessToken, "PUT");
+    let currentAccessToken = accessToken || "";
+    let result = currentAccessToken
+      ? await requestAuth("user", { password }, currentAccessToken, "PUT")
+      : { configured: true as const, response: null, payload: null };
+
+    // Recovery links can be used after the short-lived access token expires.
+    // Renew once with the HttpOnly refresh token before asking the user to restart.
+    if ((!result.response || result.response.status === 401 || result.response.status === 403) && refreshToken) {
+      const refreshed = await requestAuth("token?grant_type=refresh_token", { refresh_token: refreshToken });
+      const session = refreshed.payload as { access_token?: string; refresh_token?: string; expires_in?: number };
+      if (refreshed.response?.ok && session.access_token) {
+        currentAccessToken = session.access_token;
+        result = await requestAuth("user", { password }, currentAccessToken, "PUT");
+        if (result.response?.ok) {
+          const headers = new Headers({ "Cache-Control": "no-store" });
+          try { await requestAuth("logout?scope=global", {}, currentAccessToken); } catch { /* Password update already succeeded. */ }
+          clearSessionCookies(headers);
+          return Response.json({ ok: true }, { headers });
+        }
+      }
+    }
     if (!result.configured) return Response.json({ message: "A autenticação ainda não está configurada neste ambiente." }, { status: 503 });
     if (!result.response?.ok) {
       const headers = new Headers({ "Cache-Control": "no-store" });
@@ -28,7 +49,7 @@ export async function POST(request: NextRequest) {
     }
 
     const headers = new Headers({ "Cache-Control": "no-store" });
-    try { await requestAuth("logout?scope=global", {}, accessToken); } catch { /* Password update already succeeded. */ }
+    try { await requestAuth("logout?scope=global", {}, currentAccessToken); } catch { /* Password update already succeeded. */ }
     clearSessionCookies(headers);
     return Response.json({ ok: true }, { headers });
   } catch {
