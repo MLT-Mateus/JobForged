@@ -4,11 +4,11 @@ import {AuthShell} from './AuthShell';
 import Link from "next/link";
 import { safeReturnPath } from "@/app/components/system/safe-return";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ArrowLeft, Building2, Check, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
 import { ActionButton, AppToast, CheckboxField, TextField, createToastNotice, showAppToast, type ToastNotice } from "@/app/components/ui";
 import { maskCnpj, maskPhone, normalizeText, passwordRules, validateLogin, validateSignup, type LoginValues, type SignupValues } from "./auth-validation";
-import { requestPasswordRecovery, signInCompany, signUpCompany, updateRecoveredPassword, verifyPasswordRecovery } from "./auth-service";
+import { requestPasswordRecovery, signInCompany, signUpCompany, updateRecoveredPassword } from "./auth-service";
 import { focusFirstInvalid } from "./focus-first-invalid";
 import "./auth.css";
 
@@ -370,7 +370,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
   const [requestSent, setRequestSent] = useState(false);
   const [notice, setNotice] = useState<ToastNotice | null>(null);
   const [recoveryStatus, setRecoveryStatus] = useState<"checking" | "link" | "ready" | "done" | "invalid">(
-    !reset ? "checking" : (recoveryType === "recovery" || recoveryType === "invite") && initialTokenHash ? "checking" : "invalid",
+    !reset ? "checking" : (recoveryType === "recovery" || recoveryType === "invite") && initialTokenHash ? "ready" : "invalid",
   );
   const [tokenHash, setTokenHash] = useState(initialTokenHash);
   const [password, setPassword] = useState("");
@@ -401,35 +401,6 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
     }
   }
 
-  async function verifyRecoveryLink() {
-    setNotice(null);
-    setLoading(true);
-    try {
-      const result = await verifyPasswordRecovery(tokenHash, recoveryType === "invite" ? "invite" : "recovery");
-      if (result.ok) {
-        window.history.replaceState(null, "", "/redefinir-senha");
-        setTokenHash("");
-        setRecoveryStatus("ready");
-        setNotice(createToastNotice({kind:"success",title:"Sessão segura preparada",text:"Agora você pode criar sua nova senha."}));
-      } else {
-        window.history.replaceState(null, "", "/redefinir-senha");
-        setTokenHash("");
-        setRecoveryStatus("invalid");
-        setNotice(createToastNotice({ kind: "danger", title: "Link indisponível", text: result.message }));
-      }
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    if (!reset || recoveryStatus !== "checking" || !tokenHash) return;
-    const timer = window.setTimeout(() => void verifyRecoveryLink(), 0);
-    // The token and status deliberately control this one-shot exchange.
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reset, recoveryStatus, tokenHash]);
-
   async function saveNewPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice(null);
@@ -451,8 +422,13 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
     setConfirmPasswordError("");
     setLoading(true);
     try {
-      const result = await updateRecoveredPassword(password, confirmPassword);
+      const result = await updateRecoveredPassword(password, confirmPassword, tokenHash, recoveryType === "invite" ? "invite" : "recovery");
       if (!result.ok) {
+        if (result.status === 400 || result.status === 401) {
+          setRecoveryStatus("invalid");
+          setTokenHash("");
+          window.history.replaceState(null, "", "/redefinir-senha");
+        }
         setNotice(createToastNotice({ kind: "danger", title: "Não foi possível atualizar", text: result.message }));
         if (result.message.toLowerCase().includes("expirou")) setRecoveryStatus("invalid");
         return;

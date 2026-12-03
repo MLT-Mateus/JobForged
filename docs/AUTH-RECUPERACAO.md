@@ -5,9 +5,9 @@
 1. A tela `/recuperar-senha` envia o endereço à rota same-origin `/api/auth/recover`.
 2. O servidor usa somente a chave pública da Supabase e chama `auth/v1/recover`, com redirect fixo para o domínio do ambiente. A resposta é neutra para não revelar se a conta existe; o Supabase aplica seus limites de envio.
 3. O Supabase Auth envia o modelo `password-recovery` por SMTP. O modelo é servido pelo próprio app em `/api/auth/email-templates/password-recovery`, usa tema claro e as fontes Montserrat (títulos) e Open Sans (texto), com fallback seguro.
-4. O link contém o hash de uso único. A página não consome o hash ao carregar: a pessoa precisa clicar em **Validar link e continuar**, evitando que a pré-visualização automática do e-mail consuma a recuperação.
-5. O servidor valida o hash no Supabase, grava access/refresh tokens em cookies HttpOnly e emite um cookie de recuperação temporário, também HttpOnly.
-6. A nova senha é validada no servidor e atualizada no Supabase Auth. Após o sucesso, a sessão de recuperação e os refresh tokens anteriores são revogados; a pessoa entra novamente com a nova senha.
+4. O link contém o hash de uso único. A página não valida nem consome o hash ao carregar e exibe diretamente o formulário de nova senha. Isso impede que pré-visualizadores e scanners de e-mail consumam o link antes da ação do usuário.
+5. No envio do formulário, o servidor valida o hash contra o Supabase Auth e atualiza a senha na mesma operação autenticada. Não há dependência de cookie de sessão temporária, aba específica ou validação manual anterior.
+6. Após o sucesso, a sessão de recuperação e os refresh tokens anteriores são revogados; a pessoa entra novamente com a nova senha. Se o hash estiver inválido ou expirado, o servidor retorna erro controlado e a interface solicita um novo link.
 
 Nenhuma `SERVICE_ROLE_KEY`/`SUPABASE_SECRET_KEY` é adicionada ao app. A recuperação usa o fluxo público do Auth e credenciais do usuário, preservando as políticas de segurança aprovadas.
 

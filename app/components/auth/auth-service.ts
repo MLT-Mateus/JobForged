@@ -57,8 +57,8 @@ export function verifyPasswordRecovery(tokenHash: string, type: "recovery" | "in
   return postAuth("recovery/session", { tokenHash, type });
 }
 
-export function updateRecoveredPassword(password: string, confirmPassword: string) {
-  return postAuth("recovery/password", { password, confirmPassword });
+export function updateRecoveredPassword(password: string, confirmPassword: string, tokenHash = "", type = "recovery") {
+  return postAuth("recovery/password", { password, confirmPassword, tokenHash, type });
 }
 
 export async function signOutCompany() {
