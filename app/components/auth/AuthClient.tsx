@@ -424,9 +424,10 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
 
   useEffect(() => {
     if (!reset || recoveryStatus !== "checking" || !tokenHash) return;
-    void verifyRecoveryLink();
+    const timer = window.setTimeout(() => void verifyRecoveryLink(), 0);
     // The token and status deliberately control this one-shot exchange.
     // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => window.clearTimeout(timer);
   }, [reset, recoveryStatus, tokenHash]);
 
   async function saveNewPassword(event: FormEvent<HTMLFormElement>) {
