@@ -19,6 +19,8 @@ export async function POST(request:NextRequest){
  if(body?.operation==='enroll'){
   const issuer=process.env.APP_ENV==='test'?'JobForged Test':'JobForged';
   const result=await requestAuth('factors',{factor_type:'totp',issuer,friendly_name:issuer+' '+new Date().toISOString().slice(0,19)},session.accessToken);
+  if(result.response?.status===401||result.response?.status===403)return Response.json({message:'Esta sessão precisa de autorização para cadastrar um novo autenticador. Solicite a recuperação administrativa ao suporte.'},{status:403,headers});
+  if(result.response?.status===429)return Response.json({message:'Muitas tentativas. Aguarde antes de tentar novamente.'},{status:429,headers});
   const factor=result.payload as {id?:string;totp?:{qr_code?:string;secret?:string}}|null;
   if(!result.response?.ok||!factor?.id||!factor.totp?.qr_code||!factor.totp.secret||!/^[A-Z2-7]+=*$/i.test(factor.totp.secret))return Response.json({message:'Não foi possível iniciar o cadastro. Aguarde e tente novamente.'},{status:400,headers});
   // Render as an image, never inject provider SVG into the page DOM.

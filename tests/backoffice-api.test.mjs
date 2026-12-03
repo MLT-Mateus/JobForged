@@ -1,6 +1,64 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+test('BackOffice renders navigation at password assurance and only mounts modules after recent MFA', async () => {
+  const originalFetch = globalThis.fetch;
+  const names = ['SUPABASE_INTERNAL_URL', 'SUPABASE_ANON_KEY', 'APP_ENV'];
+  const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  let recentMfa = false;
+  let verificationUnavailable = false;
+  let administrator = true;
+  let privateReads = 0;
+  Object.assign(process.env, { SUPABASE_INTERNAL_URL: 'https://backoffice-fixture.invalid', SUPABASE_ANON_KEY: 'fixture', APP_ENV: 'test' });
+  globalThis.fetch = async input => {
+    const path = new URL(String(input)).pathname;
+    if (path === '/auth/v1/user') return Response.json({ id: 'fixture', email: 'owner@example.invalid', email_confirmed_at: '2026-01-01', factors: [] });
+    if (path.endsWith('/is_platform_admin')) return Response.json(administrator);
+    if (path.endsWith('/session_context_v1')) return Response.json({ company_id: 'fixture-company', role: 'owner', full_name: 'Owner fixture', companies: { id: 'fixture-company' } });
+    if (path.endsWith('/security_status')) return Response.json({ recentMfa, mfaEnforced: true }, { status: verificationUnavailable ? 503 : 200 });
+    if (path.endsWith('/platform_read_v2')) {
+      privateReads++;
+      return recentMfa ? Response.json({ total: 0, items: [] }) : Response.json({ message: 'recent MFA required' }, { status: 403 });
+    }
+    throw new Error('Unexpected upstream operation in BackOffice fixture');
+  };
+
+  try {
+    const { default: worker } = await import('../dist/server/index.js');
+    const request = (path, cookie = 'jf_auth_access=fixture') => worker.fetch(new Request('http://localhost' + path, {
+      headers: { host: 'localhost', cookie },
+    }), { ASSETS: { fetch: () => new Response('', { status: 404 }) } }, { waitUntil() {}, passThroughOnException() {} });
+
+    for (const path of ['/backoffice', '/backoffice/empresas', '/backoffice/comunicacao-interna', '/backoffice/seguranca']) {
+      const response = await request(path);
+      assert.equal(response.status, 200);
+      const html = await response.text();
+      assert.match(html, /Navegação principal/);
+      assert.match(html, /href="\/backoffice\/seguranca"/);
+      assert.match(html, /Você entrou com sua senha/);
+      assert.doesNotMatch(html, /Carregando dados autorizados|Buscar empresa|Integrações de medição/);
+    }
+    assert.equal(privateReads, 0);
+    assert.equal((await request('/api/backoffice?section=companies')).status, 403);
+    verificationUnavailable = true;
+    assert.match(await (await request('/backoffice/empresas')).text(), /Você entrou com sua senha/);
+    verificationUnavailable = false;
+    recentMfa = true;
+    const unlocked = await (await request('/backoffice/empresas')).text();
+    assert.match(unlocked, /Buscar empresa/);
+    assert.doesNotMatch(unlocked, /Você entrou com sua senha/);
+    administrator = false;
+    assert.equal((await request('/backoffice')).status, 403);
+    assert.equal((await request('/backoffice', '')).status, 401);
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const [name, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
+
 test('company activity, managed identity and page redirect enforce session and validation',async()=>{
  const names=['SUPABASE_INTERNAL_URL','SUPABASE_ANON_KEY','APP_ENV'];const previous=Object.fromEntries(names.map(k=>[k,process.env[k]]));const original=globalThis.fetch;
  let role='owner',domainStatus='active',domainFailure=false;const calls=[];
@@ -36,7 +94,7 @@ test('company activity, managed identity and page redirect enforce session and v
 
 test('administrative TOTP enrollment labels its issuer and protects one-time setup material', async () => {
  const previous={SUPABASE_INTERNAL_URL:process.env.SUPABASE_INTERNAL_URL,SUPABASE_ANON_KEY:process.env.SUPABASE_ANON_KEY,APP_ENV:process.env.APP_ENV};
- const originalFetch=globalThis.fetch;let invalid=true,enrollmentBody;
+ const originalFetch=globalThis.fetch;let invalid=true,enrollmentBody,enrollmentAllowed=true;
  const syntheticKey='A'.repeat(32);
  Object.assign(process.env,{SUPABASE_INTERNAL_URL:'https://supabase.fixture.invalid',SUPABASE_ANON_KEY:'fixture-anon',APP_ENV:'test'});
  globalThis.fetch=async(input,init)=>{
@@ -44,7 +102,7 @@ test('administrative TOTP enrollment labels its issuer and protects one-time set
   if(url.endsWith('/auth/v1/user'))return Response.json({id:'26000000-0000-0000-0000-000000000001',email:'fixture@example.invalid',email_confirmed_at:'2026-10-19T00:00:00Z',factors:[]});
   if(url.endsWith('/rpc/is_platform_admin'))return Response.json(true);
   if(url.endsWith('/rpc/security_status'))return Response.json({mfaEnforced:false,aal:'aal1',verifiedFactors:0});
-  if(url.endsWith('/auth/v1/factors')){enrollmentBody=JSON.parse(init.body);return Response.json({id:'26000000-0000-0000-0000-000000000011',totp:{qr_code:'<svg xmlns="http://www.w3.org/2000/svg"/>',secret:syntheticKey}});}
+  if(url.endsWith('/auth/v1/factors')){enrollmentBody=JSON.parse(init.body);return enrollmentAllowed?Response.json({id:'26000000-0000-0000-0000-000000000011',totp:{qr_code:'<svg xmlns="http://www.w3.org/2000/svg"/>',secret:syntheticKey}}):new Response(null,{status:401});}
   if(url.endsWith('/challenge'))return Response.json({id:'26000000-0000-0000-0000-000000000012'});
   if(url.endsWith('/verify'))return invalid?Response.json({error_code:'mfa_verification_failed'},{status:422}):Response.json({access_token:'fixture-aal2',refresh_token:'fixture-refresh',expires_in:900});
   throw Error('Unexpected request in isolated MFA fixture');
@@ -52,6 +110,8 @@ test('administrative TOTP enrollment labels its issuer and protects one-time set
  try{
   const {default:worker}=await import('../dist/server/index.js');
   const request=body=>worker.fetch(new Request('http://localhost/api/backoffice/security',{method:body?'POST':'GET',headers:{host:'localhost',origin:'http://localhost',cookie:'jf_auth_access=fixture-token','content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})}),{ASSETS:{fetch:()=>new Response('',{status:404})}},{waitUntil(){},passThroughOnException(){}});
+  enrollmentAllowed=false;const denied=await request({operation:'enroll'});assert.equal(denied.status,403);const blocked=await denied.json();assert.match(blocked.message,/recuperação administrativa/);assert.equal(blocked.qr,undefined);
+  enrollmentAllowed=true;
   const enrolled=await request({operation:'enroll'});assert.equal(enrolled.status,200);assert.match(enrolled.headers.get('cache-control'),/private, no-store/);
   const setup=await enrolled.json();assert.equal(enrollmentBody.issuer,'JobForged Test');assert.equal(setup.issuer,'JobForged Test');assert.equal(setup.manualKey,syntheticKey);assert.match(setup.qr,/^data:image\/svg\+xml;base64,/);
   const status=await(await request()).json();assert.equal(status.manualKey,undefined);assert.equal(status.qr,undefined);

@@ -12,6 +12,8 @@
 
 O teste de aceitação do CI usa uma conta administrativa sintética, o gateway e o Supabase Auth. Ele confirma a troca com MFA, a rejeição da senha antiga e o acesso ao BackOffice somente após concluir o MFA do novo login.
 
+No BackOffice, a sessão de senha de um administrador abre o menu e a confirmação de segurança dentro do próprio painel. A página só monta os módulos, filtros e ações após conferir uma verificação recente. O Supabase continua aplicando as autorizações das operações. Para substituir um autenticador perdido, o operador deve seguir a recuperação administrativa auditada. O QR do novo fator é gerado na tela de Segurança após a autorização da sessão.
+
 Nenhuma `SERVICE_ROLE_KEY`/`SUPABASE_SECRET_KEY` é adicionada ao app. A recuperação usa o fluxo público do Auth e credenciais do usuário, preservando as políticas de segurança aprovadas.
 
 ## Configuração SMTP Brevo em Test
