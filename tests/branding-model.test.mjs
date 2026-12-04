@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import sharp from 'sharp';
-import {brandingIcon,brandingLogo,brandingDefaults,brandContent,brandingStyle,validateBranding,contrast,foreground} from '../app/components/personalization/branding-model.ts';
+import {brandingIcon,brandingLogo,brandingDefaults,brandContent,brandingStyle,hydrateBranding,validateBranding,contrast,foreground} from '../app/components/personalization/branding-model.ts';
 import {fontPairs} from '../app/components/ui/font-pairs.ts';
 import {normalizeBrandingImage} from '../app/lib/branding-image.ts';
 test('defaults are company-specific, with no demo assets or local cross-company data',()=>{
@@ -15,6 +15,36 @@ test('four approved pairs and accessible foregrounds use shared tokens in both t
  for(const pair of fontPairs){const c=brandingDefaults('company-a','Empresa A');c.typography.fontPair=pair.id;for(const theme of ['light','dark']){const style=brandingStyle(c,theme);assert.equal(style['--jf-ui-font-heading'],pair.heading);assert.equal(style['--jf-ui-font-body'],pair.body)}}
  for(const background of ['#777777','#20B2AA','#000000','#FFFFFF','#FF0000'])assert.ok(contrast(background,foreground(background))>=4.5);
  const c=brandingDefaults('a','A');c.theme.light.text=c.theme.light.surface;assert.match(validateBranding(brandContent(c)),/contraste/);
+});
+test('incomplete saved branding keeps the workspace renderable and preserves valid choices',()=>{
+ const defaults=brandingDefaults('company-a','Empresa A');
+ const snapshot={
+  shortName:'Marca A',assets:null,typography:null,structure:null,banners:null,
+  palette:{primary:'#553399',button:null},
+  theme:{defaultMode:'dark',allowSwitch:false,light:{background:'#FAFAFA'},dark:{surface:'#101820',link:null}},
+  portal:{chrome:{light:{headerBackground:'#123456'},dark:{footerBackground:null}}},
+ };
+ const previous=structuredClone(snapshot);
+ const branding=hydrateBranding(defaults,snapshot);
+ assert.deepEqual(snapshot,previous);
+ assert.equal(branding.shortName,'Marca A');
+ assert.equal(branding.theme.defaultMode,'dark');
+ assert.equal(branding.theme.allowSwitch,false);
+ assert.equal(brandingIcon(branding,'light'),undefined);
+ assert.equal(brandingLogo(branding,'dark'),'/brand/jobforged-symbol.svg');
+ assert.deepEqual(branding.typography,defaults.typography);
+ assert.deepEqual(branding.structure,defaults.structure);
+ assert.deepEqual(branding.banners,defaults.banners);
+ const light=brandingStyle(branding,'light'),dark=brandingStyle(branding,'dark');
+ assert.equal(light['--teal'],'#553399');
+ assert.equal(light['--cp-header-bg'],'#123456');
+ assert.equal(light['--cp-footer-bg'],'#FAFAFA');
+ assert.equal(light['--cp-button'],defaults.palette.button);
+ assert.equal(dark['--cp-header-bg'],'#101820');
+ assert.equal(dark['--cp-footer-bg'],defaults.theme.dark.background);
+ assert.equal(dark['--cp-link'],defaults.theme.dark.link);
+ const empty=hydrateBranding(defaults,{banners:[]});
+ assert.deepEqual(empty.banners,[]);
 });
 test('image pipeline accepts static raster, strips metadata, rejects SVG, mismatched and oversized input',async()=>{
  for(const format of ['png','jpeg','webp']){
