@@ -22,12 +22,44 @@ export const brandContent=(value:Customization)=>{
  void organizationId;void draftUpdatedAt;void publishedAt;void publishedBy;void revision;
  return content;
 };
-/** Merge historical partial palettes without replacing a saved choice with a default. */
-export function hydrateBranding(base:Customization,stored:Partial<Customization>):Customization{
+function completeColors<Key extends string>(defaults:Record<Key,string>,saved?:Partial<Record<Key,string>>):Record<Key,string> {
+ const colors={...defaults};
+ for(const key in defaults){
+  const value=saved?.[key];
+  if(typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value))colors[key]=value;
+ }
+ return colors;
+}
+
+/** Complete older snapshots before they reach the workspace and portal renderers. */
+export function hydrateBranding(base:Customization,stored:Partial<Customization>):Customization {
  const {primary,secondary}=careerBrandColors(stored);
- return {...base,...stored,palette:{...base.palette,...stored.palette,primary,secondary},
-  portal:{...base.portal,...stored.portal},backgrounds:{...base.backgrounds,...stored.backgrounds},
-  theme:{...base.theme,...stored.theme,light:{...base.theme.light,...stored.theme?.light},dark:{...base.theme.dark,...stored.theme?.dark}}};
+ const {chrome,...portal}={...base.portal,...stored.portal};
+ const assets={...base.assets};
+ for(const kind of assetKinds){
+  const asset=stored.assets?.[kind];
+  if(asset===null||(typeof asset?.url==='string'&&asset.url))assets[kind]=asset;
+ }
+ const mode=stored.theme?.defaultMode;
+ const hydrated:Customization={
+  ...base,...stored,assets,portal,
+  palette:{...completeColors(base.palette,stored.palette),primary,secondary},
+  backgrounds:{...base.backgrounds,...stored.backgrounds},
+  typography:{...base.typography,...stored.typography},
+  structure:{...base.structure,...stored.structure},
+  banners:Array.isArray(stored.banners)?stored.banners.filter(banner=>typeof banner?.title==='string'):base.banners,
+  theme:{
+   defaultMode:mode==='light'||mode==='dark'||mode==='system'?mode:base.theme.defaultMode,
+   allowSwitch:typeof stored.theme?.allowSwitch==='boolean'?stored.theme.allowSwitch:base.theme.allowSwitch,
+   light:completeColors(base.theme.light,stored.theme?.light),
+   dark:completeColors(base.theme.dark,stored.theme?.dark),
+  },
+ };
+ if(chrome){
+  const defaults=portalChrome(hydrated);
+  hydrated.portal.chrome={light:completeColors(defaults.light,chrome.light),dark:completeColors(defaults.dark,chrome.dark)};
+ }
+ return hydrated;
 }
 export const brandingLogo=(value:Customization,theme:'light'|'dark')=>(theme==='dark'?value.assets.logoDark?.url:value.assets.logoLight?.url)||value.assets.logoLight?.url||value.assets.logoMain?.url||value.assets.logoAlternative?.url||'/brand/jobforged-symbol.svg';
 export const brandingIcon=(value:Customization,_theme:'light'|'dark')=>{void _theme;return value.assets.favicon?.url};
