@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 for(const environment of ['test','live'])test(`job BFF (${environment}) enforces session, origin, organization and preserves RPC concurrency`,async()=>{
  const previous={APP_ENV:process.env.APP_ENV,SUPABASE_INTERNAL_URL:process.env.SUPABASE_INTERNAL_URL,SUPABASE_ANON_KEY:process.env.SUPABASE_ANON_KEY},original=globalThis.fetch;
  process.env.APP_ENV=environment;process.env.SUPABASE_INTERNAL_URL='https://jobs.fixture.invalid';process.env.SUPABASE_ANON_KEY='public-fixture-key';
- const cid='31000000-0000-4000-8000-000000000011',id='31000000-0000-4000-8000-000000000041';let role='owner',code=null,issued=null,unsafe=false,malformedOnce=false;const calls=[];
+ const cid='31000000-0000-4000-8000-000000000011',id='31000000-0000-4000-8000-000000000041';let role='owner',code=null,issued=null,unsafe=false,malformedOnce=false,jobsReply;const calls=[];
  globalThis.fetch=async(url,init)=>{const address=String(url),body=init?.body?JSON.parse(init.body):null;
   if(address.endsWith('/auth/v1/user'))return Response.json({id:'31000000-0000-4000-8000-000000000001',email:'fixture@example.invalid',email_confirmed_at:'2026-10-29T00:00:00Z'});
   if(address.endsWith('/rpc/resolve_company_domain'))return Response.json('fixture-company');
@@ -17,7 +17,7 @@ for(const environment of ['test','live'])test(`job BFF (${environment}) enforces
   if(address===`https://n8n.jobforged.com/webhook/jbfd-${environment}-job-authoring`){assert.match(body.token,/^[A-Za-z0-9_-]{43}$/);assert.equal(createHash('sha256').update(body.token).digest('hex'),issued.token_hash);assert.equal(init.redirect,'error');return Response.json({reply:'Sugestão para revisão',intent:'update_fields',objective:'Preparar vaga',origins:{title:'user',branchIds:'user'},coverage:{completed:['Cargo'],missing:[]},patch:unsafe?{status:'Publicada'}:{title:'Enfermeiro',branchIds:['branch-a','branch-b']}})}
   if(address.endsWith(`/jbfd-${environment}-job-media`))return Response.json({text:'Analista, filial Centro, salário a combinar.'});
   if(address.endsWith(`/jbfd-${environment}-job-authoring-stream`)){const output=JSON.stringify({reply:'Preparei uma proposta.',intent:'update_fields',objective:'Preparar vaga',origins:{title:'suggestion'},coverage:{completed:['Cargo'],missing:[]},patch:unsafe?{status:'Publicada'}:{title:'Analista'}});const wire=[{type:'begin'},...Array.from(output).map(content=>({type:'item',content,metadata:{nodeName:'Assistente de vagas'}})),{type:'end'}].map(x=>JSON.stringify(x)+'\n').join('');return new Response(wire)}
-  if(address.endsWith('/rpc/company_jobs_v2')){calls.push(body);return code?Response.json({code},{status:400}):Response.json(body.operation==='list'?[]:{id,version:2})}
+  if(address.endsWith('/rpc/company_jobs_v2')){calls.push(body);return jobsReply??(code?Response.json({code},{status:400}):Response.json(body.operation==='list'?[]:{id,version:2}))}
   if(address.endsWith('/rpc/public_jobs_v1')){assert.equal(init.headers.Authorization,'Bearer public-fixture-key');assert.deepEqual(body,{requested_slug:'fixture-company'});return Response.json([{id,title:'Published fixture'}])}
   throw Error('Unexpected isolated request');
  };
@@ -59,6 +59,13 @@ for(const environment of ['test','live'])test(`job BFF (${environment}) enforces
  for(const [c,status] of [['40001',409],['42501',403],['PT422',422],['P0002',404],['PT429',429]]){code=c;assert.equal((await request('/api/company/jobs',mutation)).status,status)}code=null;
  assert.equal((await request('/api/company/jobs',{...mutation,document:{title:'x'.repeat(71000)}})).status,413);
  assert.equal((await request('/api/company/jobs?id=invalid')).status,400);
+ for(const response of [new Response('invalid JSON'),new Response(null,{status:502})]){
+  jobsReply=response;
+  const unavailable=await request('/api/company/jobs',null);
+  assert.equal(unavailable.status,503);
+  assert.match((await unavailable.json()).message,/serviço de vagas está indisponível/);
+ }
+ jobsReply=undefined;
  const pub=await request('/api/portals/fixture-company/jobs',null,'');assert.equal(pub.status,200);assert.equal(pub.headers.get('Cache-Control'),'no-store');assert.equal((await pub.json())[0].title,'Published fixture');
  assert.equal((await request('/api/portals/fixture-company/jobs',null,'',undefined,'careers.fixture.invalid')).status,200);
  assert.equal((await request('/api/portals/other-company/jobs',null,'',undefined,'careers.fixture.invalid')).status,404);
