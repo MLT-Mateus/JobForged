@@ -11,6 +11,7 @@ import { ArrowRight, BarChart3, Bot, BrainCircuit, BriefcaseBusiness, Check, Che
 import { ViewportMotion } from "./ViewportMotion";
 import { ThemeSelector, useThemePreference } from "@/app/components/ui";
 import { plansById } from "@/app/data/plans";
+import "./landing-people.css";
 
 const WHATSAPP_URL =
   "https://api.whatsapp.com/send/?phone=5561991630130&text=Ol%C3%A1%2C+quero+conhecer+a+JobForged.&type=phone_number&app_absent=0";
@@ -254,7 +255,7 @@ const FaqList = memo(function FaqList() {
   );
 });
 
-export default function Home() {
+export default function LandingPage({ people = false }: { people?: boolean }) {
   const reduceMotion = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
   const [annualBilling, setAnnualBilling] = useState(true);
@@ -277,7 +278,7 @@ export default function Home() {
 
   const closeMenu = () => setMenuOpen(false);
   return (
-    <main className="landing-page">
+    <main className={people ? "landing-page landing-people" : "landing-page"}>
       <header className="site-header">
         <div className="container nav-wrap">
           <a className="brand" href="#inicio" aria-label="JobForged — início">
@@ -333,16 +334,16 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           >
-            <h1>Recrute com a <BrandPair blue="sua" teal="marca." /><br />Contrate com inteligência.</h1>
+            <h1>{people ? <>Recrutar é<br /> conhecer <BrandPair blue="pessoas." teal="" /></> : <>Recrute com a <BrandPair blue="sua" teal="marca." /><br />Contrate com inteligência.</>}</h1>
             <p className="hero-lead">
-              Conheça a JobForged, plataforma ATS de recrutamento e seleção para PMEs que buscam processos mais organizados e uma experiência com a sua marca.
+              {people ? "A JobForged organiza vagas, candidaturas e entrevistas em um só lugar. Seu RH ganha contexto para conversar, acompanhar cada etapa e decidir em equipe." : "Conheça a JobForged, plataforma ATS de recrutamento e seleção para PMEs que buscam processos mais organizados e uma experiência com a sua marca."}
             </p>
             <div className="hero-actions">
               <a className="button button--primary jf-action jf-action--primary" href={WHATSAPP_URL} target="_blank" rel="noreferrer">Quero uma demonstração <ArrowRight size={19} /></a>
               <a className="button button--ghost jf-action jf-action--secondary" href="#como-funciona"><span className="play-dot">▶</span> Ver como funciona</a>
             </div>
           </motion.div>
-          <ProductMockup />
+          {people ? <div className="people-photo people-photo--hero"><BrandAsset src="/landing-pessoas/equipe.webp" alt="Colegas conversam à mesa em um escritório brasileiro" width={1440} height={960} fetchPriority="high"/></div> : <ProductMockup />}
         </div>
         <div className="container capability-carousel" role="region" aria-label="Capacidades da JobForged">
           <div className="capability-track">
@@ -364,8 +365,8 @@ export default function Home() {
         <div className="container problem-layout">
           <Reveal className="problem-copy">
             <span className="eyebrow">Menos ruído. Mais qualidade.</span>
-            <h2>Menos ferramentas. <BrandPair blue="Mais" teal="controle." /> Uma contratação melhor.</h2>
-            <p>Vagas, currículos, conversas e decisões ficam no mesmo fluxo. Seu RH trabalha com clareza e reduz o retrabalho.</p>
+            <h2>{people ? "É mais fácil olhar para cada pessoa quando o processo está em ordem." : <>Menos ferramentas. <BrandPair blue="Mais" teal="controle." /> Uma contratação melhor.</>}</h2>
+            <p>{people ? "Veja quem se candidatou, em que etapa está e o que ficou combinado. Assim, a equipe retoma o processo com contexto a cada conversa." : "Vagas, currículos, conversas e decisões ficam no mesmo fluxo. Seu RH trabalha com clareza e reduz o retrabalho."}</p>
           </Reveal>
           <Reveal className="solution-card" delay={0.12}>
             <div className="solution-card__top">
@@ -373,17 +374,27 @@ export default function Home() {
               <span>Um processo conectado</span>
             </div>
             <h3>Do currículo à decisão, tudo avança no mesmo lugar.</h3>
-            <p>O agente organiza os perfis. O WhatsApp conduz a conversa. Seu RH mantém a decisão.</p>
+            <p>{people ? "Organize a avaliação, acompanhe as entrevistas e registre as decisões da equipe." : "O agente organiza os perfis. O WhatsApp conduz a conversa. Seu RH mantém a decisão."}</p>
             <div className="solution-flow" aria-label="Fluxo de recrutamento JobForged">
               <span><BriefcaseBusiness /><small>Receba</small><strong>Vagas e currículos</strong></span>
-              <span><Bot /><small>Priorize</small><strong>Triagem por IA</strong></span>
-              <span><MessageCircle /><small>Avance</small><strong>Pelo WhatsApp</strong></span>
+              <span><Bot /><small>{people ? "Avalie" : "Priorize"}</small><strong>{people ? "Perfis e critérios" : "Triagem por IA"}</strong></span>
+              <span><MessageCircle /><small>Avance</small><strong>{people ? "Entrevistas e decisões" : "Pelo WhatsApp"}</strong></span>
             </div>
           </Reveal>
         </div>
       </section>
 
-      <section className="whatsapp-section">
+      {people ? <section className="people-story" aria-labelledby="pessoas-candidatas">
+        <div className="container people-story-layout">
+          <div className="people-photo"><BrandAsset src="/landing-pessoas/entrevista.webp" alt="Recrutadora escuta um candidato durante uma entrevista presencial" width={1200} height={800}/></div>
+          <div className="people-story-copy">
+            <p className="eyebrow">Experiência da pessoa candidata</p>
+            <h2 id="pessoas-candidatas">Cada candidatura começa com uma expectativa.</h2>
+            <p>Uma vaga bem descrita ajuda a pessoa a decidir se vale dar o próximo passo. Com a página de carreiras da sua empresa, ela encontra as oportunidades e se candidata no mesmo lugar.</p>
+            <a className="jf-action jf-action--secondary" href="#white-label">Conheça a página de carreiras <ArrowRight aria-hidden="true"/></a>
+          </div>
+        </div>
+      </section> : <section className="whatsapp-section">
         <div className="container whatsapp-layout">
           <Reveal className="phone-area">
             <div className="phone-glow" />
@@ -427,7 +438,7 @@ export default function Home() {
             </div>
           </Reveal>
         </div>
-      </section>
+      </section>}
 
       <section className="steps-section" id="como-funciona">
         <div className="container">
@@ -447,8 +458,8 @@ export default function Home() {
             <Reveal className="step-card" delay={0.1}>
               <span className="step-number">02</span><Bot />
               <span className="step-outcome">Triagem assistida</span>
-              <h3>Ative o agente de IA</h3>
-              <p>A IA organiza currículos e o WhatsApp coleta respostas.</p>
+              <h3>{people ? "Organize as candidaturas" : "Ative o agente de IA"}</h3>
+              <p>{people ? "Acompanhe os perfis por etapa e reúna as informações antes da conversa." : "A IA organiza currículos e o WhatsApp coleta respostas."}</p>
             </Reveal>
             <Reveal className="step-card" delay={0.2}>
               <span className="step-number">03</span><BarChart3 />
@@ -517,6 +528,17 @@ export default function Home() {
           </Reveal>
         </div>
       </section>
+
+      {people && <section className="people-story people-story--team" aria-labelledby="pessoas-equipe">
+        <div className="container people-story-layout">
+          <div className="people-story-copy">
+            <p className="eyebrow">Decisão em equipe</p>
+            <h2 id="pessoas-equipe">Uma boa decisão começa antes da entrevista.</h2>
+            <p>Alinhe os critérios com quem vai trabalhar com a pessoa contratada. Use o histórico e as anotações da candidatura para comparar o que foi observado e registrar o próximo passo.</p>
+          </div>
+          <div className="people-photo"><BrandAsset src="/landing-pessoas/decisao.webp" alt="Profissionais de diferentes idades discutem anotações reunidos à mesa" width={1200} height={800}/></div>
+        </div>
+      </section>}
 
       <section className="difference-section" id="diferenciais">
         <div className="container">
