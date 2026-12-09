@@ -2,7 +2,7 @@
 
 import {WindowControls} from './ui/WindowControls';
 import { PhoneFrame } from "./ui/PhoneFrame";
-import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import Link from "next/link";
 import {SiteFooter} from "./SiteFooter";
 import { BrandAsset } from "@/app/components/BrandAsset";
@@ -15,6 +15,22 @@ import "./landing-people.css";
 
 const WHATSAPP_URL =
   "https://api.whatsapp.com/send/?phone=5561991630130&text=Ol%C3%A1%2C+quero+conhecer+a+JobForged.&type=phone_number&app_absent=0";
+
+function movePeoplePhoto(event: PointerEvent<HTMLDivElement>) {
+  if (event.pointerType !== "mouse" ||
+      !window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) return;
+  const photo = event.currentTarget;
+  const bounds = photo.getBoundingClientRect();
+  photo.style.setProperty("--photo-x", `${((event.clientX - bounds.left) / bounds.width - 0.5) * 14}px`);
+  photo.style.setProperty("--photo-y", `${((event.clientY - bounds.top) / bounds.height - 0.5) * 14}px`);
+}
+
+function resetPeoplePhoto(event: PointerEvent<HTMLDivElement>) {
+  event.currentTarget.style.removeProperty("--photo-x");
+  event.currentTarget.style.removeProperty("--photo-y");
+}
+
+const peoplePhotoEvents = { onPointerMove: movePeoplePhoto, onPointerLeave: resetPeoplePhoto, onPointerCancel: resetPeoplePhoto };
 
 const navItems = [
   { label: "Diferenciais", href: "#diferenciais" },
@@ -343,7 +359,7 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
               <a className="button button--ghost jf-action jf-action--secondary" href="#como-funciona"><span className="play-dot">▶</span> Ver como funciona</a>
             </div>
           </motion.div>
-          {people ? <div className="people-photo people-photo--hero"><BrandAsset src="/landing-pessoas/equipe.webp" alt="Colegas conversam à mesa em um escritório brasileiro" width={1440} height={960} fetchPriority="high"/></div> : <ProductMockup />}
+          {people ? <div className="people-photo people-photo--hero" {...peoplePhotoEvents}><BrandAsset src="/landing-pessoas/equipe.webp" alt="Colegas conversam à mesa em um escritório brasileiro" width={1440} height={960} fetchPriority="high"/></div> : <ProductMockup />}
         </div>
         <div className="container capability-carousel" role="region" aria-label="Capacidades da JobForged">
           <div className="capability-track">
@@ -386,7 +402,7 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
 
       {people ? <section className="people-story" aria-labelledby="pessoas-candidatas">
         <div className="container people-story-layout">
-          <div className="people-photo"><BrandAsset src="/landing-pessoas/entrevista.webp" alt="Recrutadora escuta um candidato durante uma entrevista presencial" width={1200} height={800}/></div>
+          <div className="people-photo" {...peoplePhotoEvents}><BrandAsset src="/landing-pessoas/entrevista.webp" alt="Recrutadora escuta um candidato durante uma entrevista presencial" width={1200} height={800}/></div>
           <div className="people-story-copy">
             <p className="eyebrow">Experiência da pessoa candidata</p>
             <h2 id="pessoas-candidatas">Cada candidatura começa com uma expectativa.</h2>
@@ -454,18 +470,21 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
               <span className="step-outcome">Marca própria</span>
               <h3>Personalize sua operação</h3>
               <p>Aplicamos sua marca, domínio e etapas ao processo.</p>
+              {people && <details className="people-step"><summary>O que configurar</summary><p>Comece pelo nome, pelas cores e pelas informações que a pessoa candidata verá na página de carreiras.</p></details>}
             </Reveal>
             <Reveal className="step-card" delay={0.1}>
               <span className="step-number">02</span><Bot />
               <span className="step-outcome">Triagem assistida</span>
               <h3>{people ? "Organize as candidaturas" : "Ative o agente de IA"}</h3>
               <p>{people ? "Acompanhe os perfis por etapa e reúna as informações antes da conversa." : "A IA organiza currículos e o WhatsApp coleta respostas."}</p>
+              {people && <details className="people-step"><summary>O que acompanhar</summary><p>Consulte as candidaturas da vaga e registre o que a equipe ainda precisa esclarecer na entrevista.</p></details>}
             </Reveal>
             <Reveal className="step-card" delay={0.2}>
               <span className="step-number">03</span><BarChart3 />
               <span className="step-outcome">Decisão com contexto</span>
               <h3>Acompanhe e decida</h3>
               <p>Kanban, histórico e indicadores mantêm o RH no controle.</p>
+              {people && <details className="people-step"><summary>O que registrar</summary><p>Reúna as observações da equipe e indique a próxima etapa da seleção no histórico da candidatura.</p></details>}
             </Reveal>
           </div>
         </div>
@@ -536,7 +555,7 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
             <h2 id="pessoas-equipe">Uma boa decisão começa antes da entrevista.</h2>
             <p>Alinhe os critérios com quem vai trabalhar com a pessoa contratada. Use o histórico e as anotações da candidatura para comparar o que foi observado e registrar o próximo passo.</p>
           </div>
-          <div className="people-photo"><BrandAsset src="/landing-pessoas/decisao.webp" alt="Profissionais de diferentes idades discutem anotações reunidos à mesa" width={1200} height={800}/></div>
+          <div className="people-photo" {...peoplePhotoEvents}><BrandAsset src="/landing-pessoas/decisao.webp" alt="Profissionais de diferentes idades discutem anotações reunidos à mesa" width={1200} height={800}/></div>
         </div>
       </section>}
 
