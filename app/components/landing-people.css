@@ -2,9 +2,66 @@
   position: relative;
   overflow: hidden;
   min-width: 0;
-  border: 1px solid var(--jf-ui-border);
   border-radius: var(--jf-ui-radius-marketing);
   box-shadow: var(--jf-ui-shadow-marketing);
+}
+
+.landing-people > section {
+  --people-section-space: clamp(var(--jf-ui-space-8), 8vw, 116px);
+  padding-block: var(--people-section-space);
+}
+
+.landing-people > .hero {
+  background: radial-gradient(ellipse at 78% 22%, var(--jf-ui-brand-soft), transparent 55%), var(--jf-ui-surface);
+}
+
+.landing-people .hero-layout {
+  gap: clamp(var(--jf-ui-space-7), 6vw, 88px);
+  align-items: center;
+}
+
+.landing-people .capability-carousel {
+  margin-block-start: clamp(var(--jf-ui-space-7), 5vw, var(--jf-ui-space-9));
+}
+
+.landing-people > .problem-section { background: var(--jf-ui-surface-soft); }
+.landing-people > .steps-section {
+  background: radial-gradient(ellipse at 12% 0%, var(--jf-ui-accent-soft), transparent 55%), var(--jf-ui-surface);
+}
+.landing-people > .white-label-section { background: var(--jf-ui-surface-soft); }
+.landing-people > .difference-section {
+  background: radial-gradient(ellipse at 100% 70%, var(--jf-ui-brand-soft), transparent 50%), var(--jf-ui-surface-soft);
+}
+.landing-people > .pricing-section { background: var(--jf-ui-surface); }
+.landing-people > .faq-section { background: var(--jf-ui-surface-soft); }
+.landing-people > .cta-section {
+  background: radial-gradient(ellipse at 50% 100%, var(--jf-ui-accent-soft), transparent 62%), var(--jf-ui-surface);
+}
+
+.landing-people .people-step {
+  margin-top: var(--jf-ui-space-5);
+  padding-top: var(--jf-ui-space-3);
+  border-top: 1px solid var(--jf-ui-border);
+}
+
+.landing-people .people-step summary {
+  padding-block: var(--jf-ui-space-2);
+  color: var(--jf-ui-brand-strong);
+  cursor: pointer;
+}
+
+.landing-people .people-step p {
+  margin-top: var(--jf-ui-space-2);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .landing-people .people-photo img {
+    transition: transform 300ms ease-out;
+  }
+
+  .landing-people .people-photo:hover img {
+    transform: translate3d(var(--photo-x, 0px), var(--photo-y, 0px), 0) scale(1.045);
+  }
 }
 
 .landing-people .people-photo img {
@@ -20,12 +77,11 @@
 }
 
 .landing-people .people-story {
-  padding-block: clamp(56px, 8vw, 112px);
-  background: var(--jf-ui-surface-soft);
+  background: radial-gradient(ellipse at 0% 40%, var(--jf-ui-brand-soft), transparent 54%), var(--jf-ui-surface);
 }
 
 .landing-people .people-story--team {
-  background: var(--jf-ui-surface);
+  background: linear-gradient(130deg, var(--jf-ui-accent-soft), transparent 65%), var(--jf-ui-surface);
 }
 
 .landing-people .people-story-layout {
