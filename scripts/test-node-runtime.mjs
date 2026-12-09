@@ -80,6 +80,8 @@ try {
   const routes = [...new Set([
     ...await pages(),
     "/design-system/fundamentos",
+    "/blackfriday",
+    "/black-friday",
     "/app/vagas/job-customer-success",
     "/app/vagas/job-customer-success/editar",
     "/app/vagas/job-customer-success/preview",
@@ -104,11 +106,21 @@ try {
     for (const route of routes) {
       const response = await fetch(`${base}${route}`, { signal: AbortSignal.timeout(15_000) });
       const stateCode = /^\/(401|403|404|500|503)$/.exec(route);
-      const expected = stateCode ? Number(stateCode[1]) : /^(?:\/backoffice(?:\/|$)|\/candidato$)/.test(route) ? 401 : 200;
+      const removed = route === "/blackfriday" || route === "/black-friday";
+      const expected = removed || (route === "/lp" && environment === "live") ? 404
+        : stateCode ? Number(stateCode[1]) : /^(?:\/backoffice(?:\/|$)|\/candidato$)/.test(route) ? 401 : 200;
       assert.equal(response.status, expected, `${environment}: ${route}`);
       assert.match(response.headers.get("content-type") ?? "", /text\/html/);
       const html = await response.text();
       assert.match(html, /<html/);
+      if (route === "/lp" && environment === "test") {
+        assert.match(html, /Recrutar é conhecer/);
+        for (const name of ["equipe", "entrevista", "decisao"]) {
+          const asset = `/landing-pessoas/${name}.webp`;
+          assert.ok(html.includes(asset));
+          assert.equal((await fetch(base + asset)).status, 200, asset);
+        }
+      }
       if (route === "/") {
         const officialOrigin=environment==='live'?'https://jobforged.com':'https://test.jobforged.com';
         assert.match(html,/<title>JobForged \| ATS para recrutamento e seleção<\/title>/);

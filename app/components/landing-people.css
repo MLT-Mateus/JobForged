@@ -1,0 +1,59 @@
+.landing-people .people-photo {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  border: 1px solid var(--jf-ui-border);
+  border-radius: var(--jf-ui-radius-marketing);
+  box-shadow: var(--jf-ui-shadow-marketing);
+}
+
+.landing-people .people-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.landing-people .people-photo--hero img {
+  aspect-ratio: 5 / 4;
+}
+
+.landing-people .people-story {
+  padding-block: clamp(56px, 8vw, 112px);
+  background: var(--jf-ui-surface-soft);
+}
+
+.landing-people .people-story--team {
+  background: var(--jf-ui-surface);
+}
+
+.landing-people .people-story-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+  align-items: center;
+  gap: clamp(28px, 6vw, 88px);
+}
+
+.landing-people .people-story-copy h2 {
+  margin-block: 12px 18px;
+  font-size: clamp(32px, 4vw, 54px);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.landing-people .people-story-copy p:not(.eyebrow) {
+  max-width: 52ch;
+  color: var(--jf-ui-text-muted);
+  line-height: 1.65;
+}
+
+.landing-people .people-story-copy .jf-action {
+  margin-top: 16px;
+}
+
+@media (max-width: 760px) {
+  .landing-people .people-story-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
