@@ -30,12 +30,13 @@
 .jf-career-search{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:var(--jf-ui-space-4);margin-block:var(--jf-ui-space-6)}
 .jf-career-search>.jf-field{grid-template-rows:auto auto}
 .jf-career-jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--jf-ui-space-4)}
-.jf-career-jobs>article{min-width:0;padding:var(--jf-ui-space-5);border:1px solid var(--jf-ui-border);border-radius:var(--jf-ui-radius-card);background:var(--cp-surface)}
+.jf-career-jobs>article{display:grid;gap:var(--jf-ui-space-4);justify-items:start;align-content:start;min-width:0;padding:var(--jf-ui-space-6);border:1px solid var(--jf-ui-border);border-radius:var(--jf-ui-radius-card);background:var(--cp-surface)}
 .jf-career-job-meta{display:flex;align-items:center;justify-content:space-between;gap:var(--jf-ui-space-2);font-size:var(--jf-ui-text-xs,12px);color:var(--cp-link)}
-.jf-career-jobs h3{font:700 18px/1.4 var(--jf-ui-font-heading);margin:var(--jf-ui-space-3) 0}
-.jf-career-job-location{display:flex;gap:var(--jf-ui-space-4);flex-wrap:wrap;font-size:12px;color:var(--jf-ui-text-muted)}
+.jf-career-jobs h3{font:700 19px/1.4 var(--jf-ui-font-heading);margin:0}
+.jf-career-job-location{display:flex;gap:var(--jf-ui-space-2);flex-wrap:wrap;min-width:0;font-size:12px;color:var(--jf-ui-text-muted)}
 .jf-career-job-location>span{display:flex;align-items:center;gap:var(--jf-ui-space-1)}
-.jf-career-jobs details{margin-top:var(--jf-ui-space-5)}
+.jf-career-jobs>article>.jf-action,.jf-career-jobs>article details{max-width:100%}
+.jf-career-jobs details[open]>p{margin:var(--jf-ui-space-3) 0 0}
 .jf-career-jobs summary{list-style:none;font-size:12px;white-space:normal;text-align:left}
 .jf-career-jobs summary::-webkit-details-marker{display:none}
 .jf-career-invitation{padding:clamp(28px,5cqi,64px) clamp(20px,4cqi,56px);text-align:center}
@@ -69,11 +70,15 @@
 .jf-career-portal .jf-career-demo-notice{border:1px solid color-mix(in srgb,var(--cp-primary) 30%,var(--jf-ui-border));border-radius:var(--jf-ui-control-radius);padding:10px 14px;background:color-mix(in srgb,var(--cp-primary) 7%,var(--cp-bg));font-size:12px;margin-top:24px}
 .jf-career-search{padding:16px;background:var(--cp-surface);border:1px solid var(--jf-ui-border);border-radius:var(--jf-ui-radius-card);margin-block:16px}
 .jf-career-results{display:flex;align-items:center;justify-content:space-between;margin:20px 0;font-size:12px;color:var(--jf-ui-text-muted)}
-.jf-career-jobs>article{border-left:3px solid var(--cp-primary);padding:24px;background:linear-gradient(120deg,color-mix(in srgb,var(--cp-primary) 4%,var(--cp-surface)),var(--cp-surface))}
+.jf-career-jobs>article{border-left:3px solid var(--cp-primary);background:linear-gradient(120deg,color-mix(in srgb,var(--cp-primary) 4%,var(--cp-surface)),var(--cp-surface))}
 .jf-career-job-meta{justify-content:flex-start}.jf-career-job-meta>.jf-status{margin-left:auto}
-.jf-career-jobs h3{font-size:19px}.jf-career-portal .jf-career-job-description{font-size:13px;margin-bottom:20px}
+.jf-career-portal .jf-career-job-description{font-size:13px;margin:0}
 .jf-career-job-location>span{padding:4px 8px;border:1px solid var(--jf-ui-border);border-radius:var(--jf-ui-control-radius);background:var(--cp-bg)}
-.jf-career-jobs details{border-top:1px solid var(--jf-ui-border);padding-top:16px}
+.jf-career-jobs details{width:100%;border-top:1px solid var(--jf-ui-border);padding-top:var(--jf-ui-space-3)}
+.jf-public-jobs{display:grid;gap:var(--jf-ui-space-4)}
+.jf-public-jobs .jf-career-search{margin-block:0}
+.jf-public-jobs .jf-career-search:empty,.jf-career-job-location:empty{display:none}
+@container(max-width:680px){.jf-career-jobs>article{padding:var(--jf-ui-space-4)}}
 .jf-career-portal .jf-career-culture{background:var(--cp-section-accent,var(--cp-bg));border-block:1px solid var(--jf-ui-border)}
 .jf-career-portal[data-layout="vagas"] .jf-career-hero,.jf-career-portal[data-layout="essencial"] .jf-career-hero{grid-template-columns:1fr;min-height:0}
 @container(max-width:760px){.jf-career-portal .jf-career-hero{grid-template-columns:1fr;gap:32px;padding-block:36px;min-height:0}.jf-career-portal .mock-hero__copy,.jf-career-portal .mock-hero__visual{grid-column:1;grid-row:auto}.jf-career-portal .mock-hero__visual{min-height:240px;max-width:520px;width:100%;justify-self:center}.jf-career-portal .mock-hero__visual img{height:280px}.jf-career-highlights{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.jf-career-highlights>div{padding-inline:0;border:0}.jf-career-section-head{display:block}.jf-career-section-head>p{max-width:none}.jf-career-portal>header nav{order:3;width:100%;margin-left:0;gap:20px}.jf-career-portal>header>.jf-status{margin-left:auto}.jf-career-search,.jf-career-jobs{grid-template-columns:1fr}.jf-career-portal .jf-career-opportunities,.jf-career-portal .jf-career-culture,.jf-career-invitation{padding-block:36px}.jf-career-culture-link{margin-left:0}.jf-career-photo-chip{right:0;font-size:var(--jf-ui-text-xs,12px)}.jf-career-photo-note{left:0}}
