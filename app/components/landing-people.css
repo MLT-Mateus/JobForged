@@ -11,18 +11,6 @@
   padding-block: var(--people-section-space);
 }
 
-.landing-people > .hero {
-  background: radial-gradient(ellipse at 78% 22%, var(--jf-ui-brand-soft), transparent 55%), var(--jf-ui-surface);
-}
-
-.landing-people .hero-layout {
-  gap: clamp(var(--jf-ui-space-7), 6vw, 88px);
-  align-items: center;
-}
-
-.landing-people .capability-carousel {
-  margin-block-start: clamp(var(--jf-ui-space-7), 5vw, var(--jf-ui-space-9));
-}
 
 .landing-people > .problem-section { background: var(--jf-ui-surface-soft); }
 .landing-people > .steps-section {
@@ -72,9 +60,6 @@
   object-fit: cover;
 }
 
-.landing-people .people-photo--hero img {
-  aspect-ratio: 5 / 4;
-}
 
 .landing-people .people-story {
   background: radial-gradient(ellipse at 0% 40%, var(--jf-ui-brand-soft), transparent 54%), var(--jf-ui-surface);
@@ -114,51 +99,12 @@
   }
 }
 
-.landing-people .people-photo--hero {
-  isolation: isolate;
-}
-
-.landing-people .people-photo--hero::after,
 .landing-people .people-cta-spotlight {
   position: absolute;
   inset: 0;
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(circle at var(--spot-x, 50%) var(--spot-y, 50%), color-mix(in srgb, var(--jf-ui-accent) 26%, transparent), transparent 46%);
-}
-
-.landing-people .people-photo--hero::after { content: ""; }
-
-.landing-people .people-hero-context {
-  position: absolute;
-  z-index: 1;
-  inset: auto var(--jf-ui-space-3) var(--jf-ui-space-3);
-  display: flex;
-  align-items: center;
-  gap: var(--jf-ui-space-2);
-  pointer-events: none;
-}
-
-.landing-people .people-profile {
-  display: grid;
-  gap: var(--jf-ui-space-1);
-  min-width: 0;
-  padding: var(--jf-ui-space-2) var(--jf-ui-space-3);
-  border: 1px solid var(--jf-ui-border);
-  border-radius: var(--jf-ui-control-radius);
-  background: var(--jf-ui-surface);
-  color: var(--jf-ui-text);
-  box-shadow: var(--jf-ui-shadow-marketing);
-  font-size: var(--jf-ui-font-size-xs);
-  line-height: 1.35;
-}
-
-.landing-people .people-profile small { color: var(--jf-ui-text-muted); font-size: inherit; }
-.landing-people .people-profile-connection {
-  flex: 1;
-  min-width: var(--jf-ui-space-2);
-  height: 2px;
-  background: var(--jf-ui-accent);
 }
 
 .landing-people .people-demo {
@@ -275,14 +221,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .landing-people .people-photo--hero::after,
   .landing-people .people-cta-spotlight { transition: opacity 240ms ease; }
-  .landing-people .people-photo--hero:hover::after,
   .landing-people .cta-box:hover .people-cta-spotlight { opacity: 1; }
-  .landing-people .people-hero-context { opacity: 0; transform: translateY(8px) scale(.985); transition: transform 220ms ease, opacity 220ms ease; }
-  .landing-people .people-photo--hero:hover .people-hero-context { opacity: 1; transform: translate3d(calc(var(--photo-x, 0px) * -.4), -2px, 0); }
-  .landing-people .people-profile--next { transition: transform 220ms ease, border-color 220ms ease; }
-  .landing-people [data-near-profile="true"] .people-profile--next { transform: translateX(-4px); border-color: var(--jf-ui-accent); }
   .landing-people .cta-orb { transition: transform 420ms ease-out; transform: translate3d(var(--photo-x, 0px), var(--photo-y, 0px), 0); }
   .landing-people .people-demo span,
   .landing-people .people-demo svg { transition: transform 160ms ease; }
