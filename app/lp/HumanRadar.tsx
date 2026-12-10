@@ -162,7 +162,10 @@ export default function HumanRadar() {
               <p id={`radar-story-${id}`}>{story}</p>
               <ul className="radar-strengths">{strengths.map((strength) => <li key={strength}>{strength}</li>)}</ul>
             </div>
-            <div className="radar-connection"><Icon aria-hidden="true" size={19} /><span>{connection}</span></div>
+            <div className="radar-connection">
+              <span className="radar-motif" aria-hidden="true"><Icon size={19} /></span>
+              <span>{connection}</span>
+            </div>
           </div>
         ))}
       </div>
