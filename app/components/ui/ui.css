@@ -1001,7 +1001,32 @@ a[href] *, button *, [role="button"] * { -webkit-user-drag:none; }
 .jf-company-activity .jf-directory__filters--pair{grid-template-columns:minmax(0,1fr) auto;align-items:end}.jf-company-activity .jf-directory__filters--pair>.jf-action{align-self:end;min-height:var(--jf-ui-control-height)}
 @media(max-width:600px){.jf-profile-photo{align-items:start;grid-template-columns:56px minmax(0,1fr)}.jf-profile-photo .jf-upload{min-height:88px}.jf-profile-photo .jf-user-avatar{width:56px;height:56px}}
 
-.jf-job-description{display:grid;gap:var(--jf-ui-space-6);overflow-wrap:anywhere}.jf-job-description section{min-width:0}.jf-job-description h2{font-size:var(--jf-ui-font-size-lg)}.jf-job-description h3{font-size:var(--jf-ui-font-size-md)}.jf-job-description p,.jf-job-description li{line-height:1.7}
+.jf-job-description {
+  display: grid;
+  gap: var(--jf-ui-space-8);
+  overflow-wrap: anywhere;
+}
+.jf-job-description > section,
+.jf-job-description > section > section {
+  display: grid;
+  min-width: 0;
+  gap: var(--jf-ui-space-3);
+}
+.jf-job-description :is(h2,h3,p,ul,ol) { margin: 0; }
+.jf-job-description h2 { font-size: var(--jf-ui-font-size-lg); }
+.jf-job-description h3 { font-size: var(--jf-ui-font-size-md); }
+.jf-job-description :is(p,li,.jf-rich-content) { line-height: 1.65; }
+.jf-job-description :is(ul,ol) {
+  display: grid;
+  gap: var(--jf-ui-space-2);
+  padding-inline-start: var(--jf-ui-space-5);
+}
+.jf-job-description > section > section + section {
+  margin-block-start: var(--jf-ui-space-3);
+}
+@media (max-width: 680px) {
+  .jf-job-description { gap: var(--jf-ui-space-7); }
+}
 .jf-detail-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:var(--jf-ui-space-4);margin:0}.jf-detail-facts dt{font-size:var(--jf-ui-font-size-xs);color:var(--jf-ui-text-muted)}.jf-detail-facts dd{margin:4px 0 0;overflow-wrap:anywhere}
 .jf-vacancy-navigation{display:flex;align-items:center;justify-content:space-between;gap:var(--jf-ui-space-3);margin-bottom:var(--jf-ui-space-6)}.jf-vacancy-navigation>a{min-width:0}.jf-vacancy-navigation img{max-width:150px;max-height:48px;object-fit:contain}.jf-vacancy-navigation>div{display:flex;gap:var(--jf-ui-space-2);align-items:center}
 .job-editor-heading h2{scroll-margin-top:calc(var(--jf-ui-workspace-header-height) + 24px)}
