@@ -113,3 +113,186 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.landing-people .people-photo--hero {
+  isolation: isolate;
+}
+
+.landing-people .people-photo--hero::after,
+.landing-people .people-cta-spotlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--spot-x, 50%) var(--spot-y, 50%), color-mix(in srgb, var(--jf-ui-accent) 26%, transparent), transparent 46%);
+}
+
+.landing-people .people-photo--hero::after { content: ""; }
+
+.landing-people .people-hero-context {
+  position: absolute;
+  z-index: 1;
+  inset: auto var(--jf-ui-space-3) var(--jf-ui-space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--jf-ui-space-2);
+  pointer-events: none;
+}
+
+.landing-people .people-profile {
+  display: grid;
+  gap: var(--jf-ui-space-1);
+  min-width: 0;
+  padding: var(--jf-ui-space-2) var(--jf-ui-space-3);
+  border: 1px solid var(--jf-ui-border);
+  border-radius: var(--jf-ui-control-radius);
+  background: var(--jf-ui-surface);
+  color: var(--jf-ui-text);
+  box-shadow: var(--jf-ui-shadow-marketing);
+  font-size: var(--jf-ui-font-size-xs);
+  line-height: 1.35;
+}
+
+.landing-people .people-profile small { color: var(--jf-ui-text-muted); font-size: inherit; }
+.landing-people .people-profile-connection {
+  flex: 1;
+  min-width: var(--jf-ui-space-2);
+  height: 2px;
+  background: var(--jf-ui-accent);
+}
+
+.landing-people .people-demo {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  white-space: normal;
+  text-align: center;
+}
+
+.landing-people .people-demo span { display: inline-flex; gap: var(--jf-ui-space-2); align-items: center; }
+.landing-people .people-demo svg { flex: none; }
+.landing-people .people-demo:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.landing-people .cta-actions { min-width: 0; max-width: 100%; }
+.landing-people .cta-copy { min-width: 0; }
+.landing-people .cta-box { isolation: isolate; }
+.landing-people .desktop-nav a[aria-current="location"]::after { transform: scaleX(1); }
+.landing-people :is(.desktop-nav,.mobile-nav) a[aria-current="location"] { color: var(--jf-ui-brand-strong); }
+
+.landing-people .people-resources {
+  margin-block: var(--jf-ui-space-6);
+  display: grid;
+  gap: var(--jf-ui-space-3);
+}
+
+.landing-people .people-resource-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--jf-ui-space-2);
+}
+
+.landing-people .people-resource-options button { min-height: 44px; }
+.landing-people .people-resource-options button[aria-pressed="true"] {
+  background: var(--jf-ui-brand-soft);
+  border-color: var(--jf-ui-brand-strong);
+}
+
+.landing-people .people-resource-example {
+  display: grid;
+  align-items: center;
+  min-block-size: 9rem;
+  padding: var(--jf-ui-space-4);
+  border: 1px solid var(--jf-ui-border);
+  border-radius: var(--jf-ui-radius-marketing);
+  background: var(--jf-ui-surface);
+}
+
+.landing-people .people-resource-copy { display: flex; align-items: start; gap: var(--jf-ui-space-3); }
+.landing-people .people-resource-copy svg { flex: none; color: var(--jf-ui-brand-strong); }
+.landing-people .people-resource-copy :is(strong,small) { display: block; }
+.landing-people .people-resource-copy :is(p,small) { color: var(--jf-ui-text-muted); }
+
+.landing-people .steps-grid {
+  --step-progress: 0;
+  position: relative;
+  padding-block-start: var(--jf-ui-space-3);
+  border-top: 2px solid var(--jf-ui-border);
+}
+.landing-people .steps-grid[data-step="1"] { --step-progress: .333; }
+.landing-people .steps-grid[data-step="2"] { --step-progress: .667; }
+.landing-people .steps-grid[data-step="3"] { --step-progress: 1; }
+.landing-people .steps-grid::before {
+  position: absolute;
+  inset: -2px 0 auto;
+  height: 2px;
+  background: var(--jf-ui-accent);
+  content: "";
+  transform: scaleX(var(--step-progress));
+  transform-origin: left;
+}
+.landing-people .steps-grid[data-step="1"] .step-card:nth-child(1),
+.landing-people .steps-grid[data-step="2"] .step-card:nth-child(2),
+.landing-people .steps-grid[data-step="3"] .step-card:nth-child(3) {
+  outline: 2px solid var(--jf-ui-brand-strong);
+  outline-offset: -2px;
+}
+
+.landing-people .faq-item--open { border-color: var(--jf-ui-brand-strong); }
+.landing-people .price-card:is(:focus-within,:hover) { border-color: var(--jf-ui-brand-strong); }
+.landing-people .jf-theme-selector .is-active:hover { box-shadow: 0 0 0 2px var(--jf-ui-brand-soft); }
+.landing-people .jf-site-footer a:is(:hover,:focus-visible) { text-decoration: underline; }
+
+@media (max-width: 760px) {
+  .landing-people .cta-box { grid-template-columns: minmax(0, 1fr); }
+}
+
+@keyframes people-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes people-theme-icon {
+  from { transform: rotate(-18deg) scale(.88); }
+  to { transform: rotate(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-people .hero,
+  .landing-people .jf-theme-selector button { transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease; }
+  .landing-people .jf-theme-selector .is-active svg,
+  .landing-people .jf-theme-selector__mobile svg { animation: people-theme-icon 220ms ease-out; }
+  .landing-people .people-resource-copy,
+  .landing-people .cta-box.is-revealed .cta-copy > *,
+  .landing-people .cta-box.is-revealed .cta-actions { animation: people-enter 280ms ease-out both; }
+  .landing-people .cta-box.is-revealed h2 { animation-delay: 60ms; }
+  .landing-people .cta-box.is-revealed p { animation-delay: 110ms; }
+  .landing-people .cta-box.is-revealed .cta-actions { animation-delay: 160ms; }
+  .landing-people .steps-grid::before,
+  .landing-people :is(.step-card,.difference-card) > svg,
+  .landing-people .jf-site-footer .footer-contact__links svg { transition: transform 200ms ease-out; }
+  .landing-people .faq-answer { transition: grid-template-rows 220ms ease, opacity 180ms ease; }
+  .landing-people .billing-toggle button { transition: background-color 180ms ease, color 180ms ease; }
+  .landing-people .plan-price { animation: people-enter 200ms ease-out; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .landing-people .people-photo--hero::after,
+  .landing-people .people-cta-spotlight { transition: opacity 240ms ease; }
+  .landing-people .people-photo--hero:hover::after,
+  .landing-people .cta-box:hover .people-cta-spotlight { opacity: 1; }
+  .landing-people .people-hero-context { opacity: 0; transform: translateY(8px) scale(.985); transition: transform 220ms ease, opacity 220ms ease; }
+  .landing-people .people-photo--hero:hover .people-hero-context { opacity: 1; transform: translate3d(calc(var(--photo-x, 0px) * -.4), -2px, 0); }
+  .landing-people .people-profile--next { transition: transform 220ms ease, border-color 220ms ease; }
+  .landing-people [data-near-profile="true"] .people-profile--next { transform: translateX(-4px); border-color: var(--jf-ui-accent); }
+  .landing-people .cta-orb { transition: transform 420ms ease-out; transform: translate3d(var(--photo-x, 0px), var(--photo-y, 0px), 0); }
+  .landing-people .people-demo span,
+  .landing-people .people-demo svg { transition: transform 160ms ease; }
+  .landing-people .people-demo:hover { box-shadow: 0 0 0 3px var(--jf-ui-brand-soft); }
+  .landing-people .people-demo:hover span { transform: translate3d(var(--magnet-x, 0px), var(--magnet-y, 0px), 0); }
+  .landing-people .people-demo:hover svg { transform: translateX(3px); }
+  .landing-people :is(.difference-card,.price-card) { transition: translate 200ms ease, border-color 200ms ease, box-shadow 200ms ease; }
+  .landing-people :is(.difference-card,.price-card):hover { translate: 0 -4px; border-color: var(--jf-ui-brand-strong); box-shadow: var(--jf-ui-shadow-marketing); }
+  .landing-people .difference-visual { transition: translate 200ms ease; }
+  .landing-people .difference-card:hover .difference-visual { translate: 0 -3px; }
+  .landing-people :is(.step-card,.difference-card):hover > svg { transform: rotate(-7deg) scale(1.1); }
+  .landing-people .jf-site-footer .footer-contact__links a:hover svg { transform: translateY(-2px); }
+}
