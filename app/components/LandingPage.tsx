@@ -11,7 +11,7 @@ import { ArrowRight, BarChart3, Bot, BrainCircuit, BriefcaseBusiness, Check, Che
 import { ViewportMotion } from "./ViewportMotion";
 import { ThemeSelector, useThemePreference } from "@/app/components/ui";
 import { plansById } from "@/app/data/plans";
-import { DemoLink, PeopleHero, PeopleResourcePreview, spotlightEvents } from "./LandingPeopleInteractions";
+import { DemoLink, PeopleResourcePreview, spotlightEvents } from "./LandingPeopleInteractions";
 import "./landing-people.css";
 
 const WHATSAPP_URL =
@@ -258,7 +258,7 @@ const FaqList = memo(function FaqList({ multiple = false }: { multiple?: boolean
   );
 });
 
-export default function LandingPage({ people = false }: { people?: boolean }) {
+export default function LandingPage({ people = false, peopleHero }: { people?: boolean; peopleHero?: ReactNode }) {
   const reduceMotion = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
   const [annualBilling, setAnnualBilling] = useState(true);
@@ -355,7 +355,7 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
         )}
       </header>
 
-      <a
+      {!people && <a
         className="floating-whatsapp-cta"
         href={WHATSAPP_URL}
         target="_blank"
@@ -364,7 +364,7 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
       >
         <span><MessageCircle aria-hidden="true" /></span>
         <strong>Solicitar demonstração</strong>
-      </a>
+      </a>}
 
       <section className="hero" id="inicio">
         <div className="hero-grid" aria-hidden="true" />
@@ -376,18 +376,19 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
           >
-            <h1>{people ? <>Recrutar é<br /> conhecer <BrandPair blue="pessoas." teal="" /></> : <>Recrute com a <BrandPair blue="sua" teal="marca." /><br />Contrate com inteligência.</>}</h1>
+            {people && <span className="eyebrow radar-hero-eyebrow">Recrutamento com contexto humano</span>}
+            <h1>{people ? <>Recrutar é conhecer <em>pessoas.</em></> : <>Recrute com a <BrandPair blue="sua" teal="marca." /><br />Contrate com inteligência.</>}</h1>
             <p className="hero-lead">
-              {people ? "A JobForged organiza vagas, candidaturas e entrevistas em um só lugar. Seu RH ganha contexto para conversar, acompanhar cada etapa e decidir em equipe." : "Conheça a JobForged, plataforma ATS de recrutamento e seleção para PMEs que buscam processos mais organizados e uma experiência com a sua marca."}
+              {people ? "A JobForged organiza o processo seletivo para você enxergar o que realmente importa em cada pessoa." : "Conheça a JobForged, plataforma ATS de recrutamento e seleção para PMEs que buscam processos mais organizados e uma experiência com a sua marca."}
             </p>
             <div className="hero-actions">
               {people ? <DemoLink href={WHATSAPP_URL} /> : <a className="button button--primary jf-action jf-action--primary" href={WHATSAPP_URL} target="_blank" rel="noreferrer">Quero uma demonstração <ArrowRight size={19} /></a>}
-              <a className="button button--ghost jf-action jf-action--secondary" href="#como-funciona"><span className="play-dot">▶</span> Ver como funciona</a>
+              {people ? <a className="button button--ghost jf-action jf-action--secondary" href="#radar-humano">Explorar a experiência <ArrowRight aria-hidden="true" size={17} /></a> : <a className="button button--ghost jf-action jf-action--secondary" href="#como-funciona"><span className="play-dot">▶</span> Ver como funciona</a>}
             </div>
           </motion.div>
-          {people ? <PeopleHero /> : <ProductMockup />}
+          {people ? peopleHero : <ProductMockup />}
         </div>
-        <div className="container capability-carousel" role="region" aria-label="Capacidades da JobForged">
+        {!people && <div className="container capability-carousel" role="region" aria-label="Capacidades da JobForged">
           <div className="capability-track">
             {[false, true].map((duplicate) => (
               <div className="capability-set" aria-hidden={duplicate || undefined} key={String(duplicate)}>
@@ -400,15 +401,15 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
               </div>
             ))}
           </div>
-        </div>
+        </div>}
       </section>
 
       <section className="problem-section" id="produto">
         <div className="container problem-layout">
           <Reveal className="problem-copy">
             <span className="eyebrow">Menos ruído. Mais qualidade.</span>
-            <h2>{people ? "É mais fácil olhar para cada pessoa quando o processo está em ordem." : <>Menos ferramentas. <BrandPair blue="Mais" teal="controle." /> Uma contratação melhor.</>}</h2>
-            <p>{people ? "Veja quem se candidatou, em que etapa está e o que ficou combinado. Assim, a equipe retoma o processo com contexto a cada conversa." : "Vagas, currículos, conversas e decisões ficam no mesmo fluxo. Seu RH trabalha com clareza e reduz o retrabalho."}</p>
+            <h2>{people ? "O currículo abre a conversa. O contexto melhora a decisão." : <>Menos ferramentas. <BrandPair blue="Mais" teal="controle." /> Uma contratação melhor.</>}</h2>
+            <p>{people ? "Acompanhe vagas, candidaturas e entrevistas em um só lugar. Sua equipe sabe o que já descobriu sobre cada pessoa e o que precisa perguntar na próxima conversa." : "Vagas, currículos, conversas e decisões ficam no mesmo fluxo. Seu RH trabalha com clareza e reduz o retrabalho."}</p>
           </Reveal>
           <Reveal className="solution-card" delay={0.12}>
             <div className="solution-card__top">
@@ -486,8 +487,8 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
         <div className="container">
           <SectionIntro
             eyebrow="Da configuração à contratação"
-            title={<>Sua operação pronta em <BrandPair blue="3" teal="passos" /> claros.</>}
-            text="Nós configuramos a base. Seu RH publica, acompanha e decide."
+            title={people ? "Da primeira candidatura à decisão em equipe." : <>Sua operação pronta em <BrandPair blue="3" teal="passos" /> claros.</>}
+            text={people ? "Publique a vaga, acompanhe as conversas e registre os motivos da decisão." : "Nós configuramos a base. Seu RH publica, acompanha e decide."}
             align="center"
           />
           <div className="steps-grid" data-step={people ? activeStep : undefined}>
@@ -589,8 +590,8 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
         <div className="container">
           <SectionIntro
             eyebrow="Três diferenciais. Um só processo."
-            title={<>Uma experiência mais <BrandPair blue="próxima" teal="e inteligente." /></>}
-            text="Identidade própria, conversas pelo WhatsApp e triagem assistida trabalhando de forma integrada."
+            title={people ? "Veja onde a JobForged entra na rotina do RH." : <>Uma experiência mais <BrandPair blue="próxima" teal="e inteligente." /></>}
+            text={people ? "Explore exemplos do produto e veja como o contexto acompanha a candidatura de uma etapa à outra." : "Identidade própria, conversas pelo WhatsApp e triagem assistida trabalhando de forma integrada."}
             align="center"
           />
           {people && <PeopleResourcePreview />}
@@ -622,11 +623,11 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
               <span className="difference-number">03</span>
               <Bot />
               <h3>Triagem por IA com contexto.</h3>
-              <p>O agente lê cada perfil, organiza a aderência e destaca quem merece atenção primeiro.</p>
+              <p>{people ? "Organize as evidências do currículo a partir dos critérios da vaga. Seu time conduz a avaliação." : "O agente lê cada perfil, organiza a aderência e destaca quem merece atenção primeiro."}</p>
               <div className="difference-visual difference-mini-score">
                 <span className="difference-visual__label"><Sparkles /> Agente de triagem</span>
-                <div className="difference-score-row"><strong>92%</strong><span><b>Alta aderência</b><small>Perfil recomendado</small></span></div>
-                <i><b /></i>
+                {people ? <div className="difference-score-row"><CircleCheck aria-hidden="true" /><span><b>Experiência em atendimento</b><small>Critério a explorar na entrevista</small></span></div> : <div className="difference-score-row"><strong>92%</strong><span><b>Alta aderência</b><small>Perfil recomendado</small></span></div>}
+                {!people && <i><b /></i>}
                 <small className="difference-visual__status"><FileText /> Currículo e respostas analisados</small>
               </div>
             </Reveal>
@@ -665,8 +666,8 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
               <span className="plan-badge"><Clock3 /> Em breve</span>
               <div className="plan-head"><span>Básico</span><small>Para PMEs que querem mais controle</small></div>
               <div className="plan-price" key={people ? String(annualBilling) : undefined}><strong>R$ {plansById[annualBilling ? "basico-anual" : "basico-mensal"].price}</strong><span>{plansById[annualBilling ? "basico-anual" : "basico-mensal"].suffix}</span></div>
-              {annualBilling && <small className="plan-equivalent">Economize R$ 40,00 por mês — R$ 480,00 por ano</small>}
-              <p>O plano principal para organizar o recrutamento e acelerar a triagem.</p>
+              {(annualBilling || people) && <small className="plan-equivalent" aria-hidden={people && !annualBilling ? true : undefined}>Economize R$ 40,00 por mês — R$ 480,00 por ano</small>}
+              <p>{people ? "Recomendado para PMEs que querem organizar a avaliação e agilizar a triagem." : "O plano principal para organizar o recrutamento e acelerar a triagem."}</p>
               <button className="button button--primary jf-action jf-action--primary" type="button" disabled aria-label="Plano Básico indisponível: contratação em breve">Contratação em breve</button>
               <ul>
                 <li><Check /> Até 5 vagas simultâneas</li>
@@ -680,7 +681,7 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
               <span className="plan-badge"><Clock3 /> Em breve</span>
               <div className="plan-head"><span>Profissional</span><small>Para operações estruturadas</small></div>
               <div className="plan-price" key={people ? String(annualBilling) : undefined}><strong>R$ {plansById[annualBilling ? "profissional-anual" : "profissional-mensal"].price}</strong><span>{plansById[annualBilling ? "profissional-anual" : "profissional-mensal"].suffix}</span></div>
-              {annualBilling && <small className="plan-equivalent">Economize R$ 47,00 por mês — R$ 564,00 por ano</small>}
+              {(annualBilling || people) && <small className="plan-equivalent" aria-hidden={people && !annualBilling ? true : undefined}>Economize R$ 47,00 por mês — R$ 564,00 por ano</small>}
               <p>Mais vagas e usuários para equipes com maior volume de contratações.</p>
               <button className="button button--blue jf-action jf-action--accent" type="button" disabled aria-label="Plano Profissional indisponível: contratação em breve">Contratação em breve</button>
               <ul>
@@ -692,7 +693,7 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
               </ul>
             </Reveal>
           </div>
-          <p className="pricing-note"><ShieldCheck /> Básico e Profissional terão contratação e pagamento direto em breve. Se quiser conversar antes, use o botão lateral de WhatsApp.</p>
+          <p className="pricing-note"><ShieldCheck /> Básico e Profissional terão contratação e pagamento direto em breve. {people ? <a href="#contato">Agende uma demonstração para conhecer os planos.</a> : "Se quiser conversar antes, use o botão lateral de WhatsApp."}</p>
         </div>
       </section>
 
@@ -714,8 +715,8 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
             {people && <div className="people-cta-spotlight" aria-hidden="true" />}
             <div className="cta-copy">
               <span className="eyebrow eyebrow--light">Pronto para contratar de um jeito melhor?</span>
-              <h2>Veja como a JobForged <BrandPair blue="simplifica" teal="processos" light /> sem simplificar a decisão.</h2>
-              <p>Conheça o ATS white label que combina automações, critérios de seleção e suporte especializado para contratar com mais qualidade.</p>
+              <h2>{people ? "Conheça a JobForged funcionando na sua operação." : <>Veja como a JobForged <BrandPair blue="simplifica" teal="processos" light /> sem simplificar a decisão.</>}</h2>
+              <p>{people ? "Traga uma vaga ou um desafio do seu time. Na demonstração, você vê como organizar o processo e chegar à entrevista com mais contexto." : "Conheça o ATS white label que combina automações, critérios de seleção e suporte especializado para contratar com mais qualidade."}</p>
             </div>
             <div className="cta-actions">
               {people ? <DemoLink href={WHATSAPP_URL} final /> : <a className="jf-action jf-action--on-dark" href={WHATSAPP_URL} target="_blank" rel="noreferrer">Solicitar demonstração <ArrowRight /></a>}

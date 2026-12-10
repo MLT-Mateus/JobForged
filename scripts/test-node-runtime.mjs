@@ -115,7 +115,7 @@ try {
       assert.match(html, /<html/);
       if (route === "/lp" && environment === "test") {
         assert.match(html, /Recrutar é conhecer/);
-        for (const name of ["equipe", "entrevista", "decisao"]) {
+        for (const name of ["radar-marina", "radar-rafael", "radar-camila", "radar-joao", "radar-luiza", "entrevista", "decisao"]) {
           const asset = `/landing-pessoas/${name}.webp`;
           assert.ok(html.includes(asset));
           assert.equal((await fetch(base + asset)).status, 200, asset);

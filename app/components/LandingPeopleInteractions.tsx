@@ -1,6 +1,5 @@
 import {useState, type PointerEvent} from "react";
 import {ArrowRight, FileText, Sparkles, SquareKanban, UsersRound} from "lucide-react";
-import {BrandAsset} from "./BrandAsset";
 
 const fineMotion = "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
@@ -14,28 +13,14 @@ function moveSpotlight(event: PointerEvent<HTMLDivElement>) {
   block.style.setProperty("--spot-y", y * 100 + "%");
   block.style.setProperty("--photo-x", (x - .5) * 14 + "px");
   block.style.setProperty("--photo-y", (y - .5) * 14 + "px");
-  block.dataset.nearProfile = String(x > .5 && y > .36);
 }
 
 function resetSpotlight(event: PointerEvent<HTMLDivElement>) {
   const block = event.currentTarget;
   for (const property of ["--spot-x", "--spot-y", "--photo-x", "--photo-y"]) block.style.removeProperty(property);
-  delete block.dataset.nearProfile;
 }
 
 export const spotlightEvents = { onPointerMove: moveSpotlight, onPointerLeave: resetSpotlight, onPointerCancel: resetSpotlight };
-
-export function PeopleHero() {
-  return <div className="people-photo people-photo--hero" {...spotlightEvents}>
-    <BrandAsset src="/landing-pessoas/equipe.webp" alt="Colegas conversam à mesa em um escritório brasileiro"
-      width={1440} height={960} fetchPriority="high" />
-    <div className="people-hero-context" aria-hidden="true">
-      <span className="people-profile"><strong>Ana · Atendimento</strong><small>Experiência com clientes</small></span>
-      <span className="people-profile-connection" />
-      <span className="people-profile people-profile--next"><strong>Próxima etapa</strong><small>Conversa com o RH</small></span>
-    </div>
-  </div>;
-}
 
 export function DemoLink({ href, final = false }: { href: string; final?: boolean }) {
   function magnetize(event: PointerEvent<HTMLAnchorElement>) {
