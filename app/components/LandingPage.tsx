@@ -297,7 +297,10 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
         return rect.top <= line && rect.bottom > line;
       });
       setActiveSection(section ? "#" + section.id : "");
-      setActiveStep(steps.filter((step) => step.getBoundingClientRect().top <= window.innerHeight * .72).length);
+      const positions = steps.map((step) => step.getBoundingClientRect().top);
+      const activationLine = window.innerHeight * .72;
+      const sharedRow = positions.length > 1 && Math.abs(positions[0] - positions[1]) < 2;
+      setActiveStep(positions.filter((top, index) => top <= activationLine - (sharedRow ? index * window.innerHeight * .14 : 0)).length);
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
@@ -661,7 +664,7 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
             <Reveal className="price-card price-card--featured" delay={0.08}>
               <span className="plan-badge"><Clock3 /> Em breve</span>
               <div className="plan-head"><span>Básico</span><small>Para PMEs que querem mais controle</small></div>
-              <div className="plan-price"><strong>R$ {plansById[annualBilling ? "basico-anual" : "basico-mensal"].price}</strong><span>{plansById[annualBilling ? "basico-anual" : "basico-mensal"].suffix}</span></div>
+              <div className="plan-price" key={people ? String(annualBilling) : undefined}><strong>R$ {plansById[annualBilling ? "basico-anual" : "basico-mensal"].price}</strong><span>{plansById[annualBilling ? "basico-anual" : "basico-mensal"].suffix}</span></div>
               {annualBilling && <small className="plan-equivalent">Economize R$ 40,00 por mês — R$ 480,00 por ano</small>}
               <p>O plano principal para organizar o recrutamento e acelerar a triagem.</p>
               <button className="button button--primary jf-action jf-action--primary" type="button" disabled aria-label="Plano Básico indisponível: contratação em breve">Contratação em breve</button>
@@ -676,7 +679,7 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
             <Reveal className="price-card price-card--professional" delay={0.16}>
               <span className="plan-badge"><Clock3 /> Em breve</span>
               <div className="plan-head"><span>Profissional</span><small>Para operações estruturadas</small></div>
-              <div className="plan-price"><strong>R$ {plansById[annualBilling ? "profissional-anual" : "profissional-mensal"].price}</strong><span>{plansById[annualBilling ? "profissional-anual" : "profissional-mensal"].suffix}</span></div>
+              <div className="plan-price" key={people ? String(annualBilling) : undefined}><strong>R$ {plansById[annualBilling ? "profissional-anual" : "profissional-mensal"].price}</strong><span>{plansById[annualBilling ? "profissional-anual" : "profissional-mensal"].suffix}</span></div>
               {annualBilling && <small className="plan-equivalent">Economize R$ 47,00 por mês — R$ 564,00 por ano</small>}
               <p>Mais vagas e usuários para equipes com maior volume de contratações.</p>
               <button className="button button--blue jf-action jf-action--accent" type="button" disabled aria-label="Plano Profissional indisponível: contratação em breve">Contratação em breve</button>
