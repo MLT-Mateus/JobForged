@@ -2,7 +2,7 @@
 
 import {WindowControls} from './ui/WindowControls';
 import { PhoneFrame } from "./ui/PhoneFrame";
-import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import {SiteFooter} from "./SiteFooter";
 import { BrandAsset } from "@/app/components/BrandAsset";
@@ -11,26 +11,11 @@ import { ArrowRight, BarChart3, Bot, BrainCircuit, BriefcaseBusiness, Check, Che
 import { ViewportMotion } from "./ViewportMotion";
 import { ThemeSelector, useThemePreference } from "@/app/components/ui";
 import { plansById } from "@/app/data/plans";
+import { DemoLink, PeopleHero, PeopleResourcePreview, spotlightEvents } from "./LandingPeopleInteractions";
 import "./landing-people.css";
 
 const WHATSAPP_URL =
   "https://api.whatsapp.com/send/?phone=5561991630130&text=Ol%C3%A1%2C+quero+conhecer+a+JobForged.&type=phone_number&app_absent=0";
-
-function movePeoplePhoto(event: PointerEvent<HTMLDivElement>) {
-  if (event.pointerType !== "mouse" ||
-      !window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) return;
-  const photo = event.currentTarget;
-  const bounds = photo.getBoundingClientRect();
-  photo.style.setProperty("--photo-x", `${((event.clientX - bounds.left) / bounds.width - 0.5) * 14}px`);
-  photo.style.setProperty("--photo-y", `${((event.clientY - bounds.top) / bounds.height - 0.5) * 14}px`);
-}
-
-function resetPeoplePhoto(event: PointerEvent<HTMLDivElement>) {
-  event.currentTarget.style.removeProperty("--photo-x");
-  event.currentTarget.style.removeProperty("--photo-y");
-}
-
-const peoplePhotoEvents = { onPointerMove: movePeoplePhoto, onPointerLeave: resetPeoplePhoto, onPointerCancel: resetPeoplePhoto };
 
 const navItems = [
   { label: "Diferenciais", href: "#diferenciais" },
@@ -91,10 +76,12 @@ function Reveal({
   children,
   className,
   delay = 0,
+  pointerEvents,
 }: {
   children: ReactNode;
   className?: string;
   delay?: number;
+  pointerEvents?: typeof spotlightEvents;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -108,7 +95,7 @@ function Reveal({
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  return <div ref={ref} className={`lp-reveal ${className ?? ''}`} style={{'--reveal-delay': `${delay}s`} as CSSProperties}>{children}</div>;
+  return <div ref={ref} {...pointerEvents} className={`lp-reveal ${className ?? ''}`} style={{'--reveal-delay': `${delay}s`} as CSSProperties}>{children}</div>;
 }
 
 function SectionIntro({
@@ -250,15 +237,15 @@ function ProductMockup() {
   );
 }
 
-const FaqList = memo(function FaqList() {
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+const FaqList = memo(function FaqList({ multiple = false }: { multiple?: boolean }) {
+  const [openFaqs, setOpenFaqs] = useState([0]);
   return (
           <div className="faq-list">
             {faqs.map((faq, index) => {
-              const isOpen = openFaq === index;
+              const isOpen = openFaqs.includes(index);
               return (
                 <div className={`faq-item ${isOpen ? "faq-item--open" : ""}`} key={faq.question}>
-                  <button type="button" aria-expanded={isOpen} aria-controls={`faq-answer-${index}`} onClick={() => setOpenFaq(isOpen ? null : index)}>
+                  <button type="button" aria-expanded={isOpen} aria-controls={`faq-answer-${index}`} onClick={() => setOpenFaqs((current) => isOpen ? current.filter((item) => item !== index) : multiple ? [...current, index] : [index])}>
                     <span>{faq.question}</span><ChevronDown />
                   </button>
                   <div id={`faq-answer-${index}`} className={`faq-answer ${isOpen ? "is-open" : ""}`} aria-hidden={!isOpen}>
@@ -292,9 +279,45 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
     return () => { observer.disconnect(); document.removeEventListener("visibilitychange", update); };
   }, []);
 
+  const pageRef = useRef<HTMLElement>(null);
+  const [activeSection, setActiveSection] = useState("");
+  const [activeStep, setActiveStep] = useState(0);
+
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!people || !page) return;
+    const sections = Array.from(page.querySelectorAll<HTMLElement>("section[id]"));
+    const steps = Array.from(page.querySelectorAll(".step-card"));
+    let frame = 0;
+    function update() {
+      frame = 0;
+      const line = window.innerHeight * .48;
+      const section = sections.find((element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.top <= line && rect.bottom > line;
+      });
+      setActiveSection(section ? "#" + section.id : "");
+      setActiveStep(steps.filter((step) => step.getBoundingClientRect().top <= window.innerHeight * .72).length);
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    const resize = new ResizeObserver(schedule);
+    resize.observe(page);
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [people]);
+
   const closeMenu = () => setMenuOpen(false);
   return (
-    <main className={people ? "landing-page landing-people" : "landing-page"}>
+    <main ref={pageRef} className={people ? "landing-page landing-people" : "landing-page"}>
       <header className="site-header">
         <div className="container nav-wrap">
           <a className="brand" href="#inicio" aria-label="JobForged — início">
@@ -302,7 +325,7 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
             <BrandAsset src="/brand/jobforged-logo-primary.svg" alt="JobForged" width={636} height={184} fetchPriority="high" />
           </a>
           <nav className="desktop-nav" aria-label="Navegação principal">
-            {navItems.map((item) => <a key={item.href} href={item.href}>{item.label}</a>)}
+            {navItems.map((item) => <a key={item.href} href={item.href} aria-current={activeSection === item.href ? "location" : undefined}>{item.label}</a>)}
           </nav>
           <ThemeSelector theme={theme} onChange={changeTheme} />
           <Link className="header-login jf-action jf-action--secondary" href="/login"><LogIn aria-hidden="true" />Entrar</Link>
@@ -320,10 +343,10 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
           <motion.nav
             className="mobile-nav"
             aria-label="Navegação para dispositivos móveis"
-            initial={{ opacity: 0, y: -12 }}
+            initial={people && reduceMotion ? false : { opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
           >
-            {navItems.map((item) => <a key={item.href} href={item.href} onClick={closeMenu}>{item.label}</a>)}
+            {navItems.map((item) => <a key={item.href} href={item.href} aria-current={activeSection === item.href ? "location" : undefined} onClick={closeMenu}>{item.label}</a>)}
             <Link className="button button--ghost jf-action jf-action--secondary" href="/login" onClick={closeMenu}>Entrar</Link>
           </motion.nav>
         )}
@@ -355,11 +378,11 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
               {people ? "A JobForged organiza vagas, candidaturas e entrevistas em um só lugar. Seu RH ganha contexto para conversar, acompanhar cada etapa e decidir em equipe." : "Conheça a JobForged, plataforma ATS de recrutamento e seleção para PMEs que buscam processos mais organizados e uma experiência com a sua marca."}
             </p>
             <div className="hero-actions">
-              <a className="button button--primary jf-action jf-action--primary" href={WHATSAPP_URL} target="_blank" rel="noreferrer">Quero uma demonstração <ArrowRight size={19} /></a>
+              {people ? <DemoLink href={WHATSAPP_URL} /> : <a className="button button--primary jf-action jf-action--primary" href={WHATSAPP_URL} target="_blank" rel="noreferrer">Quero uma demonstração <ArrowRight size={19} /></a>}
               <a className="button button--ghost jf-action jf-action--secondary" href="#como-funciona"><span className="play-dot">▶</span> Ver como funciona</a>
             </div>
           </motion.div>
-          {people ? <div className="people-photo people-photo--hero" {...peoplePhotoEvents}><BrandAsset src="/landing-pessoas/equipe.webp" alt="Colegas conversam à mesa em um escritório brasileiro" width={1440} height={960} fetchPriority="high"/></div> : <ProductMockup />}
+          {people ? <PeopleHero /> : <ProductMockup />}
         </div>
         <div className="container capability-carousel" role="region" aria-label="Capacidades da JobForged">
           <div className="capability-track">
@@ -402,7 +425,7 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
 
       {people ? <section className="people-story" aria-labelledby="pessoas-candidatas">
         <div className="container people-story-layout">
-          <div className="people-photo" {...peoplePhotoEvents}><BrandAsset src="/landing-pessoas/entrevista.webp" alt="Recrutadora escuta um candidato durante uma entrevista presencial" width={1200} height={800}/></div>
+          <div className="people-photo" {...spotlightEvents}><BrandAsset src="/landing-pessoas/entrevista.webp" alt="Recrutadora escuta um candidato durante uma entrevista presencial" width={1200} height={800}/></div>
           <div className="people-story-copy">
             <p className="eyebrow">Experiência da pessoa candidata</p>
             <h2 id="pessoas-candidatas">Cada candidatura começa com uma expectativa.</h2>
@@ -464,7 +487,7 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
             text="Nós configuramos a base. Seu RH publica, acompanha e decide."
             align="center"
           />
-          <div className="steps-grid">
+          <div className="steps-grid" data-step={people ? activeStep : undefined}>
             <Reveal className="step-card">
               <span className="step-number">01</span><Paintbrush />
               <span className="step-outcome">Marca própria</span>
@@ -555,7 +578,7 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
             <h2 id="pessoas-equipe">Uma boa decisão começa antes da entrevista.</h2>
             <p>Alinhe os critérios com quem vai trabalhar com a pessoa contratada. Use o histórico e as anotações da candidatura para comparar o que foi observado e registrar o próximo passo.</p>
           </div>
-          <div className="people-photo" {...peoplePhotoEvents}><BrandAsset src="/landing-pessoas/decisao.webp" alt="Profissionais de diferentes idades discutem anotações reunidos à mesa" width={1200} height={800}/></div>
+          <div className="people-photo" {...spotlightEvents}><BrandAsset src="/landing-pessoas/decisao.webp" alt="Profissionais de diferentes idades discutem anotações reunidos à mesa" width={1200} height={800}/></div>
         </div>
       </section>}
 
@@ -567,6 +590,7 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
             text="Identidade própria, conversas pelo WhatsApp e triagem assistida trabalhando de forma integrada."
             align="center"
           />
+          {people && <PeopleResourcePreview />}
           <div className="difference-grid">
             <Reveal className="difference-card difference-card--brand">
               <span className="difference-number">01</span>
@@ -676,21 +700,22 @@ export default function LandingPage({ people = false }: { people?: boolean }) {
             <h2>O que você precisa saber antes de transformar o <BrandPair blue="seu" teal="recrutamento." /></h2>
             <p>Respostas diretas sobre personalização, triagem por IA, WhatsApp e operação da plataforma.</p>
           </Reveal>
-          <FaqList />
+          <FaqList multiple={people} />
         </div>
       </section>
 
       <section className="cta-section" id="contato">
         <div className="container">
-          <Reveal className="cta-box">
+          <Reveal className="cta-box" pointerEvents={people ? spotlightEvents : undefined}>
             <div className="cta-orb" aria-hidden="true" />
+            {people && <div className="people-cta-spotlight" aria-hidden="true" />}
             <div className="cta-copy">
               <span className="eyebrow eyebrow--light">Pronto para contratar de um jeito melhor?</span>
               <h2>Veja como a JobForged <BrandPair blue="simplifica" teal="processos" light /> sem simplificar a decisão.</h2>
               <p>Conheça o ATS white label que combina automações, critérios de seleção e suporte especializado para contratar com mais qualidade.</p>
             </div>
             <div className="cta-actions">
-              <a className="jf-action jf-action--on-dark" href={WHATSAPP_URL} target="_blank" rel="noreferrer">Solicitar demonstração <ArrowRight /></a>
+              {people ? <DemoLink href={WHATSAPP_URL} final /> : <a className="jf-action jf-action--on-dark" href={WHATSAPP_URL} target="_blank" rel="noreferrer">Solicitar demonstração <ArrowRight /></a>}
               <span><ShieldCheck /> Demonstração personalizada e sem compromisso.</span>
             </div>
           </Reveal>
