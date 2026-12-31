@@ -113,6 +113,9 @@ case "$command" in
     if [[ "$environment" == test && -f "$root/scripts/security/configure-test-maintenance.py" ]]; then
       python3 "$root/scripts/security/configure-test-maintenance.py" || fail_deploy
     fi
+    if [[ "$environment" == test && -f "$root/scripts/security/report-test-domains.py" ]]; then
+      python3 "$root/scripts/security/report-test-domains.py"
+    fi
     printf 'Deploy concluído: ambiente=%s commit=%s\n' "$environment" "$revision"
     ;;
 esac

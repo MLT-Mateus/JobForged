@@ -3,9 +3,21 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {validResume} from '../shared/resume-policy.mjs';
-import {validCompanyHostname,companyPageHref} from '../app/lib/company-domain.ts';
+import {validCompanyHostname,companyPageHref,editCompanyHostname,normalizeCompanyHostname} from '../app/lib/company-domain.ts';
 import {brandingDefaults} from '../app/components/personalization/branding-model.ts';
 import {diagnoseCompanyDomain} from '../app/lib/company-domain-diagnostics.ts';
+
+test('domain editing preserves separators while DNS normalization handles completed input',()=>{
+ for(const host of ['job.mantevida.com','job.hitori.agency','job.koraxhub.com','mantevida.com','hitori.agency','koraxhub.com']){
+  let input='';
+  for(const character of host){input=editCompanyHostname(input+character);if(character==='.')assert.ok(input.endsWith('.'))}
+  assert.equal(input,host);assert.ok(validCompanyHostname(normalizeCompanyHostname(input)));
+  assert.equal(editCompanyHostname('  '+host.toUpperCase()+'.  '),host+'.');
+  assert.equal(normalizeCompanyHostname(host+'.'),host);
+  assert.equal(editCompanyHostname(input.slice(0,-1)),host.slice(0,-1));
+ }
+ for(const invalid of ['a..example.com','https://example.com','example.com/path','127.0.0.1','jobforged.com'])assert.equal(validCompanyHostname(normalizeCompanyHostname(invalid)),false);
+});
 
 test('open page prefers only an active, recently verified domain and safely falls back',()=>{
  const now=Date.now(),active={status:'active',version:1,hostname:'careers.fixture.invalid',checkedAt:new Date(now-1000).toISOString()};

@@ -35,4 +35,28 @@ class DomainTest(unittest.TestCase):
    self.assertEqual(len(activation),int(ready))
    if ready:
     self.assertIn('version=4',activation[0]);self.assertIn('current_v,0)<>r.current_version',activation[0]);self.assertIn('for update',activation[0])
+class DomainReportTest(unittest.TestCase):
+ def test_report_only_reads_test_state_and_never_emits_proofs(self):
+  report_spec=importlib.util.spec_from_file_location('domain_report',Path(__file__).parents[1]/'scripts/security/report-test-domains.py')
+  report_module=importlib.util.module_from_spec(report_spec);report_spec.loader.exec_module(report_module)
+  proof='a'*64
+  row={'hostname':'job.hitori.agency','verification_token':proof,'status':'pending','checked_at':None,'operational_status':'active','is_public':True,'source':'current'}
+  def command(args,**kwargs):
+   output=''
+   if args[:3]==['docker','exec','-i']:
+    self.assertIn('supabase-db',args);self.assertNotIn('supabase-live-db',args)
+    self.assertTrue(kwargs['input'].startswith('select'));output=json.dumps([row])
+   elif args[:2]==['docker','inspect']:output=json.dumps(module.labels_for(['job.koraxhub.com'],'jbfd-test-ingress'))
+   elif args[0]=='dig':output={'TXT':'"jobforged-verification='+proof+'"','A':module.TARGET,'AAAA':''}[args[-2]]
+   elif args[:2]==['systemctl','list-unit-files']:output='jbfd-test-domains.timer enabled\n'
+   elif args[:2]==['systemctl','is-active']:output='inactive'
+   else:raise AssertionError('Unexpected command or mutation: '+str(args))
+   return SimpleNamespace(returncode=0,stdout=output)
+  with patch.object(report_module.subprocess,'run',side_effect=command):result=report_module.report()
+  self.assertEqual(result['environment'],'test');self.assertEqual(result['timers'][0]['state'],'inactive')
+  self.assertTrue(result['domains'][2]['routePresent']);self.assertFalse(result['domains'][1]['routePresent'])
+  binding=result['domains'][1]['bindings'][0]
+  self.assertTrue(binding['proofMatches']);self.assertTrue(binding['dnsVerified'])
+  self.assertNotIn(proof,json.dumps(result));self.assertNotIn('verification_token',json.dumps(result))
+
 if __name__=='__main__':unittest.main()
