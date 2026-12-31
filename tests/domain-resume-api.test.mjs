@@ -19,13 +19,13 @@ test('domain editing preserves separators while DNS normalization handles comple
  for(const invalid of ['a..example.com','https://example.com','example.com/path','127.0.0.1','jobforged.com'])assert.equal(validCompanyHostname(normalizeCompanyHostname(invalid)),false);
 });
 
-test('open page prefers only an active, recently verified domain and safely falls back',()=>{
+test('active domain links do not expire when periodic monitoring is delayed',()=>{
  const now=Date.now(),active={status:'active',version:1,hostname:'careers.fixture.invalid',checkedAt:new Date(now-1000).toISOString()};
- assert.equal(companyPageHref('fixture',active,now),'https://careers.fixture.invalid');
- for(const status of ['none','pending','verified','disabled'])assert.equal(companyPageHref('fixture',{...active,status},now),'/fixture');
- for(const checkedAt of [null,'invalid',new Date(now-1200000).toISOString(),new Date(now+1000).toISOString()])assert.equal(companyPageHref('fixture',{...active,checkedAt},now),'/fixture');
- assert.equal(companyPageHref('fixture',{...active,hostname:'javascript:alert(1)'},now),'/fixture');
- assert.equal(companyPageHref('fixture',null,now),'/fixture');
+ assert.equal(companyPageHref('fixture',active),'https://careers.fixture.invalid');
+ for(const status of ['none','pending','verified','disabled'])assert.equal(companyPageHref('fixture',{...active,status}),'/fixture');
+ for(const checkedAt of [null,'invalid',new Date(now-1200000).toISOString(),new Date(now-30*86400000).toISOString(),new Date(now+1000).toISOString()])assert.equal(companyPageHref('fixture',{...active,checkedAt}),'https://careers.fixture.invalid');
+ assert.equal(companyPageHref('fixture',{...active,hostname:'javascript:alert(1)'}),'/fixture');
+ assert.equal(companyPageHref('fixture',null),'/fixture');
 });
 test('PDF envelope rejects executable, encrypted, oversized and fake content; hostnames reject URLs/IPs/internal names',async()=>{
  const pdf=await readFile('public/documents/curriculo-demonstrativo.pdf');assert.ok(validResume(pdf));

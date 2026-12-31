@@ -1,4 +1,4 @@
-"""Test-only DNS/TLS reconciler. No provider purchase, shared Traefik restart or Docker socket in the app.
+"""Test-only DNS/TLS reconciler. Active bindings are durable, not renewable leases.
 Run as an operator every five minutes after the migrations. No proof tokens in logs.
 """
 import argparse,hashlib,http.client,json,re,socket,ssl,subprocess
@@ -48,15 +48,28 @@ def reconcile():
   good=row['operational_status']=='active' and valid_proof(row)
   cid=row['company_id'];version=int(row['version'])
   sql("update app_private.company_domain_requests set status='"+('verified' if good else 'pending')+"',checked_at=now() where company_id='"+cid+"' and version="+str(version)+" and status<>'draft';")
- verified=[]
+ monitoring=[]
  for row in rows:
   good=row['operational_status']=='active' and valid_proof(row)
   # IDs originate in PostgreSQL UUID columns, not command input.
   cid=row['company_id'];guard=" where company_id='"+cid+"' and version="+str(int(row['version']))+" and status<>'disabled';"
+  if row['status']=='active' and not good:
+   # Monitoring cannot revoke an established binding. Explicit disconnect,
+   # unpublished portals and company suspension remain authoritative below.
+   if row['operational_status']=='active':monitoring.append(row['hostname'])
+   continue
   if good:
    sql("update public.company_domains set status=case when status='active' then 'active' else 'verified' end,verified_at=coalesce(verified_at,now()),checked_at=now() "+guard)
-  else:sql("update public.company_domains set status=case when status='pending' and requested_at<now()-interval '7 days' then 'disabled' else 'pending' end,checked_at=now(),verified_at=null "+guard)
- verified=json.loads(sql("select coalesce(json_agg(hostname order by hostname),'[]') from (select hostname from public.company_domains where status in ('verified','active') and checked_at>now()-interval '1 minute' union select hostname from app_private.company_domain_requests where status='verified' and checked_at>now()-interval '1 minute') routes;"))
+  else:sql("update public.company_domains set status='pending',checked_at=now(),verified_at=null "+guard)
+ verified=json.loads(sql("""select coalesce(json_agg(hostname order by hostname),'[]') from (
+  select d.hostname from public.company_domains d
+   join public.companies c on c.id=d.company_id join public.company_portals p on p.company_id=c.id
+   where c.operational_status='active' and p.is_public and
+    (d.status='active' or (d.status='verified' and d.checked_at>now()-interval '20 minutes'))
+  union select d.hostname from app_private.company_domain_requests d
+   join public.companies c on c.id=d.company_id join public.company_portals p on p.company_id=c.id
+   where c.operational_status='active' and p.is_public and d.status='verified'
+    and d.checked_at>now()-interval '20 minutes') routes;"""))
  old=json.loads(run(['docker','inspect',NAME]))[0] if subprocess.run(['docker','inspect',NAME],capture_output=True).returncode==0 else None
  if old and old['Config']['Labels'].get('jbfd.domain.environment')!='test':raise RuntimeError('Unexpected container ownership')
  if verified:
@@ -94,7 +107,7 @@ def reconcile():
    delete from app_private.company_domain_requests where company_id=r.company_id and version=r.version;
    insert into public.company_audit_events(company_id,action,target_id,details) values(r.company_id,'domain.activated',r.company_id,jsonb_build_object('hostname',r.hostname));
   end$$;"""%(cid,cid,version))
- print(json.dumps({'environment':'test','registered':len(rows),'dnsVerified':len(verified),'httpsReady':ready}))
+ print(json.dumps({'environment':'test','registered':len(rows),'routed':len(verified),'httpsReady':ready,'monitoringWarnings':monitoring}))
 if __name__=='__main__':
  import fcntl
  parser=argparse.ArgumentParser();parser.add_argument('--apply',action='store_true');args=parser.parse_args()

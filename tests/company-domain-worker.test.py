@@ -1,4 +1,4 @@
-import importlib.util,unittest,json,io,sys
+import importlib.util,unittest,json,io,sys,tempfile
 from contextlib import redirect_stdout
 from types import SimpleNamespace
 from pathlib import Path
@@ -22,6 +22,7 @@ class DomainTest(unittest.TestCase):
    def query(statement):
     statements.append(statement)
     if statement.startswith('select'):
+     if 'json_agg(hostname order' in statement:return json.dumps([candidate['hostname']])
      if 'from public.company_domains d' in statement:return '[]'
      if 'from app_private.company_domain_requests d' in statement:return json.dumps([candidate])
      return json.dumps([candidate['hostname']])
@@ -36,6 +37,40 @@ class DomainTest(unittest.TestCase):
    self.assertEqual(len(activation),int(ready))
    if ready:
     self.assertIn('version=4',activation[0]);self.assertIn('current_v,0)<>r.current_version',activation[0]);self.assertIn('for update',activation[0])
+ def reconcile_fixture(self,status,proof,exists=True):
+  host='careers.example.com';statements=[];commands=[]
+  row={'company_id':'61000000-0000-4000-8000-000000000011','hostname':host,'status':status,'version':3,'operational_status':'active','requested_at':'2020-01-01','checked_at':'2020-01-01','verification_token':'a'*64}
+  routed=[host] if status=='active' or proof else []
+  def query(statement):
+   statements.append(statement)
+   if 'json_agg(hostname order' in statement:return json.dumps(routed)
+   if statement.startswith('select') and 'from public.company_domains d' in statement:return json.dumps([row])
+   if statement.startswith('select'):return '[]'
+   return ''
+  def command(args,input=None):
+   commands.append(args)
+   if args[:2]==['docker','inspect']:
+    if args[2]==module.NAME:return json.dumps([{'Config':{'Labels':module.labels_for(routed,'jbfd-test-ingress')}}])
+    return json.dumps([{'Config':{'Labels':{'traefik.docker.network':'jbfd-test-ingress'},'Image':'ghcr.io/mlt-mateus/jobforged:'+'a'*40}}])
+   raise AssertionError('Unexpected router recreation: '+str(args))
+  output=io.StringIO()
+  with patch.object(module,'sql',side_effect=query),patch.object(module,'run',side_effect=command),patch.object(module.subprocess,'run',return_value=SimpleNamespace(returncode=0 if exists else 1)),patch.object(module,'valid_proof',return_value=proof),patch.object(module,'tls_ready',return_value=False),redirect_stdout(output):module.reconcile()
+  return statements,commands,json.loads(output.getvalue())
+ def test_active_domain_survives_dns_failure_and_old_monitor_timestamp(self):
+  statements,commands,result=self.reconcile_fixture('active',False)
+  self.assertFalse(any(s.startswith('update public.company_domains') for s in statements))
+  self.assertEqual(result['routed'],1);self.assertEqual(result['monitoringWarnings'],['careers.example.com'])
+  self.assertFalse(any(c[:2]==['docker','rm'] for c in commands))
+  route_sql=next(s for s in statements if 'json_agg(hostname order' in s)
+  self.assertIn("d.status='active' or",route_sql);self.assertIn('p.is_public',route_sql)
+ def test_old_pending_domain_is_never_automatically_disabled(self):
+  statements,_,result=self.reconcile_fixture('pending',False,exists=False)
+  updates=[s for s in statements if s.startswith('update public.company_domains')]
+  self.assertEqual(len(updates),1);self.assertIn("status='pending'",updates[0]);self.assertNotIn("then 'disabled'",updates[0]);self.assertNotIn('7 days',updates[0])
+  self.assertEqual(result['routed'],0)
+ def test_dns_transport_errors_are_not_successful_initial_verification(self):
+  row={'hostname':'careers.example.com','verification_token':'a'*64}
+  with patch.object(module,'records',side_effect=RuntimeError('resolver unavailable')):self.assertFalse(module.valid_proof(row))
 class DomainReportTest(unittest.TestCase):
  def test_report_only_reads_test_state_and_never_emits_proofs(self):
   report_spec=importlib.util.spec_from_file_location('domain_report',Path(__file__).parents[1]/'scripts/security/report-test-domains.py')
@@ -49,16 +84,33 @@ class DomainReportTest(unittest.TestCase):
     self.assertTrue(kwargs['input'].startswith('select'));output=json.dumps([row])
    elif args[:2]==['docker','inspect']:output=json.dumps(module.labels_for(['job.koraxhub.com'],'jbfd-test-ingress'))
    elif args[0]=='dig':output={'TXT':'"jobforged-verification='+proof+'"','A':module.TARGET,'AAAA':''}[args[-2]]
-   elif args[:2]==['systemctl','list-unit-files']:output='jbfd-test-domains.timer enabled\n'
+   elif args[:2]==['systemctl','list-unit-files']:output='jbfd-test-domains.timer enabled\njbfd-test-domains.service static\n'
    elif args[:2]==['systemctl','is-active']:output='inactive'
+   elif args[:2]==['systemctl','show']:output='/usr/bin/python3 /opt/jbfd/bin/reconcile-test-domains.py --apply'
    else:raise AssertionError('Unexpected command or mutation: '+str(args))
    return SimpleNamespace(returncode=0,stdout=output)
   with patch.object(report_module.subprocess,'run',side_effect=command):result=report_module.report()
   self.assertEqual(result['environment'],'test');self.assertEqual(result['timers'][0]['state'],'inactive')
+  self.assertTrue(result['services'][0]['usesCurrentWorker'])
   self.assertTrue(result['domains'][2]['routePresent']);self.assertFalse(result['domains'][1]['routePresent'])
   binding=result['domains'][1]['bindings'][0]
   self.assertTrue(binding['proofMatches']);self.assertTrue(binding['dnsVerified'])
   self.assertNotIn(proof,json.dumps(result));self.assertNotIn('verification_token',json.dumps(result))
+
+class DomainTimerTest(unittest.TestCase):
+ def test_timer_is_pinned_to_current_atomic_worker_and_keeps_monitoring_enabled(self):
+  maintenance_spec=importlib.util.spec_from_file_location('domain_timer',Path(__file__).parents[1]/'scripts/security/configure-test-maintenance.py')
+  maintenance=importlib.util.module_from_spec(maintenance_spec);maintenance_spec.loader.exec_module(maintenance)
+  with tempfile.TemporaryDirectory() as directory:
+   root=Path(directory);release=root/'release';source=release/'scripts/security/reconcile-test-domains.py';source.parent.mkdir(parents=True);source.write_text('approved worker')
+   worker=root/'bin/reconcile-test-domains.py';worker.parent.mkdir();worker.write_text('old worker')
+   units=root/'units';units.mkdir();(units/'jbfd-test-domains.service').write_text('ExecStart=/old/reconcile-test-domains.py --apply')
+   with patch.object(maintenance,'run',return_value='') as run:maintenance.configure_domains(release,worker,units)
+   self.assertEqual(worker.read_text(),'approved worker')
+   service=(units/'jbfd-test-domains.service').read_text();timer=(units/'jbfd-test-domains.timer').read_text()
+   self.assertIn(str(worker)+' --apply',service);self.assertNotIn('/old/',service)
+   self.assertIn('OnUnitInactiveSec=300',timer);self.assertNotIn('live',service+timer)
+   self.assertIn(unittest.mock.call(['systemctl','start','jbfd-test-domains.service']),run.call_args_list)
 
 class DomainRecoveryTest(unittest.TestCase):
  def setUp(self):
