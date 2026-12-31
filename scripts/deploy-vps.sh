@@ -113,6 +113,9 @@ case "$command" in
     if [[ "$environment" == test && -f "$root/scripts/security/configure-test-maintenance.py" ]]; then
       python3 "$root/scripts/security/configure-test-maintenance.py" || fail_deploy
     fi
+    if [[ "$environment" == test && -f "$root/scripts/security/recover-test-domain-bindings.py" ]]; then
+      python3 "$root/scripts/security/recover-test-domain-bindings.py" "$revision" || fail_deploy
+    fi
     if [[ "$environment" == test && -f "$root/scripts/security/report-test-domains.py" ]]; then
       python3 "$root/scripts/security/report-test-domains.py"
     fi
