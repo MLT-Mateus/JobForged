@@ -213,4 +213,9 @@
 }
 .jf-career-brand[data-logo-support="light"]{background:var(--jf-logo-support,#fff);border-radius:var(--jf-ui-radius-sm,8px);padding:8px 12px;max-width:100%}
 
+/* Company menus use the same visible control at rest, not only on hover. */
+.jf-career-portal .jf-nav-link{justify-content:center;min-width:44px;border:1px solid color-mix(in srgb,currentColor 20%,transparent);background:var(--jf-nav-link-hover-bg,var(--jf-ui-brand-soft));text-align:center;text-decoration:none}
+.jf-career-portal .jf-nav-link[aria-disabled="true"]{opacity:1;border-style:dashed}
+.jf-career-portal .jf-nav-link:not([aria-disabled="true"]):is(:hover,:focus-visible,:active){background:color-mix(in srgb,var(--jf-nav-link-interaction,var(--jf-ui-brand-strong)) 16%,var(--jf-nav-link-hover-bg,var(--jf-ui-brand-soft)));text-decoration:none}
+
 .jf-career-portal :is(#vagas,#cultura,#contato){scroll-margin-top:calc(var(--jf-ui-public-header-height,78px) + 16px)}

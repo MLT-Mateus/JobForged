@@ -1,0 +1,10 @@
+import React from 'react';import {createRoot} from 'react-dom/client';
+import '../../app/globals.css';import '../../app/components/ui/ui.css';import '../../app/components/ui/widgets.css';
+import {CandidateBrand} from '../../app/components/personalization/CandidateBrand';
+import {ApplicationAction} from '../../app/components/operations/ApplicationAction';
+import {ConfirmEmailClient} from '../../app/components/auth/ConfirmEmailClient';
+import {brandingDefaults} from '../../app/components/personalization/branding-model';
+import {applyBrandColors,brandColors,colorPresets} from '../../app/components/personalization/brand-colors';
+const params=new URLSearchParams(location.search);let data=brandingDefaults('journey','Empresa Jornada');
+data=applyBrandColors(data,{...brandColors(data),...colorPresets[3]});data.theme.defaultMode=params.get('theme')==='dark'?'dark':'light';data.theme.allowSwitch=false;
+createRoot(document.getElementById('root')!).render(<CandidateBrand data={data} home="/candidate-test"><h1>Vaga de exemplo</h1>{params.has('confirm')?<ConfirmEmailClient tokenHash="synthetic-confirmation-only" type="signup"/>:<ApplicationAction jobId="fixture-job" slug="example"/>}</CandidateBrand>);

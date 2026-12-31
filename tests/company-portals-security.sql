@@ -140,5 +140,15 @@ reset role;set local role anon;
 do $$begin if (select count(*) from storage.objects where bucket_id='candidate-resumes')<>0 then raise exception 'public resume disclosure';end if;begin perform public.candidate_resume();raise exception 'anonymous resume RPC';exception when insufficient_privilege then null;end;end$$;
 reset role;
 
+-- Security-page branding is derived from the verified intent, not supplied metadata.
+do $$declare nonce text:=repeat('f',64);actual text;expected text;begin
+ select slug into expected from public.company_portals where company_id='31000000-0000-4000-8000-000000000011';
+ insert into app_private.candidate_signup_intents(nonce_hash,email,full_name,company_id,terms_revision)
+ values(encode(extensions.digest(nonce,'sha256'),'hex'),'brand-context@example.invalid','Brand Fixture','31000000-0000-4000-8000-000000000011','fixture');
+ insert into auth.users(id,email,raw_user_meta_data) values('31000000-0000-4000-8000-000000000099','brand-context@example.invalid',jsonb_build_object('account_type','candidate','candidate_signup_nonce',nonce,'candidate_portal_slug','forged-company'));
+ select raw_user_meta_data->>'candidate_portal_slug' into actual from auth.users where id='31000000-0000-4000-8000-000000000099';
+ if actual is distinct from expected then raise exception 'untrusted candidate brand context';end if;
+ raise exception using errcode='ZX001',message='rollback isolated identity fixture';
+exception when sqlstate 'ZX001' then null;end$$;
 select 'company_portal_security_passed';
 rollback;

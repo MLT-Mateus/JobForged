@@ -5,3 +5,5 @@ Inicie `node tests/visual-portal/server.mjs` na raiz do projeto. O servidor escu
 Com Playwright e Chromium instalados em ferramentas locais, execute `node tests/visual-portal/validate.mjs`. `JBFD_PLAYWRIGHT_MODULE` pode apontar para o index.mjs de uma instalação separada; `JBFD_VISUAL_OUTPUT` define a pasta de evidências.
 
 A matriz cobre cinco templates, 320/390/768/1280 px, claro/escuro e textos longos: geometria dos links ativos/indisponíveis, destinos externos, foco, Escape, menus adaptativos, navegação de seções e ausência de overflow horizontal. Também verifica preferência de tema isolada por empresa e bloqueio da alternância. Não envia login, candidatura ou alteração de conta.
+
+Para testar envio completo sem contas reais: execute candidate-server.mjs na porta local 5187 e candidate-journey.mjs com a mesma instalação Playwright. APIs sintéticas isoladas por x-jbfd-fixture exercitam os componentes reais: cadastro, confirmação, login, upload, consentimento, falha 503, nova tentativa e candidatura registrada. Quatro cenários combinam celular/desktop e claro/escuro. Não há envio de e-mail nem gravação nos ambientes.

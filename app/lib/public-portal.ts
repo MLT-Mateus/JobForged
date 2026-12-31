@@ -10,5 +10,5 @@ export const loadPublicPortal=cache(async(slug:string):Promise<Customization|nul
  const result=await response.json() as {version:number;configuration:Partial<Customization>}|null;
  if(!result?.configuration?.displayName)return null;
  const base=brandingDefaults('public',result.configuration.displayName);
- return {...hydrateBranding(base,result.configuration),organizationId:'public',revision:result.version,publishedBy:'',publishedAt:'',draftUpdatedAt:''};
+ return {...hydrateBranding(base,result.configuration),organizationId:'public:'+slug,revision:result.version,publishedBy:'',publishedAt:'',draftUpdatedAt:''};
 });

@@ -1,4 +1,5 @@
 "use client";
+import {useCandidateBrand} from "../personalization/CandidateBrand";
 import {AuthShell} from './AuthShell';
 
 import Link from "next/link";
@@ -365,6 +366,7 @@ export function SignupClient() {
 }
 
 export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", recoveryType = "", canResume = false }: { reset?: boolean; initialTokenHash?: string; recoveryType?: string; canResume?: boolean }) {
+  const candidateBrand=useCandidateBrand();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [requestSent, setRequestSent] = useState(false);
@@ -552,7 +554,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
       </div>}
 
       {reset && recoveryStatus === "invalid" && <div role="alert" className="auth-security-note"><LockKeyhole />{recoveryError}</div>}
-      <Link className="auth-back" href={backofficeSecurity ? "/login?next=%2Fbackoffice%2Fseguranca" : "/login"}><ArrowLeft />{backofficeSecurity ? "Entrar e abrir Segurança" : "Voltar ao login"}</Link>
+      <Link className="auth-back" href={backofficeSecurity ? "/login?next=%2Fbackoffice%2Fseguranca" : candidateBrand?candidateBrand.home+"?acesso=entrar":"/login"}><ArrowLeft />{backofficeSecurity ? "Entrar e abrir Segurança" : "Voltar ao login"}</Link>
       {reset && recoveryStatus === "invalid" && <Link className="auth-back" href="/recuperar-senha"><Mail />Solicitar outro link</Link>}
       {notice && <AppToast notice={notice} onClose={() => setNotice(null)} />}
     </AuthShell>
