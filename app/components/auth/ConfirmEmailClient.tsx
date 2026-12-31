@@ -1,4 +1,5 @@
 "use client";
+import {useCandidateBrand} from "../personalization/CandidateBrand";
 
 import {AuthShell} from './AuthShell';
 import Link from "next/link";
@@ -10,9 +11,10 @@ import { focusFirstInvalid } from "./focus-first-invalid";
 import "./auth.css";
 
 export function ConfirmEmailClient({ tokenHash, type }: { tokenHash: string; type: string }) {
+  const brand=useCandidateBrand();
   const [status, setStatus] = useState<"pending" | "loading" | "success" | "invalid">((type === "signup" || type === "email_change") && tokenHash ? "pending" : "invalid");
   const [pendingOther,setPendingOther]=useState(false);
-  const [destination,setDestination]=useState("/login");
+  const [destination,setDestination]=useState(brand?brand.home+"?acesso=entrar":"/login");
   const [email, setEmail] = useState("");
   const [notice,setNotice]=useState<ToastNotice|null>(null);
   const [resending,setResending]=useState(false);
@@ -46,11 +48,11 @@ export function ConfirmEmailClient({ tokenHash, type }: { tokenHash: string; typ
     <div className="auth-heading"><h1>Confirme seu e-mail</h1><p>O link será usado somente quando você clicar em confirmar.</p></div>
     {status === "pending" && <ActionButton type="button" onClick={confirm}>Confirmar meu e-mail</ActionButton>}
     {status === "loading" && <p role="status">Validando link…</p>}
-    {status === "success" && <><p>{type==="email_change"?(pendingOther?"Este endereço foi confirmado. Conclua a confirmação no outro e-mail para trocar seu login.":"Troca confirmada. Use seu novo e-mail para entrar."):"E-mail confirmado. Entre na sua conta ou volte ao convite recebido para concluir a associação à empresa."}</p><Link className="jf-action jf-action--primary" href={destination}>{destination==="/login"?"Ir para o login":"Voltar à página da empresa"}</Link></>}
+    {status === "success" && <><p>{type==="email_change"?(pendingOther?"Este endereço foi confirmado. Conclua a confirmação no outro e-mail para trocar seu login.":"Troca confirmada. Use seu novo e-mail para entrar."):brand?"E-mail confirmado. Continue na página da empresa para acessar seu currículo e suas candidaturas.":"E-mail confirmado. Entre na sua conta ou volte ao convite recebido para concluir a associação à empresa."}</p><Link className="jf-action jf-action--primary" href={destination}>{destination==="/login"?"Ir para o login":"Voltar à página da empresa"}</Link></>}
     {status === "invalid" && <><p>Este link expirou, já foi usado ou é inválido. Peça outro e-mail de confirmação.</p>
       {type!=="email_change"&&<form className="auth-form" noValidate onSubmit={resend}><TextField name="email" label="E-mail do cadastro" type="email" value={email} onChange={event => setEmail(event.target.value)} />
       <ActionButton type="submit" disabled={resending}>{resending?"Solicitando...":"Solicitar novo e-mail"}</ActionButton></form>}</>}
-    <p><Link href="/login">Voltar ao login</Link></p>
+    <p><Link href={brand?brand.home+"?acesso=entrar":"/login"}>Voltar ao login</Link></p>
     {notice&&<AppToast notice={notice} onClose={()=>setNotice(null)}/>}
   </AuthShell>;
 }

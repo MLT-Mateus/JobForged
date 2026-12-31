@@ -7,3 +7,6 @@
 .jf-portal-identity>div{display:grid;gap:4px;min-width:0}.jf-portal-identity span,.jf-portal-identity small{overflow-wrap:anywhere}.jf-portal-identity small{display:flex;align-items:center;gap:6px;color:var(--jf-ui-text-muted)}
 .jf-portal-resume{display:grid;gap:var(--jf-ui-space-3);padding:var(--jf-ui-space-4);border:1px solid var(--jf-ui-border);border-radius:var(--jf-ui-radius-card);background:var(--jf-ui-surface-soft)}.jf-portal-resume h4{display:flex;align-items:center;gap:8px;margin:0}.jf-portal-resume p{margin:0}.jf-portal-resume small{color:var(--jf-ui-text-muted)}
 .jf-portal-session-end{display:grid;gap:var(--jf-ui-space-3);border-top:1px solid var(--jf-ui-border);padding-top:var(--jf-ui-space-5);margin-top:var(--jf-ui-space-4)}.jf-portal-session-end p{margin:0;font-size:var(--jf-ui-font-size-sm);color:var(--jf-ui-text-muted)}
+.jf-candidate-identity{display:flex;align-items:center;gap:var(--jf-ui-space-3);padding-block:var(--jf-ui-space-3);color:var(--jf-ui-text);overflow-wrap:anywhere;min-width:0}
+.jf-candidate-identity img{width:120px;max-width:40%;height:44px;object-fit:contain}
+.jf-candidate-brand{min-height:100dvh}

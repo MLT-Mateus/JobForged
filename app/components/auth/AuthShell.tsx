@@ -1,4 +1,5 @@
 "use client";
+import {useCandidateBrand,CandidateIdentity} from "../personalization/CandidateBrand";
 import Link from 'next/link';
 import type {ReactNode} from 'react';
 import {Building2,ShieldCheck,UserRound,LockKeyhole} from 'lucide-react';
@@ -8,6 +9,8 @@ import './auth.css';
 export function AuthShell({ children, compact = false, centered = false }: { children: ReactNode; compact?: boolean; centered?: boolean }) {
   const { theme, changeTheme } = useThemePreference();
 
+  const brand=useCandidateBrand();
+  if(brand)return <main className="auth-page auth-page--centered"><header className="auth-official-header"><div className="container nav-wrap"><Link href={brand.home}><CandidateIdentity/></Link></div></header><div className="auth-layout"><section className="auth-card">{children}</section></div></main>;
   return (
     <main className={`auth-page ${compact ? "auth-page--compact" : ""} ${centered ? "auth-page--centered" : ""}`}>
       <div className="auth-grid" aria-hidden="true" />

@@ -1,0 +1,19 @@
+"use client";
+/* eslint-disable @next/next/no-img-element */
+import './portal-account.css';
+import {createContext,useContext,type ReactNode} from 'react';
+import {brandingStyle} from './branding-model';
+import {portalWordmark} from './portal-chrome';
+import {usePortalTheme} from './usePortalTheme';
+import {useCompanyScrollbar} from './useCompanyScrollbar';
+import {useBrandingIcon} from '../ui/useBrandingIcon';
+import {brandingIcon} from './branding-model';
+import type {Customization} from './personalization-types';
+const Context=createContext<{data:Customization;theme:'light'|'dark';home:string}|null>(null);
+export const CandidateBrandProvider=Context.Provider;
+export const useCandidateBrand=()=>useContext(Context);
+export function CandidateBrand({data,home,children}:{data:Customization;home:string;children:ReactNode}){
+ const {theme}=usePortalTheme(data);useCompanyScrollbar(data,theme);useBrandingIcon(brandingIcon(data,theme));
+ return <Context.Provider value={{data,theme,home}}><div className="company-branding jf-candidate-brand" data-theme={theme} style={brandingStyle(data,theme)}>{children}</div></Context.Provider>;
+}
+export function CandidateIdentity(){const brand=useCandidateBrand();if(!brand)return null;const logo=portalWordmark(brand.data,brand.theme);return <div className="jf-candidate-identity">{logo&&<img src={logo} alt=""/>}<strong>{brand.data.displayName}</strong></div>}
