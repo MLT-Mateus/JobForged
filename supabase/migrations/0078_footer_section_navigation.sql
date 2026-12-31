@@ -10,6 +10,7 @@ begin
   if not app_private.branding_shape(f,'{"description":"","legal":"","eyebrow":"","title":"","email":"","phone":"","phoneUrl":"","links":[{"label":"","href":""}]}'::jsonb)
    or jsonb_array_length(f->'links')>6 or length(f->>'email')>254 or length(f->>'phone')>64
    or (f->>'email'<>'' and f->>'email' !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$') then raise exception 'invalid footer' using errcode='22023';end if;
+  if left(f->>'phoneUrl',1)='#' then raise exception 'invalid footer contact URL' using errcode='22023';end if;
   for candidate in select f->>'phoneUrl' union all select x->>'href' from jsonb_array_elements(f->'links') x loop
    if candidate<>'' and candidate !~ '^(#(vagas|cultura|contato)|/[a-zA-Z0-9/_#?=.-]*|https://[a-zA-Z0-9][a-zA-Z0-9.-]*([/?#][^[:space:]<>"\\]*)?)$' or candidate like '//%' then raise exception 'invalid footer URL' using errcode='22023';end if;
   end loop;

@@ -110,7 +110,7 @@ export function brandingIssue(content:unknown):BrandingIssue|null {
   for(let i=0;i<c.banners.length;i++){const banner=c.banners[i];if(!richTextPlain(banner.title).trim()||richTextPlain(banner.title).length>100)return issue(`banners.${i}.title`,'Informe um nome interno com até 100 caracteres.');if(banner.link&&(!validContentLink(banner.link)||!isPublicDestination(banner.link)))return issue(`banners.${i}.link`,'Cole um endereço completo começando com https:// ou um caminho interno.');}
   if(c.portal.footer){const f=c.portal.footer;
    if(f.links.length>6)return issue('portal.footer.links.0.label','Use até seis links no rodapé.');
-   for(let i=0;i<f.links.length;i++){const link=f.links[i];if(typeof link.label!=='string'||!richTextPlain(link.label).trim()||richTextPlain(link.label).length>60)return issue(`portal.footer.links.${i}.label`,'Informe um nome de até 60 caracteres.');if(!validContentLink(link.href)||!isPublicDestination(link.href))return issue(`portal.footer.links.${i}.href`,'Use um destino público HTTPS ou uma seção desta página.');}
+   for(let i=0;i<f.links.length;i++){const link=f.links[i];if(typeof link.label!=='string'||!richTextPlain(link.label).trim()||richTextPlain(link.label).length>60)return issue(`portal.footer.links.${i}.label`,'Informe um nome de até 60 caracteres.');if(!validContentLink(link.href,true)||!isPublicDestination(link.href))return issue(`portal.footer.links.${i}.href`,'Use um destino público HTTPS ou uma seção desta página.');}
    if(!validContentLink(f.phoneUrl)||!isPublicDestination(f.phoneUrl))return issue('portal.footer.phoneUrl','Revise o link de contato.');
    if(f.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email))return issue('portal.footer.email','Revise o e-mail de contato.');
   }
@@ -129,7 +129,7 @@ export function validateBranding(content:unknown):string|null{return brandingIss
 
 export {lightPalette,darkPalette};
 
-function validContentLink(value:string){if(value===''||/^#(vagas|cultura|contato)$/.test(value)||/^\/(?!\/)[a-zA-Z0-9/_#?=.-]*$/.test(value))return true;try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password}catch{return false}}
+function validContentLink(value:string,sections=false){if(value===''||(sections&&/^#(vagas|cultura|contato)$/.test(value))||/^\/(?!\/)[a-zA-Z0-9/_#?=.-]*$/.test(value))return true;try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password}catch{return false}}
 export function normalizeBrandingRichContent(input:unknown):unknown{
  if(!input||typeof input!=='object'||Array.isArray(input))return input;
  const c=structuredClone(input) as ReturnType<typeof brandContent>;
