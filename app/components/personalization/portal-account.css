@@ -10,3 +10,5 @@
 .jf-candidate-identity{display:flex;align-items:center;gap:var(--jf-ui-space-3);padding-block:var(--jf-ui-space-3);color:var(--jf-ui-text);overflow-wrap:anywhere;min-width:0}
 .jf-candidate-identity img{width:120px;max-width:40%;height:44px;object-fit:contain}
 .jf-candidate-brand{min-height:100dvh}
+
+.jf-candidate-identity img[data-logo-support="light"]{background:var(--jf-logo-support,#fff);padding:4px 8px;border-radius:var(--jf-ui-radius-sm,8px)}

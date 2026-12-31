@@ -16,4 +16,4 @@ export function CandidateBrand({data,home,children}:{data:Customization;home:str
  const {theme}=usePortalTheme(data);useCompanyScrollbar(data,theme);useBrandingIcon(brandingIcon(data,theme));
  return <Context.Provider value={{data,theme,home}}><div className="company-branding jf-candidate-brand" data-theme={theme} style={brandingStyle(data,theme)}>{children}</div></Context.Provider>;
 }
-export function CandidateIdentity(){const brand=useCandidateBrand();if(!brand)return null;const logo=portalWordmark(brand.data,brand.theme);return <div className="jf-candidate-identity">{logo&&<img src={logo} alt=""/>}<strong>{brand.data.displayName}</strong></div>}
+export function CandidateIdentity(){const brand=useCandidateBrand();if(!brand)return null;const logo=portalWordmark(brand.data,brand.theme);return <div className="jf-candidate-identity">{logo&&<img src={logo} alt="" data-logo-support={brand.theme==='dark'&&!brand.data.assets.logoDark?.url?'light':undefined}/>}<strong>{brand.data.displayName}</strong></div>}
