@@ -6,9 +6,8 @@ export type CompanyDomain={hostname?:string;kind?:'root'|'subdomain';zone?:strin
 export function editCompanyHostname(value:string){return value.trim().toLowerCase()}
 /** Canonical DNS names are used only for validation, comparison and requests. */
 export function normalizeCompanyHostname(value:string){return editCompanyHostname(value).replace(/\.$/,'')}
-export function companyPageHref(slug:string,domain:CompanyDomain|null,now=Date.now()){
- const checked=domain?.checkedAt?Date.parse(domain.checkedAt):NaN;
- return domain?.status==='active'&&validCompanyHostname(domain.hostname)&&checked<=now&&now-checked<20*60*1000
+export function companyPageHref(slug:string,domain:CompanyDomain|null){
+ return domain?.status==='active'&&validCompanyHostname(domain.hostname)
   ?`https://${domain.hostname}`:`/${encodeURIComponent(slug)}`;
 }
 export function validCompanyHostname(input:unknown):input is string{return typeof input==='string'&&input.length>=4&&input.length<=253&&/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/.test(input)&&input!=='jobforged.com'&&!input.endsWith('.jobforged.com')&&!/\.(localhost|local)$/.test(input)}

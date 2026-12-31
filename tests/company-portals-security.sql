@@ -105,7 +105,20 @@ update public.company_domains set status='active',checked_at=now() where hostnam
 set local role anon;
 do $$begin if public.resolve_company_domain('careers.fixture.invalid')<>'portal-fixture-published' then raise exception 'verified host missing';end if;end$$;
 reset role;update public.company_domains set checked_at=now()-interval '21 minutes';set local role anon;
-do $$begin if public.resolve_company_domain('careers.fixture.invalid') is not null then raise exception 'stale proof allowed';end if;end$$;
+do $$begin if public.resolve_company_domain('careers.fixture.invalid')<>'portal-fixture-published' then raise exception 'active domain expired with delayed monitoring';end if;end$$;
+reset role;update public.company_domains set checked_at=now()-interval '30 days';set local role anon;
+do $$begin if public.resolve_company_domain('careers.fixture.invalid')<>'portal-fixture-published' then raise exception 'inactive monitoring cancelled established domain';end if;end$$;
+reset role;update public.company_domains set status='verified';set local role anon;
+do $$begin if public.resolve_company_domain('careers.fixture.invalid') is not null then raise exception 'stale provisional proof allowed';end if;end$$;
+reset role;update public.company_domains set status='disabled',checked_at=now();set local role anon;
+do $$begin if public.resolve_company_domain('careers.fixture.invalid') is not null then raise exception 'explicit disconnect ignored';end if;end$$;
+reset role;update public.company_domains set status='active';set local role anon;
+reset role;update public.company_portals set is_public=false where slug='portal-fixture-published';set local role anon;
+do $$begin if public.resolve_company_domain('careers.fixture.invalid') is not null then raise exception 'unpublished company portal accessible';end if;end$$;
+reset role;update public.company_portals set is_public=true where slug='portal-fixture-published';
+update public.companies set operational_status='suspended' where id='31000000-0000-4000-8000-000000000011';set local role anon;
+do $$begin if public.resolve_company_domain('careers.fixture.invalid') is not null then raise exception 'suspended company domain accessible';end if;end$$;
+reset role;update public.companies set operational_status='active' where id='31000000-0000-4000-8000-000000000011';set local role anon;
 reset role;
 -- Candidates own private immutable files, never company assets or public documents.
 insert into auth.users(id,email,email_confirmed_at) values('31000000-0000-4000-8000-000000000051','resume-fixture@example.invalid',now()),('31000000-0000-4000-8000-000000000052','resume-other@example.invalid',now());

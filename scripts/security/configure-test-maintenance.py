@@ -6,10 +6,30 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import tempfile
 from environment_profiles import Environment, authorize_live
 
 def run(args):
     return subprocess.run(args,check=True,capture_output=True,text=True).stdout.strip()
+
+def configure_domains(release, domain_worker=Path('/opt/jbfd/bin/reconcile-test-domains.py'), units=Path('/etc/systemd/system')):
+    """Pin periodic monitoring to this reviewed worker, replacing its file atomically."""
+    domain_worker.parent.mkdir(mode=0o700,exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=domain_worker.parent,delete=False) as stream:
+        temporary=Path(stream.name)
+    try:
+        shutil.copyfile(release/'scripts/security/reconcile-test-domains.py',temporary)
+        temporary.chmod(0o700);os.replace(temporary,domain_worker)
+    finally:
+        temporary.unlink(missing_ok=True)
+    service=units/'jbfd-test-domains.service';timer=units/'jbfd-test-domains.timer'
+    if service.exists() and 'reconcile-test-domains.py' not in service.read_text():
+        raise RuntimeError('Unexpected domain service ownership')
+    service.write_text('[Unit]\nDescription=JobForged Test domain monitoring and activation\nAfter=docker.service network-online.target\nWants=network-online.target\n[Service]\nType=oneshot\nUser=root\nUMask=0077\nExecStart=/usr/bin/python3 '+str(domain_worker)+' --apply\nTimeoutStartSec=300\n')
+    timer.write_text('[Unit]\nDescription=JobForged Test domain monitoring\n[Timer]\nOnBootSec=60\nOnUnitInactiveSec=300\nUnit=jbfd-test-domains.service\n[Install]\nWantedBy=timers.target\n')
+    run(['systemd-analyze','verify',str(service),str(timer)])
+    run(['systemctl','daemon-reload']);run(['systemctl','enable','--now','jbfd-test-domains.timer'])
+    run(['systemctl','start','jbfd-test-domains.service'])
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--environment',choices=['test','live'],default='test');parser.add_argument('--authorization');options=parser.parse_args()
@@ -69,16 +89,7 @@ WantedBy=timers.target
     run(['systemd-analyze','verify',service_path,timer_path])
     run(['systemctl','daemon-reload']);run(['systemctl','enable','--now','jbfd-'+environment.name+'-orphan-maintenance.timer'])
     if environment.name=='test':
-        # Keep the already-installed timer on the reviewed release's domain worker.
-        domain_worker=Path('/opt/jbfd/bin/reconcile-test-domains.py')
-        domain_worker.parent.mkdir(mode=0o700,exist_ok=True)
-        shutil.copyfile(release/'scripts/security/reconcile-test-domains.py',domain_worker);domain_worker.chmod(0o700)
-        units=Path('/etc/systemd/system')
-        installed=any('reconcile-test-domains.py' in item.read_text(errors='replace') for item in units.glob('*.service') if item.is_file())
-        if not installed:
-            (units/'jbfd-test-domains.service').write_text('[Unit]\nDescription=JobForged Test domain verification\nAfter=docker.service\n[Service]\nType=oneshot\nUser=root\nUMask=0077\nExecStart=/usr/bin/python3 /opt/jbfd/bin/reconcile-test-domains.py --apply\nTimeoutStartSec=300\n')
-            (units/'jbfd-test-domains.timer').write_text('[Unit]\nDescription=JobForged Test domain verification\n[Timer]\nOnBootSec=60\nOnUnitActiveSec=300\nUnit=jbfd-test-domains.service\n[Install]\nWantedBy=timers.target\n')
-            run(['systemctl','daemon-reload']);run(['systemctl','enable','--now','jbfd-test-domains.timer'])
+        configure_domains(release)
     print(json.dumps({'environment':environment.name,'timer':'jbfd-'+environment.name+'-orphan-maintenance.timer','maximum_files_per_run':20,'abandoned_grace_hours':24,'quarantine_days':7,'purge_requires_recent_verified_offsite_copy':True}))
 
 if __name__=='__main__':main()
