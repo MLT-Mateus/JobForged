@@ -1,0 +1,13 @@
+# Interações das páginas white label
+
+Cabeçalho e rodapé usam `NavigationLink` e `publicNavigationHref`. Todos os itens mantêm tipografia, espaçamento, raio e altura mínima de 44 px. Sem destino válido, o item recebe `aria-disabled`, não entra na sequência de Tab e não navega. A ajuda no editor explica como ativá-lo.
+
+HTTPS externo abre outra aba com noopener/noreferrer. Protocolos executáveis, URLs com credenciais e destinos administrativos são rejeitados. As seções #vagas, #cultura e #contato funcionam nas duas regiões; seções ocultas ficam indisponíveis. A migration 0078 mantém o contrato SQL do rodapé alinhado ao componente sem modificar snapshots existentes.
+
+O componente AdaptiveNavigation decide pelo espaço real. A lista permite textos longos e rolagem interna; fecha ao escolher destino, clicar fora, sair pelo teclado ou pressionar Escape. Escape devolve o foco ao acionador. A navegação de seção é restrita ao portal atual, respeita redução de movimento, move o foco para o destino e considera o cabeçalho fixo. Isso também vale para a prévia no editor.
+
+Portal e detalhe de vaga usam `usePortalTheme`: a configuração da empresa determina o tema inicial; apenas com alternância permitida a preferência do visitante tem precedência. Essa preferência é armazenada por organização, separada de jobforged-theme. O tema do documento é restaurado na saída. Logos, ícone da aba, scrollbar e loader acompanham a mesma seleção nas duas páginas.
+
+O fundo dedicado do portal e os tons de seção são derivados de portalBackground. Cores e estados da navegação usam os tokens contextuais de cabeçalho e rodapé, sem regras locais que substituam o hover/foco compartilhado. Botões e formulários continuam usando os componentes do Design System.
+
+Validação reproduzível: tests/visual-portal/README.md. A matriz sintética cobre cinco templates, quatro larguras e dois temas, além de textos longos, links indisponíveis e teclado. journey.mjs verifica toque, busca, detalhes de oportunidade, tema persistente, acesso/cadastro/recuperação e seções ocultas. Não publica personalizações de empresas reais nem envia dados de candidatos.

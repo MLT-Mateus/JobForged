@@ -17,6 +17,21 @@ select pg_temp.assume_user('38000000-0000-0000-0000-000000000001');
 do $$declare config jsonb:=current_setting('jbfd.fixture_config')::jsonb;v bigint;result jsonb;pair text;
 begin
  if public.read_company_branding()->>'companyId'<>'38000000-0000-0000-0000-000000000011' then raise exception 'wrong company';end if;
+ -- Header/footer share a narrow section allowlist; persistence must keep it intact.
+ declare href text;candidate jsonb;begin
+  foreach href in array array['#vagas','#cultura','#contato'] loop
+   candidate:=jsonb_set(config,'{portal,footer,links}',jsonb_build_array(jsonb_build_object('label','Seção','href',href)));
+   perform public.write_company_branding('save_public',(public.read_company_branding()->>'version')::bigint,candidate);
+   if public.read_company_branding()#>>'{published,portal,footer,links,0,href}'<>href then raise exception 'section link lost';end if;
+  end loop;
+  foreach href in array array['#missing','//evil.invalid','javascript:alert(1)','https://user:pass@evil.invalid'] loop
+   begin
+    perform public.write_company_branding('save_public',(public.read_company_branding()->>'version')::bigint,jsonb_set(config,'{portal,footer,links}',jsonb_build_array(jsonb_build_object('label','Unsafe','href',href))));
+    raise exception 'unsafe footer destination accepted';
+   exception when invalid_parameter_value then null;end;
+  end loop;
+  raise exception using errcode='ZX001',message='rollback isolated navigation roundtrip';
+ exception when sqlstate 'ZX001' then null;end;
  begin perform public.write_company_branding('save',0,config);raise exception 'old draft tab published';exception when sqlstate 'PT409' then null;end;
  v:=public.write_company_branding('save_public',0,config);
  result:=public.read_company_branding();if result->'published'<>config or result->'draft'<>config then raise exception 'save not public';end if;

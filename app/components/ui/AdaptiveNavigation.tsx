@@ -17,8 +17,10 @@ export function AdaptiveNavigation({children,label,placement='below',firstItem}:
  useEffect(()=>{
   const element=root.current;if(!element)return;
   const close=(event:PointerEvent)=>{if(menu.current&&!element.contains(event.target as Node))menu.current.open=false};
+  const blur=(event:FocusEvent)=>{if(menu.current&&event.target&&!element.contains(event.target as Node))menu.current.open=false};
   element.ownerDocument.addEventListener('pointerdown',close);
-  return()=>element.ownerDocument.removeEventListener('pointerdown',close);
+  element.ownerDocument.addEventListener('focusin',blur);
+  return()=>{element.ownerDocument.removeEventListener('pointerdown',close);element.ownerDocument.removeEventListener('focusin',blur)};
  },[]);
  return <div ref={root} className="jf-adaptive-nav" data-compact={compact} data-placement={placement}>
   <div className="jf-adaptive-nav__measure" ref={measure} aria-hidden="true" inert>{children}</div>

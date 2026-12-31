@@ -4,6 +4,26 @@ import sharp from 'sharp';
 import {brandingIcon,brandingLogo,brandingDefaults,brandContent,brandingStyle,hydrateBranding,validateBranding,contrast,foreground} from '../app/components/personalization/branding-model.ts';
 import {fontPairs} from '../app/components/ui/font-pairs.ts';
 import {normalizeBrandingImage} from '../app/lib/branding-image.ts';
+import {publicNavigationHref} from '../app/components/ui/public-navigation.ts';
+import {resolvePortalTheme} from '../app/components/personalization/portal-theme.ts';
+
+test('header and footer accept identical safe destinations and reject unsafe or private links',()=>{
+ for(const href of ['#vagas','#cultura','#contato','/politicas-privacidade','https://example.com/ajuda'])assert.equal(publicNavigationHref(href),href);
+ for(const href of ['', '#missing','javascript:alert(1)','//example.com','https://user:password@example.com','/app/home','/backoffice','https://jobforged.com/design-system'])assert.equal(publicNavigationHref(href),undefined,href);
+ assert.equal(publicNavigationHref('/design-system',false),'/design-system'); // Institutional footer retains its documentation link.
+ const c=brandingDefaults('a','Empresa A');
+ for(const href of ['#vagas','#cultura','#contato']){c.portal.footer.links=[{label:'Destino',href}];assert.equal(validateBranding(brandContent(c)),null)}
+ c.portal.footer.links[0].href='javascript:alert(1)';assert.ok(validateBranding(brandContent(c)));
+});
+
+test('company defaults and locked themes take precedence; only allowed visitor choices override',()=>{
+ for(const allowSwitch of [false,true])for(const defaultMode of ['light','dark','system'])for(const system of ['light','dark']){
+  const settings={allowSwitch,defaultMode},initial=defaultMode==='system'?system:defaultMode;
+  assert.equal(resolvePortalTheme(settings,null,system),initial);
+  assert.equal(resolvePortalTheme(settings,'invalid',system),initial);
+  assert.equal(resolvePortalTheme(settings,'dark',system),allowSwitch?'dark':initial);
+ }
+});
 test('defaults are company-specific, with no demo assets or local cross-company data',()=>{
  const a=brandingDefaults('company-a','Empresa A'),b=brandingDefaults('company-b','Empresa B');
  assert.equal(a.organizationId,'company-a');assert.equal(b.displayName,'Empresa B');assert.equal(a.banners[0].id,'default-culture');assert.match(a.banners[0].description,/exemplo/);assert.equal(a.assets.logoMain,null);
