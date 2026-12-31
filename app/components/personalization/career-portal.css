@@ -1,11 +1,11 @@
 .jf-career-portal .jf-career-brand img{width:160px;height:48px;max-width:100%;object-fit:contain;object-position:left center}
 
-.jf-career-portal{container-type:inline-size;background:var(--cp-bg);color:var(--cp-text);font-family:var(--jf-ui-font-body);line-height:1.6;overflow-wrap:anywhere}
+.jf-career-portal{--cp-bg:var(--cp-portal);container-type:inline-size;background:var(--cp-bg);color:var(--cp-text);font-family:var(--jf-ui-font-body);line-height:var(--company-line-height,1.6);overflow-wrap:anywhere}
 .jf-career-portal *{box-sizing:border-box}
 .jf-career-portal>header{padding:var(--jf-ui-space-5) clamp(20px,4cqi,56px);gap:var(--jf-ui-space-5);flex-wrap:wrap}
 .jf-career-brand{display:flex;align-items:center;gap:var(--jf-ui-space-2);font-family:var(--jf-ui-font-heading);font-size:18px}
 .jf-career-portal>header nav{display:flex;gap:var(--jf-ui-space-5);margin-left:auto;flex-wrap:wrap}
-.jf-career-portal a:not(.jf-action){color:var(--cp-link);text-decoration:none}
+.jf-career-portal a:not(.jf-action,.jf-nav-link){color:var(--cp-link);text-decoration:none}
 .jf-career-portal a:focus-visible{outline:3px solid var(--jf-ui-focus-ring);outline-offset:3px}
 .jf-career-portal>main{padding:0}
 .jf-career-portal .jf-career-hero{padding:clamp(24px,5cqi,64px) clamp(20px,4cqi,56px);gap:clamp(20px,4cqi,48px);border-radius:0;background:linear-gradient(135deg,color-mix(in srgb,var(--cp-primary) 9%,var(--cp-bg)),var(--cp-bg))}
@@ -194,8 +194,8 @@
 }
 
 .jf-career-portal>header[data-position="static"]{position:relative}
-.jf-career-portal>header a.jf-nav-link{color:var(--cp-header-link-hover)}
-.jf-career-portal footer.site-footer.jf-site-footer a[href]{color:var(--footer-link)}
+.jf-career-portal>header .jf-nav-link{--jf-nav-link-color:var(--cp-header-text)}
+.jf-career-portal footer.site-footer.jf-site-footer .jf-nav-link{--jf-nav-link-color:var(--cp-footer-text)}
 
 .jf-career-inline-account{display:contents}
 .jf-career-menu-account{display:none}
@@ -212,3 +212,5 @@
  .jf-career-menu-account{display:block}
 }
 .jf-career-brand[data-logo-support="light"]{background:var(--jf-logo-support,#fff);border-radius:var(--jf-ui-radius-sm,8px);padding:8px 12px;max-width:100%}
+
+.jf-career-portal :is(#vagas,#cultura,#contato){scroll-margin-top:calc(var(--jf-ui-public-header-height,78px) + 16px)}
