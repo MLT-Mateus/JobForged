@@ -111,3 +111,14 @@
 .jf-editor-accordion:has(.jf-banner-position)>summary>.jf-editor-accordion__title{grid-column:2;grid-row:1}
 .jf-editor-accordion:has(.jf-banner-position)>summary>.jf-editor-accordion__badge{grid-column:2;grid-row:2;justify-self:start}
 .jf-editor-accordion:has(.jf-banner-position)>summary>svg:last-child{grid-column:3;grid-row:1/3}
+
+.jf-widget-dialog__footer>.jf-form-actions{width:100%;padding:0;margin:0;border:0}
+
+/* Keep the native file picker target and current filename usable above the keyboard. */
+.jf-widget-dialog[data-viewport-compact] .jf-upload--file{min-height:0;grid-template-columns:minmax(0,1fr) auto;padding:var(--jf-ui-space-1);gap:var(--jf-ui-space-2)}
+.jf-widget-dialog[data-viewport-compact] .jf-upload--file .jf-upload__icon{display:none}
+.jf-widget-dialog[data-viewport-compact] .jf-upload--file .jf-upload__content{gap:0}
+.jf-widget-dialog[data-viewport-compact] .jf-upload--file .jf-upload__filename{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jf-widget-dialog .jf-upload em{min-height:44px}
+
+.jf-widget-dialog[data-viewport-compact] .jf-upload--file em{grid-column:auto}

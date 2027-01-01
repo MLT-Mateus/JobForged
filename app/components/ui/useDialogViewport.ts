@@ -9,7 +9,7 @@ export function useDialogViewport(ref:RefObject<HTMLDialogElement|null>,open:boo
   const revealFocus=()=>{
    const active=dialog.ownerDocument.activeElement;if(!active||!dialog.contains(active))return;
    const scroll=active.closest<HTMLElement>('.jf-widget-dialog__body,.jf-widget-dialog__footer');if(!scroll||scroll.closest('dialog')!==dialog)return;
-   const bounds=scroll.getBoundingClientRect(),control=(active.closest('.jf-control,.jf-choice')??active).getBoundingClientRect(),label=active.closest('.jf-field')?.querySelector('.jf-field__label')?.getBoundingClientRect();
+   const bounds=scroll.getBoundingClientRect(),control=(active.closest('.jf-control,.jf-choice,.jf-upload')??active).getBoundingClientRect(),label=active.closest('.jf-field')?.querySelector('.jf-field__label')?.getBoundingClientRect();
    const visibleTop=Math.max(bounds.top,visible.top),visibleBottom=Math.min(bounds.bottom,visible.top+visible.height);
    const fieldTop=label&&control.bottom-label.top<=visibleBottom-visibleTop?Math.min(label.top,control.top):control.top,fieldHeight=control.bottom-fieldTop;
    const gap=Math.min(8,Math.max(0,(visibleBottom-visibleTop-fieldHeight)/2)),top=visibleTop+gap,bottom=visibleBottom-gap;
