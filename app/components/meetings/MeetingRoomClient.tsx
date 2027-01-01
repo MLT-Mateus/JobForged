@@ -39,7 +39,7 @@ function MeetingRoom({details,error,onRefresh,initialLogin}:{details:MeetingDeta
   }catch(e){if(!request.signal.aborted)setJoinError((e as Error).message)}finally{if(!request.signal.aborted){setBusy(false);pending.current=false}}
  }
  const account=details.slug?<PublicPortalAccount slug={details.slug} initialLogin={initialLogin} showTrigger={false} openRequest={accountRequest} onAuthenticated={onRefresh}/>:null;
- return <main className="jf-meeting-entry">
+ return <main className="jf-meeting-entry jf-touch-controls">
   <header className="jf-meeting-entry__header"><CandidateIdentity/><div>{!auth.authenticated&&brand?.data.theme.allowSwitch&&brand.changeTheme&&<ThemeSelector theme={brand.theme} onChange={brand.changeTheme}/>}<a className="jf-action jf-action--quiet" href={details.slug?'/'+details.slug:'/'}>{details.slug?'Página da empresa':'JobForged'}</a>{account?<ActionButton variant="secondary" onClick={()=>setAccountRequest(x=>x+1)}>{auth.authenticated?'Perfil':'Entrar'}</ActionButton>:<a className="jf-action jf-action--secondary" href={auth.authenticated?(auth.platformAdmin?'/backoffice':auth.role==='candidate'?'/candidato':'/app/videochamadas'):'/login?next='+encodeURIComponent(meetingPath(details.room))}>{auth.authenticated?'Meu painel':'Entrar'}</a>}</div></header>
   {account}
   {error&&<InlineNotice tone="danger">Não foi possível atualizar a reunião. {error}</InlineNotice>}

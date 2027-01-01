@@ -171,7 +171,9 @@ local function handle(event)
     if nonces[payload.nonce] then return 409; end
     nonces[payload.nonce] = now + 65;
     if payload.operation == 'health' then
-        return {headers={content_type='application/json'}; body=json.encode({ok=true; protocol=1;});};
+        local active = 0;
+        for _, connection in pairs(connections) do if not connection.origin.destroyed then active = active + 1; end end
+        return {headers={content_type='application/json'}; body=json.encode({ok=true; protocol=1; activeConnections=active;});};
     end
     if not valid_room(payload.room) then return 400; end
     local name = payload.room;

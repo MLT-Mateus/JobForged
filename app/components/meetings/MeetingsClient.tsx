@@ -42,7 +42,7 @@ export function MeetingsWorkspace({companyId,manage}:{companyId:string;manage:bo
  async function copy(meeting:Meeting){try{await navigator.clipboard.writeText(new URL(meetingPath(meeting.room),location.origin).href);showAppToast({kind:'success',title:'Link copiado',text:meeting.access==='approval'?'Envie para seus convidados. A entrada exige aprovação.':'Somente pessoas autorizadas da equipe poderão entrar.'})}catch{showAppToast({kind:'danger',title:'Não foi possível copiar',text:'Abra a reunião e copie o endereço do navegador.'})}}
  const items=data?.items??[],filtered=items.filter(m=>(!filter||m.status===filter)&&(!query.trim()||[m.name,m.description,m.createdBy].join(' ').toLocaleLowerCase('pt-BR').includes(query.trim().toLocaleLowerCase('pt-BR')))),currentPage=Math.min(page,Math.max(1,Math.ceil(filtered.length/9)));
  const initial=editing&&editing!=='new'?{name:editing.name,description:editing.description,scheduledAt:editing.scheduledAt,duration:editing.duration,access:editing.access}:undefined;
- return <>
+ return <section className="jf-workspace-stack jf-touch-controls">
   <WorkspacePageHeader section="Painel / Videochamadas" title="Videochamadas" description="Crie, agende e acompanhe reuniões da sua empresa." action={<><ActionButton variant="secondary" icon={<RefreshCw size={17}/>} disabled={busy} onClick={()=>void load()}>Atualizar</ActionButton>{manage&&<ActionButton icon={<Plus size={17}/>} disabled={!data?.enabled||!data.providerAvailable||busy} onClick={()=>{setEditing('new');setEditError('')}}>Criar videochamada</ActionButton>}</>}/>
   {error&&<InlineNotice tone="danger">{error}</InlineNotice>}
   {!data&&!error?<WorkspaceState title="Carregando videochamadas..."/>:data&&<>
@@ -63,7 +63,7 @@ export function MeetingsWorkspace({companyId,manage}:{companyId:string;manage:bo
    {editError&&<InlineNotice tone="danger">{editError}</InlineNotice>}
    <p>{confirm?.operation==='start'?'A sala ficará disponível para a equipe e os convidados autorizados. Você poderá abri-la após a confirmação.':confirm?.operation==='protect'?'Pessoas com o link poderão solicitar entrada. Um moderador precisará aprová-las na sala de espera. Quem já está na chamada permanecerá conectado.':confirm?.operation==='archive'?'A reunião sairá da listagem. Seu histórico operacional será preservado.':'O acesso será bloqueado, e todos os participantes serão retirados. O estado final só será exibido após confirmação do servidor.'}</p>
   </WidgetDialog>
- </>;
+ </section>;
 }
 export function MeetingCard({meeting:m,manage,busy,onCopy,onEdit,onAction}:{meeting:Meeting;manage:boolean;busy:boolean;onCopy:()=>void;onEdit:()=>void;onAction:(operation:Operation)=>void}){
  const final=meetingIsFinal(m),fresh=meetingIsFresh(m),pending=m.pending!==null;
