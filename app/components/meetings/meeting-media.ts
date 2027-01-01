@@ -8,6 +8,6 @@ export function meetingConnectionMessage(event:unknown){
  const data=outer.error&&typeof outer.error==='object'?outer.error as Record<string,unknown>:outer;
  if(data.name==='conference.iceFailed'||data.name==='connection.iceFailed')return 'Não foi possível conectar áudio e vídeo nesta rede. Tente reconectar ou usar outra rede. Se o problema continuar, peça ajuda ao suporte da sua empresa.';
  if(data.name==='connection.passwordRequired')return 'Sua autorização de entrada precisa ser renovada. Entre novamente para solicitar um novo acesso à sala.';
- if(data.name==='conference.maxUsers'||data.name==='conference.videobridgeNotAvailable')return 'Não foi possível reservar uma conexão para esta entrada. A sala pode estar no limite de participantes. Tente novamente mais tarde ou fale com o organizador.';
+ if(data.name==='conference.maxUsers'||data.name==='conference.max_users'||data.name==='conference.videobridgeNotAvailable')return 'Não foi possível reservar uma conexão para esta entrada. A sala pode estar no limite de participantes. Tente novamente mais tarde ou fale com o organizador.';
  return 'A conexão com a sala foi interrompida. Tente reconectar. Sua saída não encerra a reunião para os demais participantes.';
 }

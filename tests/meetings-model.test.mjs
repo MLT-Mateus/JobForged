@@ -3,7 +3,18 @@ import test from 'node:test';
 import {isMeetingRoom,meetingIsFinal,meetingIsFresh,validateMeetingDraft} from '../app/components/meetings/meeting-model.ts';
 import {safeReturnPath} from '../app/components/system/safe-return.ts';
 import {meetingConnectionMessage} from '../app/components/meetings/meeting-media.ts';
-import {createKnockNotifier,meetingDeviceMessage,meetingExperienceConfig} from '../app/components/meetings/meeting-experience.ts';
+import {createKnockNotifier,createPermissionObserver,meetingDeviceMessage,meetingExperienceConfig} from '../app/components/meetings/meeting-experience.ts';
+
+test('media permission changes distinguish initial prompt, revocation, OS and page policy',()=>{
+ const messages=[],observe=createPermissionObserver(text=>messages.push(text));
+ observe({permissions:{video:{state:'prompt'}}});assert.equal(messages.at(-1),'');
+ observe({permissions:{video:{state:'granted'}}});observe({permissions:{video:{state:'prompt'}}});assert.match(messages.at(-1),/bloqueado ou revogado/);
+ observe({permissions:{video:{state:'granted'},audio:{state:'denied',reason:'os'}}});assert.match(messages.at(-1),/ajustes de privacidade/);
+ observe({permissions:{audio:{state:'denied',reason:'policy'}}});assert.match(messages.at(-1),/política da página/);
+ observe({permissions:{audio:{state:'granted'}}});assert.equal(messages.at(-1),'');
+ for(const event of [null,{}, {permissions:{video:{state:'private raw error'}}}])observe(event);
+ assert.doesNotMatch(messages.join(' '),/private raw error/);
+});
 
 test('native lobby attention is deduplicated and device errors never expose raw details',()=>{
  const seen=[],notify=createKnockNotifier(id=>seen.push(id));
@@ -26,6 +37,7 @@ test('native connection failures have safe actionable copy for nested and flat e
   assert.doesNotMatch(meetingConnectionMessage(value),/private token/);
  }
  assert.match(meetingConnectionMessage({error:{name:'connection.passwordRequired',credentials:'private token'}}),/renovada/);
+ assert.match(meetingConnectionMessage({error:{name:'conference.max_users'}}),/limite de participantes/);
  for(const value of [undefined,null,{},'unsafe raw error'])assert.match(meetingConnectionMessage(value),/Tente reconectar/);
 });
 
