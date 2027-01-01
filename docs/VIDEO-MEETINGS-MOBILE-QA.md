@@ -27,6 +27,8 @@ Durante outra chamada, revogue a câmera nas permissões de `meet.test.jobforged
 
 Se o vídeo não retornar após restaurar a permissão, use **Reconectar dispositivos**. A entrada é renovada e os dispositivos são inicializados novamente. No celular convidado, confirme uma nova solicitação de aprovação no computador; a recuperação não dispensa o controle de acesso. Verifique vídeo real no outro aparelho.
 
+Se o navegador redefinir a permissão para **solicitar novamente**, a chamada pode continuar usando a mídia atual. A orientação deve distinguir esse estado de um acesso bloqueado. Confirme a mídia no outro aparelho e use **Entendi** para dispensar a orientação; reconecte somente se necessário. Uma nova captura poderá exigir outra autorização do navegador.
+
 ## Áudio, vídeo e usabilidade
 
 1. Cada pessoa fala uma frase diferente. Confirme compreensão nos dois sentidos e ausência de cortes persistentes.
