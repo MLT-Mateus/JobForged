@@ -264,13 +264,14 @@ jobs:
           target="$VPS_DEPLOY_USER@$VPS_DEPLOY_HOST"
           probe_ok=false
           for attempt in 1 2 3; do
-            if protocol="$(ssh "${ssh_args[@]}" "$target" "probe brevo test" 2>/dev/null)"; then
+            if protocol="$(ssh "${ssh_args[@]}" "$target" "probe brevo test" 2>"$RUNNER_TEMP/jbfd-test-ssh-error.log")"; then
               probe_ok=true
               break
             fi
             [[ "$attempt" == 3 ]] || sleep 5
           done
           if [[ "$probe_ok" != true ]]; then
+            grep -E 'Connection timed out|Connection refused|Permission denied|Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED|Could not resolve hostname|error in libcrypto|invalid format|Connection closed|Connection reset|no matching' "$RUNNER_TEMP/jbfd-test-ssh-error.log" || true
             echo "Não foi possível conectar/autenticar no gateway Test e consultar o protocolo Brevo. Confira a conectividade SSH e os acessos antes de atualizar scripts. Nenhuma imagem foi substituída." >&2
             exit 78
           fi
