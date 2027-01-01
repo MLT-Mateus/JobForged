@@ -16,7 +16,7 @@ package.preload['net.http'] = function() return {request=function(_, options, ca
     if after_request then after_request(); end
     callback(json.encode({allowed=allow}),200);
 end;}; end;
-local room = {jid=name..'@muc.meet.test.jobforged.com';members=false;get_members_only=function(self) return self.members; end;set_members_only=function(self,value) self.members=value; end;set_affiliation=function() end;};
+local room = {jid=name..'@muc.meet.test.jobforged.com';members=false;get_members_only=function(self) return self.members; end;set_members_only=function(self,value) self.members=value; end;set_affiliation=function() end;each_occupant=function() return next,{}; end;};
 module = {host='muc.meet.test.jobforged.com'};
 function module:require() return {is_admin=function(value) return value=='focus@auth.fixture'; end;}; end
 function module:depends(key) if key=='muc' then return {get_room_from_jid=function() return room; end;}; end return {}; end
