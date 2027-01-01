@@ -92,16 +92,17 @@ local function guard(event)
     local name = jid.node(event.room.jid);
     local record = read(name);
     local user = event.origin and event.origin.jitsi_meet_context_user;
+    local user_revision = user and type(user.meetingRevision) == 'number' and user.meetingRevision or nil;
     local previous = connections[event.stanza.attr.from];
     local continuation = previous and previous.origin == event.origin and previous.user.ticketId == (user and user.ticketId);
     if not record or record.closed or not event.origin.auth_token or not user
-        or tostring(user.meetingRevision) ~= tostring(record.revision)
+        or user_revision ~= record.revision
         or user.companyId ~= record.companyId
         or type(user.expiresAt) ~= 'number' or (user.expiresAt < os.time() and not continuation)
         or type(user.ticketId) ~= 'string' then
         module:log('warn', 'JBFD admission rejected: record=%s closed=%s token=%s user=%s scope=%s expiry=%s ticket=%s',
             tostring(record ~= nil), tostring(record and record.closed), tostring(event.origin and event.origin.auth_token ~= nil), tostring(user ~= nil),
-            tostring(record and user and tostring(user.meetingRevision) == tostring(record.revision) and user.companyId == record.companyId),
+            tostring(record and user and user_revision == record.revision and user.companyId == record.companyId),
             tostring(user and type(user.expiresAt) == 'number' and (user.expiresAt >= os.time() or continuation)), tostring(user and type(user.ticketId) == 'string'));
         return reject(event);
     end
@@ -109,8 +110,8 @@ local function guard(event)
     admission(user,name,'join',continuation,function(value) allowed=value; done(); end); wait();
     -- The room may have been ended while the admission request was in flight.
     record = read(name);
-    if not allowed or not record or record.closed or record.revision ~= user.meetingRevision then
-        module:log('warn', 'JBFD admission denied after backend check: allowed=%s current=%s', tostring(allowed), tostring(record and not record.closed and record.revision == user.meetingRevision));
+    if not allowed or not record or record.closed or record.revision ~= user_revision then
+        module:log('warn', 'JBFD admission denied after backend check: allowed=%s current=%s', tostring(allowed), tostring(record and not record.closed and record.revision == user_revision));
         return reject(event);
     end
     connections[event.stanza.attr.from] = {origin=event.origin; user=user; room=name; created=os.time();};
