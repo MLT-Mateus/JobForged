@@ -97,7 +97,6 @@ no-dtls
 no-udp
 no-tcp-relay
 no-multicast-peers
-no-loopback-peers
 denied-peer-ip=0.0.0.0-255.255.255.255
 denied-peer-ip=::-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
 allowed-peer-ip={JVB_IP}

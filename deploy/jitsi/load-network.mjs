@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import {meetingMediaPolicy} from '../../app/components/meetings/meeting-media.ts';
 const TEST_HOST='meet.test.jobforged.com';
-export async function openParticipant({browser,ticket,network='normal',height=360,fps=15}){
+export async function openParticipant({browser,ticket,network='normal',height=360,fps=15,loadMode=false}){
  assert.equal(ticket.host,TEST_HOST);assert.match(ticket.room,/^jf[a-f0-9]{64}$/);
  assert(ticket.expiresAt>Date.now()/1000,'Fresh app ticket required');
  assert(['normal','relay','blocked'].includes(network));
@@ -23,10 +23,10 @@ export async function openParticipant({browser,ticket,network='normal',height=36
   const page=await context.newPage(),harness='https://test.jobforged.com/__jbfd_load_probe';
   await page.route(harness,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="pt-BR"><title>QA sintético isolado</title><body><main></main></body></html>'}));
   await page.goto(harness);await page.addScriptTag({url:'https://'+TEST_HOST+'/external_api.js'});
-  await page.evaluate(({ticket,height,fps,policy})=>{
-   window.__events=[];window.__api=new window.JitsiMeetExternalAPI(ticket.host,{roomName:ticket.room,jwt:ticket.jwt,parentNode:document.querySelector('main'),width:'100%',height:560,lang:'pt-BR',userInfo:{displayName:ticket.name},configOverwrite:{...policy,prejoinConfig:{enabled:false,showAudioTest:false},p2p:{enabled:false},startWithAudioMuted:false,startWithVideoMuted:false,startAudioMuted:99,startVideoMuted:99,disableDeepLinking:true,disableThirdPartyRequests:true,resolution:height,constraints:{video:{height:{ideal:height,max:height},frameRate:{ideal:fps,max:fps}}}}});
+  await page.evaluate(({ticket,height,fps,policy,loadMode})=>{
+   window.__events=[];window.__api=new window.JitsiMeetExternalAPI(ticket.host,{roomName:ticket.room,jwt:ticket.jwt,parentNode:document.querySelector('main'),width:'100%',height:560,lang:'pt-BR',userInfo:{displayName:ticket.name},configOverwrite:{...policy,...(loadMode?{testing:{noAutoPlayVideo:true},disableAudioLevels:true}:{}),prejoinConfig:{enabled:false,showAudioTest:false},p2p:{enabled:false},startWithAudioMuted:false,startWithVideoMuted:false,startAudioMuted:99,startVideoMuted:99,disableDeepLinking:true,disableThirdPartyRequests:true,resolution:height,constraints:{video:{height:{ideal:height,max:height},frameRate:{ideal:fps,max:fps}}}}});
    for(const event of ['videoConferenceJoined','videoConferenceLeft','participantRoleChanged','errorOccurred'])window.__api.addListener(event,data=>window.__events.push({event,...data}));
-  },{ticket,height,fps,policy:meetingMediaPolicy});
+  },{ticket,height,fps,policy:meetingMediaPolicy,loadMode});
   return {page,context,room:ticket.room,network,close:()=>context.close()};
  }catch{await context.close();throw Error('Synthetic participant could not be prepared; raw details suppressed')}
 }
