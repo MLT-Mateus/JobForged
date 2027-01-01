@@ -42,7 +42,7 @@ end$$;
 reset role;
 set local role jbfd_security_gateway;
 do $$declare a jsonb;t jsonb;payload jsonb;begin
- payload:=jsonb_build_object('room',current_setting('jbfd.meeting_room'),'revision',1,'known',true,'closed',false,'participants',0);
+ payload:=jsonb_build_object('room',current_setting('jbfd.meeting_room'),'revision',1,'known',true,'closed',false,'protected',false,'participants',0);
  a:=app_private.meeting_runtime_v1('observe',payload);
  if a->>'pending' is not null or a->>'status'<>'waiting' then raise exception 'provider acknowledgement';end if;
  begin perform app_private.meeting_runtime_v1('ticket',jsonb_build_object('room',a->>'room','name','Guest'));raise exception 'private guest';exception when insufficient_privilege then null;end;
@@ -68,10 +68,16 @@ end$$;
 reset role;
 set local role jbfd_security_gateway;
 do $$declare a jsonb;t jsonb;begin
- a:=app_private.meeting_runtime_v1('observe',jsonb_build_object('room',current_setting('jbfd.meeting_room'),'revision',1,'known',true,'closed',false,'participants',1));
+ a:=app_private.meeting_runtime_v1('observe',jsonb_build_object('room',current_setting('jbfd.meeting_room'),'revision',1,'known',true,'closed',false,'protected',false,'participants',1));
+ if a is not null then raise exception 'stale unprotected observation acknowledged protection';end if;
+ a:=app_private.meeting_runtime_v1('observe',jsonb_build_object('room',current_setting('jbfd.meeting_room'),'revision',1,'known',true,'closed',false,'protected',true,'participants',0));
+ if app_private.meeting_runtime_v1('ticket',jsonb_build_object('room',a->>'room','name','Early guest')) is not null then raise exception 'guest entered before organizer';end if;
+ if app_private.meeting_runtime_v1('public',jsonb_build_object('room',a->>'room'))->>'ready'='true' then raise exception 'guest page ready without organizer';end if;
+ a:=app_private.meeting_runtime_v1('observe',jsonb_build_object('room',current_setting('jbfd.meeting_room'),'revision',1,'known',true,'closed',false,'protected',true,'participants',1));
  t:=app_private.meeting_runtime_v1('ticket',jsonb_build_object('room',a->>'room','name','Guest fixture'));
  if t->>'moderator'<>'false' then raise exception 'guest moderator escalation';end if;
- if not (app_private.meeting_runtime_v1('admit',jsonb_build_object('ticketId',t->>'ticketId','room',a->>'room','phase','join')))::boolean then raise exception 'invited guest denied';end if;
+ if (app_private.meeting_runtime_v1('admit',jsonb_build_object('ticketId',t->>'ticketId','room',a->>'room','phase','join','protected',false)))::boolean then raise exception 'unprotected guest admitted';end if;
+ if not (app_private.meeting_runtime_v1('admit',jsonb_build_object('ticketId',t->>'ticketId','room',a->>'room','phase','join','protected',true)))::boolean then raise exception 'invited guest denied';end if;
 end$$;
 reset role;
 set local role authenticated;

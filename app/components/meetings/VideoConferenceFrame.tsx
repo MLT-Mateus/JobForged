@@ -16,16 +16,16 @@ function loadJitsi(doc:Document,host:string){
 export function VideoConferenceFrame({ticket,title,onLeft,onRetry}:{ticket:MeetingTicketResponse;title:string;onLeft:()=>void;onRetry:()=>void}){
  const container=useRef<HTMLDivElement>(null),api=useRef<JitsiInstance|null>(null),[joined,setJoined]=useState(false),[error,setError]=useState(''),[moderator,setModerator]=useState(false);
  useEffect(()=>{
-  const node=container.current;if(!node)return;let disposed=false;const doc=node.ownerDocument,view=doc.defaultView;
+  const node=container.current;if(!node)return;let disposed=false,localId:string|undefined;const doc=node.ownerDocument,view=doc.defaultView;
   const resize=()=>node.style.setProperty('--jf-call-viewport',`${view?.visualViewport?.height??view?.innerHeight??600}px`);resize();view?.visualViewport?.addEventListener('resize',resize);view?.addEventListener('resize',resize);
   void loadJitsi(doc,ticket.host).then(()=>{
    if(disposed||!view?.JitsiMeetExternalAPI)return;
    const instance=new view.JitsiMeetExternalAPI(ticket.host,{roomName:ticket.room,jwt:ticket.jwt,parentNode:node,width:'100%',height:'100%',userInfo:{displayName:ticket.name},lang:'pt-BR',
-    configOverwrite:{prejoinConfig:{enabled:true},p2p:{enabled:false},disableDeepLinking:true,disableInviteFunctions:true,disableThirdPartyRequests:true,subject:title,enableWelcomePage:false,hideConferenceSubject:false,toolbarButtons:['microphone','camera','desktop','chat','participants-pane','tileview','settings','hangup']},
+    configOverwrite:{prejoinConfig:{enabled:true,showAudioTest:false},p2p:{enabled:false},disableDeepLinking:true,disableInviteFunctions:true,disableThirdPartyRequests:true,subject:title,enableWelcomePage:false,hideConferenceSubject:false,toolbarButtons:['microphone','camera','desktop','chat','participants-pane','tileview','settings','hangup']},
     interfaceConfigOverwrite:{APP_NAME:'JobForged',SHOW_JITSI_WATERMARK:false,SHOW_BRAND_WATERMARK:false,MOBILE_APP_PROMO:false}});
    api.current=instance;const frame=instance.getIFrame();frame.title='Videochamada: '+title;frame.referrerPolicy='no-referrer';
-   instance.addListener('videoConferenceJoined',()=>{if(!disposed){setJoined(true);setError('')}});
-   instance.addListener('participantRoleChanged',data=>{if(!disposed&&ticket.moderator&&data.role==='moderator')setModerator(true)});
+   instance.addListener('videoConferenceJoined',data=>{localId=data.id;if(!disposed){setJoined(true);setError('')}});
+   instance.addListener('participantRoleChanged',data=>{if(!disposed&&ticket.moderator&&localId&&data.id===localId)setModerator(data.role==='moderator')});
    instance.addListener('videoConferenceLeft',()=>{if(!disposed)onLeft()});
    instance.addListener('readyToClose',()=>{if(!disposed)onLeft()});
    instance.addListener('errorOccurred',()=>{if(!disposed)setError('A conexão com a sala foi interrompida. Tente reconectar. Sua saída não encerra a reunião para os demais participantes.')});

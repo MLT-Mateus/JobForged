@@ -42,6 +42,7 @@ export async function reconcileMeeting(meeting:Meeting){
   try{state=await provider(meeting.pending==='end'||meeting.pending==='cancel'?'end':meeting.pending?'open':'status',payload) as ProviderState}
   catch{state=await provider('status',{room:meeting.room}) as ProviderState}
   if(!state.known&&!meeting.pending)state=await provider('open',payload) as ProviderState;
+  if(state.known&&!state.closed&&state.revision===meeting.revision&&state.protected!==payload.protected&&meeting.pending!=='end'&&meeting.pending!=='cancel')state=await provider('open',payload) as ProviderState;
   if(!state.known||state.revision!==meeting.revision)throw Error('Estado pendente.');
   return await privateMeeting<Meeting|null>('observe',{...state})??meeting;
  }catch{await privateMeeting('observe',{room:meeting.room,revision:meeting.revision,error:true}).catch(()=>null);return {...meeting,providerError:true}}
