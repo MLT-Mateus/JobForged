@@ -14,7 +14,7 @@ begin
  if app_private.browser_session_v1('save',a||jsonb_build_object('lease',gen_random_uuid()))<>'false' then raise exception 'lease owner bypass';end if;
  if app_private.browser_session_v1('save',a)<>'true' then raise exception 'refresh commit denied';end if;
  b:=app_private.browser_session_v1('read',a);if (b->>'version')::int<>2 then raise exception 'refresh version not advanced';end if;
- challenge:=translate(rtrim(encode(extensions.digest(verifier,'sha256'),'base64'),'='),'+/','-_');
+ challenge:='7w_YNF9DSfIdPf_pRjSq646_kPr-2-o9NAl16JGghdM';
  a:=a||jsonb_build_object('code_hash',repeat('c',64),'challenge',challenge,'target','https://test.jobforged.com','target_hash',repeat('b',64));
  begin perform app_private.browser_session_v1('issue',a);raise exception 'unverified issuer accepted';exception when insufficient_privilege then null;end;
  if app_private.browser_session_v1('issue',a,person,sid)<>'true' then raise exception 'handoff not created';end if;
