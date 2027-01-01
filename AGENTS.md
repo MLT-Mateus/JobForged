@@ -54,3 +54,11 @@ A correção vertical adicional aprovada de 34px está em `app/globals.css`: `.p
 - Seleções reais e valores existentes não recebem reticências automaticamente. Checkbox/radio/range/file usam identificação, seleção e instruções adequadas ao tipo.
 - Valores de leitura nunca representam ausência com string vazia ou zero fictício. Use `DisplayValue` ou a representação equivalente: `Não informado` para ausência, `Carregando...` durante consulta e `Indisponível` quando não disponível. Preserve zero real.
 - Novas variações e estados devem estar na página Formulários do Design System. Referência: `docs/INPUT-CONTENT-RULES.md`.
+
+## Regra permanente de responsividade
+
+- Toda atualização de interface deve considerar celular, tablet e desktop desde a implementação, incluindo retrato/paisagem e conteúdo real longo.
+- Validar as telas afetadas em pelo menos 320, 390, 768 e 1280 px, acrescentando uma altura reduzida em paisagem quando houver controles fixos, diálogos ou menus.
+- Controles interativos não podem encobrir conteúdo, outros botões, formulários ou rodapé. Preferir espaço reservado no fluxo em telas pequenas; apenas padding no fim da página não elimina sobreposição durante a rolagem.
+- Conferir toque (alvos de pelo menos 44 px), teclado/foco, zoom, áreas seguras do dispositivo, quebra de texto e ausência de overflow horizontal.
+- Aplicar os mesmos componentes e estados responsivos no produto publicado e nas prévias do editor; registrar a validação das páginas afetadas antes de publicar em Test.

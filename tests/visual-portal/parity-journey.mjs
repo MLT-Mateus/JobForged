@@ -4,7 +4,7 @@ const {chromium}=await import(process.env.JBFD_PLAYWRIGHT_MODULE||'playwright');
 const runId=Date.now().toString(36);
 const browser=await chromium.launch({headless:true}),origin='http://127.0.0.1:5190',output=process.env.JBFD_PARITY_OUTPUT||'../outputs/portal-parity';await fs.mkdir(output,{recursive:true});
 const metrics=()=>{
- const selectors=['.jf-public-header-inner','.mock-hero','.mock-hero h1','.jf-career-hero-actions .jf-action','.jf-career-banner-region','.jf-career-search','.jf-career-jobs article','.jf-career-jobs article .jf-action'];
+ const selectors=['.jf-portal-access-region','.jf-portal-access-inline','.jf-public-header-inner','.mock-hero','.mock-hero h1','.jf-career-hero-actions .jf-action','.jf-career-banner-region','.jf-career-search','.jf-career-jobs article','.jf-career-jobs article .jf-action'];
  return {overflow:document.documentElement.scrollWidth>innerWidth+1,items:selectors.map(selector=>{const e=document.querySelector(selector);if(!e)return null;const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {selector,text:selector.includes('h1')?e.textContent:undefined,width:Math.round(r.width),height:Math.round(r.height),color:s.color,background:s.backgroundColor,font:s.fontFamily,size:s.fontSize}})};
 };
 try{
@@ -21,7 +21,7 @@ try{
   // The same section handler owns focus and scroll inside either document.
   await frame.locator('.jf-career-hero-actions a').first().click();assert.equal(await frame.evaluate(()=>document.activeElement?.id),'vagas');
   const parentUrl=pre.url();await frame.getByRole('button',{name:'Lista',exact:true}).click();assert.equal(pre.url(),parentUrl,'Preview filters must not change the editor URL');
-  await frame.getByRole('link',{name:'Ver vaga',exact:true}).click();await frame.locator('.public-vacancy h1').waitFor();assert.equal(await frame.locator('.public-vacancy h1').textContent(),'Pessoa de Produto');
+  await frame.getByRole('link',{name:'Ver vaga',exact:true}).click();await frame.locator('.public-vacancy h1').waitFor();assert.equal(await frame.locator('.public-vacancy h1').textContent(),'Pessoa de Produto');if(width<=680){const access=frame.locator('.public-vacancy>.jf-portal-access-region .jf-portal-access-inline');await access.waitFor();assert.equal(await access.evaluate(el=>getComputedStyle(el).position),'static');assert.equal(await frame.locator('body>.jf-portal-access-float').count(),0)}
   await frame.getByRole('button',{name:'Candidatar-me',exact:true}).click();await frame.locator('dialog[open]').waitFor();assert.equal(await frame.locator('dialog[open]').count(),1);await frame.locator('dialog[open]').getByRole('button',{name:'Fechar',exact:true}).click();await frame.locator('dialog[open]').waitFor({state:'hidden'});
   await frame.getByRole('link',{name:'← Todas as vagas',exact:true}).click();await frame.locator('.jf-career-jobs article').waitFor();
   if(layout==='classico'&&[390,1200].includes(width)){await frame.evaluate(()=>scrollTo(0,0));await pre.screenshot({path:`${output}/preview-${width}-${theme}.png`,fullPage:false});}
@@ -31,7 +31,6 @@ try{
  // Role-dependent shortcuts and a candidate's dedicated application tab.
  for(const role of ['guest','candidate','member','platform_admin'])for(const width of [320,1200]){
   console.log(JSON.stringify({checkingRole:role,width}));const context=await browser.newContext({viewport:{width,height:844},extraHTTPHeaders:{'x-jbfd-fixture':`role-${runId}-${role}-${width}`,'x-jbfd-role':role}});context.setDefaultTimeout(15000);context.setDefaultNavigationTimeout(20000);const p=await context.newPage();await p.goto(origin+'/parity-test?mode=public',{waitUntil:'domcontentloaded'});await p.locator('.jf-career-jobs article').waitFor();await p.waitForFunction(()=>!document.querySelector('.jf-notification-trigger')?.disabled);
-  if(width<=400)await p.getByLabel('Abrir menu: Navegação da página de carreiras',{exact:true}).click();
   if(role==='guest'){await p.getByRole('button',{name:'Entrar',exact:true}).filter({visible:true}).first().click();await p.locator('dialog[open]').getByRole('link',{name:'Acessar painel empresarial'}).waitFor();}
   else{
    await p.getByRole('button',{name:/Perfil/}).filter({visible:true}).first().click();
