@@ -22,7 +22,7 @@ begin
    end if;
   elsif destination~* '^/.*(\.\.?/|/(app|backoffice|design-system)(/|[?#]|$))'
    or destination~* '^/(app|backoffice|design-system)(/|[?#]|$)'
-   or destination~* '^https://(www\.)?(test\.)?jobforged\.com(:[0-9]+)?/.*(app|backoffice|design-system)(/|[?#]|$)' then
+   or destination~* '^https://(www\.)?(test\.)?jobforged\.com(:[0-9]+)?/+(app|backoffice|design-system)(/|[?#]|$)' then
    raise exception 'menu destination is not public' using errcode='22023';
   end if;
  end loop;

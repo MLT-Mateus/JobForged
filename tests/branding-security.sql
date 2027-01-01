@@ -19,12 +19,12 @@ begin
  if public.read_company_branding()->>'companyId'<>'38000000-0000-0000-0000-000000000011' then raise exception 'wrong company';end if;
  -- Header/footer share a narrow section allowlist; persistence must keep it intact.
  declare href text;candidate jsonb;begin
-  foreach href in array array['#vagas','#cultura','#contato'] loop
+  foreach href in array array['#vagas','#cultura','#contato','https://test.jobforged.com/happyapp'] loop
    candidate:=jsonb_set(config,'{portal,footer,links}',jsonb_build_array(jsonb_build_object('label','Seção','href',href)));
    perform public.write_company_branding('save_public',(public.read_company_branding()->>'version')::bigint,candidate);
    if public.read_company_branding()#>>'{published,portal,footer,links,0,href}'<>href then raise exception 'section link lost';end if;
   end loop;
-  foreach href in array array['','#','#missing','//evil.invalid','javascript:alert(1)','https://user:pass@evil.invalid'] loop
+  foreach href in array array['','#','#missing','/app/home','https://test.jobforged.com/app/home','//evil.invalid','javascript:alert(1)','https://user:pass@evil.invalid'] loop
    begin
     perform public.write_company_branding('save_public',(public.read_company_branding()->>'version')::bigint,jsonb_set(config,'{portal,footer,links}',jsonb_build_array(jsonb_build_object('label','Unsafe','href',href))));
     raise exception 'unsafe footer destination accepted';
