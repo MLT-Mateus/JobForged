@@ -25,6 +25,8 @@ begin
  if app_private.browser_session_v1('consume',b) is null then raise exception 'handoff not consumed';end if;
  if app_private.browser_session_v1('consume',b) is not null then raise exception 'handoff replay accepted';end if;
  if app_private.browser_session_v1('read',b) is null then raise exception 'destination session missing';end if;
+ if app_private.gateway_session_active(person,sid,'aal1',true,'PUT /auth/v1/user') then raise exception 'handoff bypassed administrative MFA';end if;
+ if not app_private.gateway_session_active(person,sid,'aal2',true,'PUT /auth/v1/user') then raise exception 'verified MFA was not preserved';end if;
  if app_private.browser_session_v1('revoke',a)<>'true' or app_private.browser_session_v1('read',b) is not null then raise exception 'cross-origin revocation failed';end if;
  begin perform * from app_private.browser_sessions;raise exception 'gateway read credentials directly';exception when insufficient_privilege then null;end;
 end$$;
