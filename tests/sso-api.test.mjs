@@ -32,6 +32,7 @@ test('cross-domain BFF sessions retain profiles, browser binding and shared rene
   });
   await t.test('refresh is serialized across domains and a temporary outage preserves cookies',async()=>{
    const login=fixture.user(),jar=new Map([[portal,nativeCookies(login)]]);await handoff(fixture,jar,portal,central);fixture.expireAccess();const before=fixture.refreshCount();
+   const passive=await fixture.request(central+'/api/auth/session',{cookies:jar.get(central),headers:{'x-jf-session-mode':'passive'}});assert.equal(passive.status,401);assert.equal(passive.headers.get('Set-Cookie'),null);assert.equal(fixture.refreshCount(),before);
    const replies=await Promise.all([portal,central].map(origin=>fixture.request(origin+'/api/auth/session',{cookies:jar.get(origin)})));assert.deepEqual(replies.map(r=>r.status),[200,200]);assert.equal(fixture.refreshCount()-before,1);
    fixture.unavailable(true);const offline=await fixture.request(central+'/api/auth/session',{cookies:jar.get(central)});assert.equal(offline.status,503);assert.ok(!offline.headers.get('Set-Cookie'));fixture.unavailable(false);assert.equal((await fixture.request(central+'/api/auth/session',{cookies:jar.get(central)})).status,200);
    assert.equal((await fixture.request(central+'/api/auth/sign-out',{method:'POST',cookies:jar.get(central)})).status,200);for(const origin of [portal,central])assert.equal((await fixture.request(origin+'/api/auth/session',{cookies:jar.get(origin)})).status,401);
