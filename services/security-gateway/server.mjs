@@ -19,7 +19,7 @@ const applicationUpstream=new URL(process.env.APPLICATION_URL||`http://${appHost
 if(applicationUpstream.protocol!=='http:'||applicationUpstream.hostname!==appHost)throw new Error('Unexpected application upstream');
 const pool=new pg.Pool({connectionString:process.env.DATABASE_URL,max:6,connectionTimeoutMillis:2000,query_timeout:2000,statement_timeout:1500});
 pool.on('error',()=>console.error('Gateway database connection unavailable'));
-let trustedPeers=new Set(),bffPeers=new Set();
+let trustedPeers=new Set(),bffPeers=new Set(),lastBffCheck=0;
 async function refreshTrustedPeers(){
  const addresses=await lookup(process.env.TRUSTED_PROXY_HOST||'traefik',{all:true});
  trustedPeers=new Set(addresses.map(a=>a.address));
@@ -34,6 +34,25 @@ let active=0,activeApplication=0,applicationUploads=0,nativeUploads=0;
 const clientRequests=new Map();
 const reply=(res,status,message,error_code)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...(status===429?{'Retry-After':'60'}:status===503?{'Retry-After':'1'}:{})});res.end(JSON.stringify({message,error_code}));};
 const server=http.createServer(async(req,res)=>{
+ if(req.url==='/internal/browser-session'){
+  const peer=req.socket.remoteAddress?.replace(/^::ffff:/,'');if(!bffPeers.has(peer)&&Date.now()-lastBffCheck>1000){lastBffCheck=Date.now();await refreshTrustedPeers().catch(()=>{});}
+  // This endpoint is never a public native RPC. A browser capability also has
+  // an exact origin binding; provider credentials remain encrypted at rest.
+  if(req.method!=='POST'||!bffPeers.has(req.socket.remoteAddress?.replace(/^::ffff:/,''))){reply(res,403,'Private service');return;}
+  try{
+   const chunks=[];let bytes=0;for await(const chunk of req){bytes+=chunk.length;if(bytes>24576){reply(res,413,'Request too large');return;}chunks.push(chunk);}
+   const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+   if(!['create','read','lock','save','release','revoke','issue','consume'].includes(input.operation)||!input.payload||typeof input.payload!=='object'){reply(res,400,'Invalid operation');return;}
+   let person=null,session=null;
+   if(['create','issue'].includes(input.operation)){
+    const hint=sessionClaimHints(req.headers.authorization);if(!hint){reply(res,401,'Session required');return;}
+    const verified=await fetch(new URL('/auth/v1/user',upstream),{headers:{Authorization:req.headers.authorization,apikey:req.headers.apikey||''},redirect:'error',signal:AbortSignal.timeout(8000)});
+    if(!verified.ok||(await verified.json()).id!==hint.person){reply(res,401,'Session required');return;}person=hint.person;session=hint.session;
+   }
+   const result=await pool.query('select app_private.browser_session_v1($1,$2::jsonb,$3::uuid,$4::uuid) outcome',[input.operation,JSON.stringify(input.payload),person,session]);
+   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(result.rows[0]?.outcome??null));
+  }catch{reply(res,503,'Session coordination unavailable');}return;
+ }
  if(req.url==='/internal/service-status'){
   if(req.method!=='GET'||!bffPeers.has(req.socket.remoteAddress?.replace(/^::ffff:/,''))){reply(res,403,'Private service');return;}
   if(!statusCache||Date.now()-statusCache.at>15000){statusPending??=probeServices({upstream,headers:{apikey:req.headers.apikey||'',Authorization:req.headers.authorization||''},query:sql=>pool.query(sql)}).then(services=>{statusCache={at:Date.now(),services}}).finally(()=>{statusPending=null});await statusPending;}

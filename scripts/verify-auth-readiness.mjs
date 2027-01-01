@@ -26,6 +26,16 @@ try {
   });
   assert.equal(configResponse.status, 200);
   assert.equal((await configResponse.json()).enabled, true);
+  if(process.env.AUTH_SESSION_ENCRYPTION_KEY){
+    assert.match(process.env.AUTH_SESSION_ENCRYPTION_KEY,/^[a-f0-9]{64}$/);
+    const coordinator=await fetch(`${url.replace(/\/+$/, "")}/internal/browser-session`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({operation:'read',payload:{cap_hash:'0'.repeat(64),origin:new URL(process.env.APP_PUBLIC_URL).origin}}),
+      signal:AbortSignal.timeout(10000),
+    });
+    assert.equal(coordinator.status,200);assert.equal(await coordinator.json(),null);
+    console.log(`Auth ${environment}: coordenador privado de sessão disponível.`);
+  }
   console.log(`Auth ${environment}: configuração, conexão e cadastro por e-mail disponíveis.`);
 } catch {
   console.error("Auth indisponível ou configuração incompatível com o ambiente. Deploy interrompido.");

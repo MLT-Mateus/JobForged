@@ -59,6 +59,7 @@ jobs:
         run: |
           python3 -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes -r scripts/security/requirements-ci.txt
           python3 tests/environment_profiles_test.py
+          python3 tests/session_key_test.py
           python3 tests/environment_profiles_test.py --compose
           python3 tests/compose_yaml_test.py
 

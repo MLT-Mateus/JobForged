@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { getCookie, requestAuth, requestDatabase, requireSameOrigin } from "@/app/api/auth/_server";
+import { getCookie,resolveAuthSession, requestAuth, requestDatabase, requireSameOrigin } from "@/app/api/auth/_server";
 
 export const runtime = "nodejs";
 
@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
   const token = typeof body?.token === "string" ? body.token : "";
   if (!/^[0-9a-f]{64}$/.test(token)) return Response.json({ message: "Convite inválido." }, { status: 400 });
   // A confirmed invitee has no company membership until this operation succeeds.
-  const access = getCookie(request, "jf_auth_access");
+  const sessionHeaders=new Headers();const access = getCookie(request, "jf_auth_access")||(await resolveAuthSession(request,sessionHeaders))?.accessToken;
   if (!access) return Response.json({ message: "Entre com o e-mail convidado para continuar." }, { status: 401 });
   const user = await requestAuth("user", undefined, access);
   if (!user.response?.ok || !(user.payload as { email_confirmed_at?: string }).email_confirmed_at)

@@ -21,6 +21,7 @@ export async function proxy(request:NextRequest){
    // asset cache policy intact without changing verified-host routing.
    if(!(['GET','HEAD'].includes(request.method)&&isCareerPhotoMask(path)))headers.set('Cache-Control','private, no-store');
    if(path==='/api/domain-ready')return NextResponse.json({ready:true},{headers});
+   if(['/api/auth/sso/start','/api/auth/sso/authorize','/api/auth/sso/callback','/acesso-unificado'].includes(path)&&request.method==='GET')return NextResponse.next({headers});
    if(path==='/recuperar-senha')return NextResponse.redirect(new URL('/recuperar-senha',process.env.APP_PUBLIC_URL||'https://test.jobforged.com'),303);
    if(path==='/'){const target=new URL(request.url);target.pathname='/'+slug;return NextResponse.rewrite(target,{headers})}
    if(path==='/'+slug)return NextResponse.redirect(new URL('/',request.url));
