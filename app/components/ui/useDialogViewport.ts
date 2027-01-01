@@ -36,6 +36,6 @@ export function useDialogViewport(ref:RefObject<HTMLDialogElement|null>,open:boo
    try{const frame=current.frameElement;if(frame){observer?.observe(frame);if(frame.parentElement)observer?.observe(frame.parentElement)}}catch{/* Cross-origin frames use their own viewport. */}
   }
   update();dialog.addEventListener('focusin',schedule);
-  return()=>{for(const release of cleanup)release();observer?.disconnect();dialog.removeEventListener('focusin',schedule);view.cancelAnimationFrame(frame);view.cancelAnimationFrame(focusFrame);for(const key of ['--widget-viewport','--widget-viewport-width','--widget-viewport-top','--widget-viewport-left'])dialog.style.removeProperty(key);dialog.removeAttribute('data-viewport-compact')};
+  return()=>{for(const release of cleanup)release();observer?.disconnect();dialog.removeEventListener('focusin',schedule);view.cancelAnimationFrame(frame);view.cancelAnimationFrame(focusFrame); /* Keep the last bounds during the exit animation; reopening refreshes them. */};
  },[ref,open]);
 }
