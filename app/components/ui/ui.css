@@ -1043,3 +1043,6 @@ a[href] *, button *, [role="button"] * { -webkit-user-drag:none; }
 
 .jf-nav-link[aria-disabled="true"]{cursor:default;opacity:.65}
 @media(prefers-reduced-motion:reduce){.jf-nav-link{transition:none}}
+
+/* Expanded theme preference remains labelled inside account drawers at every width. */
+.jf-theme-selector.jf-theme-selector--expanded>.jf-theme-selector__option{display:inline-flex}.jf-theme-selector.jf-theme-selector--expanded>.jf-theme-selector__mobile{display:none}

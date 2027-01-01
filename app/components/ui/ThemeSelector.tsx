@@ -4,9 +4,9 @@ import { Moon, Sun } from "lucide-react";
 
 export type ThemeMode = "light" | "dark";
 
-export function ThemeSelector({ theme, onChange, className = "" }: { theme: ThemeMode; onChange: (theme: ThemeMode) => void; className?: string }) {
+export function ThemeSelector({ theme, onChange, className = "", variant = "adaptive" }: { theme: ThemeMode; onChange: (theme: ThemeMode) => void; className?: string; variant?: "adaptive"|"expanded" }) {
   return (
-    <div className={`jf-theme-selector ${className}`.trim()} role="group" aria-label="Escolha o tema visual">
+    <div className={`jf-theme-selector ${variant==='expanded'?'jf-theme-selector--expanded':''} ${className}`.trim()} role="group" aria-label="Escolha o tema visual">
       <button type="button" className={`jf-theme-selector__option ${theme === "light" ? "is-active" : ""}`} aria-pressed={theme === "light"} onClick={() => onChange("light")}>
         <Sun size={15} aria-hidden="true" /><span>Claro</span>
       </button>

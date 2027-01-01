@@ -99,7 +99,7 @@
 .mock-login button,.mock-portal button{padding:var(--jf-ui-space-2) var(--jf-ui-space-3)}
 .mock-login button{width:100%;margin-top:var(--jf-ui-space-2)}
 .mock-portal{background-color:var(--cp-portal);background-size:cover;background-position:center}
-.mock-portal>header nav{display:flex;gap:var(--jf-ui-space-3);margin-left:auto;font-size:var(--jf-ui-font-size-xs)}
+
 .mock-portal>main{padding:var(--jf-ui-space-4)}
 .mock-hero{min-height:190px;padding:var(--jf-ui-space-6);border-radius:var(--jf-ui-control-radius);background:linear-gradient(125deg,color-mix(in srgb,var(--cp-primary) 17%,var(--cp-surface)),var(--cp-surface));background-size:cover;background-position:center}
 .mock-hero h1{max-width:420px;margin:var(--jf-ui-space-2) 0;font-size:var(--jf-ui-font-size-xl);line-height:1.1}
@@ -152,7 +152,7 @@
 .preview-stage{min-height:440px;padding:var(--jf-ui-space-2)}
 .preview-stage>*{height:420px;max-height:420px}
 .appearance-preview-panel>footer{display:none}
-.mock-portal>header nav{display:none}
+
 .mock-jobs{grid-template-columns:1fr}
 .mock-jobs article:nth-child(n+2){display:none}
 .custom-history-list article{grid-template-columns:34px 1fr auto}
