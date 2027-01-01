@@ -166,7 +166,7 @@ function copyFor(id: EmailTemplateId): EmailCopy {
           "Recebemos uma solicitação para redefinir a senha da sua conta JobForged.",
           "Use o link mais recente para escolher uma nova senha. No BackOffice, a confirmação do autenticador acontece na tela de Segurança depois do login.",
         ],
-        button: { label: "Redefinir minha senha", url: "{{ .SiteURL }}/redefinir-senha?token_hash={{ .TokenHash }}&amp;type=recovery{{ if .Data.candidate_portal_slug }}&amp;empresa={{ .Data.candidate_portal_slug }}{{ end }}" },
+        button: { label: "Redefinir minha senha", url: "{{ .SiteURL }}/redefinir-senha?token_hash={{ .TokenHash }}&amp;type=recovery&amp;contexto={{ .RedirectTo | urlquery }}{{ if .Data.candidate_portal_slug }}&amp;empresa={{ .Data.candidate_portal_slug }}{{ end }}" },
         note: "Se você não solicitou a recuperação, ignore esta mensagem. Sua senha não será alterada.",
       };
     case "account-invitation":

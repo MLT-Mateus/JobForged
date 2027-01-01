@@ -41,6 +41,8 @@ export async function logoutEverywhere():Promise<{ok:boolean;message?:string}>{
   ended();hint();return {ok:true};
  }catch{return {ok:false,message:'A saída global está pendente. Reconecte e tente novamente.'}}finally{logoutFlight=null}})();return logoutFlight;
 }
+/** Re-read after credentials changed; another account in this browser stays independent. */
+export function announceCredentialChange(){generation++;inflight=null;hint();return refreshIdentity(true)}
 function start(){
  if(started)return;started=true;
  try{const value=JSON.parse(sessionStorage.getItem(pendingKey)||'null');if(value&&typeof value.requestId==='string')pending=value}catch{/* No pending logout. */}

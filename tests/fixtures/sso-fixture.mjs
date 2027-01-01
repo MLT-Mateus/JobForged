@@ -6,7 +6,7 @@ export const central='https://central.fixture.invalid',portal='https://portal.fi
 export async function ssoFixture(){
  const keys=['APP_PUBLIC_URL','SUPABASE_INTERNAL_URL','SUPABASE_ANON_KEY','AUTH_SESSION_ENCRYPTION_KEY','NODE_ENV'];const previous=Object.fromEntries(keys.map(k=>[k,process.env[k]])),original=globalThis.fetch;
  Object.assign(process.env,{APP_PUBLIC_URL:central,SUPABASE_INTERNAL_URL:'https://sso-backend.fixture.invalid',SUPABASE_ANON_KEY:'synthetic-anonymous-key',AUTH_SESSION_ENCRYPTION_KEY:'a'.repeat(64),NODE_ENV:'production'});
- const people=new Map(),tokens=new Map(),refreshes=new Map(),sessions=new Map(),caps=new Map(),grants=new Map(),calls=[],receipts=new Map();let refreshCount=0,unavailable=false;
+ const people=new Map(),tokens=new Map(),refreshes=new Map(),sessions=new Map(),caps=new Map(),grants=new Map(),calls=[],receipts=new Map(),recoveries=[],missingPortals=new Set();let refreshCount=0,unavailable=false;
  function user(role='owner',id=randomUUID()){
   const person={id,role,company:!['candidate','platform_admin'].includes(role)?{id:randomUUID(),name:'Empresa sintética'}:null,email:'fixture@example.invalid',fullName:'Pessoa sintética'};people.set(id,person);
   const access='fixture-access-'+randomUUID(),refresh='fixture-refresh-'+randomUUID();tokens.set(access,person);refreshes.set(refresh,person);return {person,access,refresh};
@@ -20,6 +20,7 @@ export async function ssoFixture(){
    const owner=refreshes.get(body.refresh_token);if(!owner)return send({},400);refreshCount++;await new Promise(resolve=>setTimeout(resolve,40));refreshes.delete(body.refresh_token);
    const next='fixture-rotated-'+randomUUID(),refresh='fixture-rotated-refresh-'+randomUUID();tokens.set(next,owner);refreshes.set(refresh,owner);return send({access_token:next,refresh_token:refresh,expires_in:900});
   }
+  if(url.pathname==='/auth/v1/recover'){recoveries.push(url);return send({})}
   if(url.pathname==='/auth/v1/logout')return send({});
   if(url.pathname==='/internal/browser-session'){
    if(unavailable)return send({},503);const {operation,payload:p}=body;let row=privateRow(p);
@@ -47,7 +48,7 @@ export async function ssoFixture(){
    return send(row?{...row,expiresAt:new Date(row.expiresAt).toISOString()}:null);
   }
   if(url.pathname.endsWith('/rpc/resolve_company_domain'))return send(body.requested_hostname==='portal.fixture.invalid'||body.requested_hostname==='other.fixture.invalid'?'fixture-company':null);
-  if(url.pathname.endsWith('/rpc/read_public_company_portal'))return send({version:1,configuration:brandingDefaults('fixture','Empresa sintética')});
+  if(url.pathname.endsWith('/rpc/read_public_company_portal'))return send(missingPortals.has(body.requested_slug)?null:{version:1,configuration:brandingDefaults('fixture','Empresa sintética')});
   if(url.pathname.endsWith('/rpc/is_platform_admin'))return send(person?.role==='platform_admin');
   if(url.pathname.endsWith('/rpc/session_context_v1'))return send(person?.company?{company_id:person.company.id,companies:person.company,role:person.role,full_name:person.fullName}:null);
   if(url.pathname.endsWith('/rpc/candidate_context'))return send(person?.role==='candidate'?{fullName:person.fullName,slug:'fixture-company'}:null);
@@ -59,7 +60,7 @@ export async function ssoFixture(){
  const request=(url,{cookies={},method='GET',body,headers={}}={})=>worker.fetch(new Request(url,{method,headers:{host:new URL(url).host,'x-forwarded-proto':'https',cookie:Object.entries(cookies).map(([k,v])=>k+'='+encodeURIComponent(v)).join('; '),...(method==='POST'?{origin:new URL(url).origin,'Content-Type':'application/json'}:{}),...headers},...(body?{body:JSON.stringify(body)}:{})}),{ASSETS:{fetch:()=>new Response('',{status:404})}},{waitUntil(){},passThroughOnException(){}});
  function expireAccess(){for(const row of sessions.values()){const payload=openSession(row.encrypted,'provider:'+row.id);tokens.delete(payload.access_token)}}
  function restore(){globalThis.fetch=original;for(const [key,value] of Object.entries(previous)){if(value===undefined)delete process.env[key];else process.env[key]=value}}
- return {request,user,tokens,sessions,caps,grants,calls,expireAccess,refreshCount:()=>refreshCount,unavailable:value=>{unavailable=value},restore};
+ return {request,user,tokens,sessions,caps,grants,calls,recoveries,missingPortals,expireAccess,refreshCount:()=>refreshCount,unavailable:value=>{unavailable=value},restore};
 }
 export function acceptCookies(jar,origin,response){const cookies=jar.get(origin)||{};for(const cookie of response.headers.getSetCookie().flatMap(c=>c.split(/,(?=\s*[^ ;,]+=)/))){const first=cookie.trim().split(';')[0],index=first.indexOf('=');const name=first.slice(0,index),value=decodeURIComponent(first.slice(index+1));if(/Max-Age=0(?:;|$)/.test(cookie))delete cookies[name];else cookies[name]=value}jar.set(origin,cookies)}
 export async function handoff(fixture,jar,source,target,intent='workspace',extra=''){

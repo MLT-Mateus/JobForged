@@ -14,7 +14,7 @@ test('password recovery keeps ordinary MFA and sends BackOffice accounts to Secu
   let writes = 0;
   let logouts = 0;
   let backofficeWrites = 0;
-  let challenges = 0;
+  let challenges = 0;let existingOwner='another-person';
   process.env.SUPABASE_INTERNAL_URL = 'http://recovery-fixture.invalid';
   process.env.SUPABASE_ANON_KEY = 'fixture';
 
@@ -35,8 +35,9 @@ test('password recovery keeps ordinary MFA and sends BackOffice accounts to Secu
       return Response.json({access_token:'recovery-session'});
     }
     if (path.endsWith('/begin_password_recovery')) return Response.json(nonce);
+    if(path==='/internal/browser-session')return Response.json({userId:existingOwner});
     if (path === '/auth/v1/user' && init.method === 'GET') {
-      return Response.json({factors:hasFactor?[{id:factorId,status:'verified',factor_type:'totp',friendly_name:'Fixture'}]:[]});
+      return Response.json({id:'recovered-person',factors:hasFactor?[{id:factorId,status:'verified',factor_type:'totp',friendly_name:'Fixture'}]:[]});
     }
     if (path.endsWith('/is_platform_admin')) return Response.json(platformAdmin);
     if (path.endsWith('/challenge')) { challenges++; return Response.json({id:'fixture-challenge'}); }
@@ -67,7 +68,7 @@ test('password recovery keeps ordinary MFA and sends BackOffice accounts to Secu
     const data = {password:'Fixture9!Recovery',confirmPassword:'Fixture9!Recovery',tokenHash:'a-synthetic-recovery-token',type:'recovery'};
     const cookie = `jf_auth_access=unrelated-login; jf_recovery_access=recovery-session; jf_password_recovery=${nonce}`;
     const send = (body = data, browserCookie = 'jf_auth_access=unrelated-login') => worker.fetch(
-      new Request('http://localhost/api/auth/recovery/password',{method:'POST',headers:{host:'localhost',origin:'http://localhost',cookie:browserCookie,'content-type':'application/json'},body:JSON.stringify(body)}),
+      new Request('https://localhost/api/auth/recovery/password',{method:'POST',headers:{host:'localhost',origin:'https://localhost',cookie:browserCookie,'content-type':'application/json'},body:JSON.stringify(body)}),
       {ASSETS:{fetch:()=>new Response('',{status:404})}}, {waitUntil(){},passThroughOnException(){}});
 
     assert.equal((await send({...data,tokenHash:''})).status, 401);
@@ -109,6 +110,11 @@ test('password recovery keeps ordinary MFA and sends BackOffice accounts to Secu
     verificationStatus = 403;
     assert.equal((await (await send()).json()).code, 'invalid_link');
     assert.equal(writes, 3);
+    platformAdmin=false;hasFactor=false;verificationStatus=200;
+    const sharedCookie='__Host-jf_shared_session='+'s'.repeat(43)+'; jf_auth_access=unrelated-login';
+    const unrelated=await send(data,sharedCookie);assert.equal(unrelated.status,200);assert.doesNotMatch(unrelated.headers.get('set-cookie'),/__Host-jf_shared_session=;|jf_auth_access=;/);
+    existingOwner='recovered-person';const matching=await send(data,sharedCookie);assert.equal(matching.status,200);assert.match(matching.headers.get('set-cookie'),/__Host-jf_shared_session=;.*Max-Age=0/);
+
   } finally {
     globalThis.fetch = originalFetch;
     if (originalUrl === undefined) delete process.env.SUPABASE_INTERNAL_URL;

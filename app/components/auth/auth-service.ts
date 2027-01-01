@@ -51,8 +51,8 @@ export function signUpCompany(values: SignupValues) {
   });
 }
 
-export function requestPasswordRecovery(email: string) {
-  return postAuth("recover", { email: email.trim().toLowerCase() });
+export function requestPasswordRecovery(email: string,context?:{slug?:string;portalOrigin?:string}) {
+  return postAuth("recover", { email: email.trim().toLowerCase(),...context });
 }
 
 export function updateRecoveredPassword(password: string, confirmPassword: string, tokenHash: string, type: string, factorId: string, otp: string) {

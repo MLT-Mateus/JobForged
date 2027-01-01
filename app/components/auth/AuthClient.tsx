@@ -1,4 +1,6 @@
 "use client";
+import {announceCredentialChange} from './session-lifecycle';
+import {brandedRecoveryPath} from '@/app/lib/recovery-links';
 import {useCandidateBrand} from "../personalization/CandidateBrand";
 import {AuthShell} from './AuthShell';
 
@@ -371,7 +373,7 @@ export function SignupClient() {
   );
 }
 
-export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", recoveryType = "", canResume = false }: { reset?: boolean; initialTokenHash?: string; recoveryType?: string; canResume?: boolean }) {
+export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", recoveryType = "", canResume = false, resumePath="/redefinir-senha", centralLoginUrl="/login?next=%2Fbackoffice%2Fseguranca" }: { reset?: boolean; initialTokenHash?: string; recoveryType?: string; canResume?: boolean;resumePath?:string;centralLoginUrl?:string }) {
   const candidateBrand=useCandidateBrand();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -401,7 +403,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
     }
     setLoading(true);
     try {
-      const result = await requestPasswordRecovery(email);
+      const result = await requestPasswordRecovery(email,{slug:candidateBrand?.slug,portalOrigin:candidateBrand?new URL(candidateBrand.home,window.location.origin).origin:undefined});
       if (!result.ok) {
         setNotice(createToastNotice({ kind: "danger", title: "Não foi possível solicitar", text: result.message }));
         return;
@@ -415,27 +417,28 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
 
   async function saveNewPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form=event.currentTarget;
     if (loading) return;
     setNotice(null);
     if (Object.values(rules).some((valid) => !valid)) {
       setPasswordError(!rules.maxBytes?"Esta senha é longa demais para o serviço de acesso. Tente uma frase mais curta.":"Use ao menos 8 caracteres, com maiúscula, minúscula, número e símbolo.");
       setConfirmPasswordError("");
       setNotice(createToastNotice({kind:"danger",title:"Revise a nova senha",text:!rules.maxBytes?"Esta senha é longa demais para o serviço de acesso. Tente uma frase mais curta.":"Use ao menos 8 caracteres, com maiúscula, minúscula, número e símbolo."}));
-      focusFirstInvalid(event.currentTarget, ["new-password"]);
+      focusFirstInvalid(form, ["new-password"]);
       return;
     }
     if (password !== confirmPassword) {
       setPasswordError("");
       setConfirmPasswordError("As senhas não coincidem.");
       setNotice(createToastNotice({kind:"danger",title:"Confira a confirmação",text:"As senhas não coincidem. Digite a mesma senha nos dois campos."}));
-      focusFirstInvalid(event.currentTarget, ["confirm-password"]);
+      focusFirstInvalid(form, ["confirm-password"]);
       return;
     }
     setPasswordError("");
     setConfirmPasswordError("");
     if (factors.length && otp.length !== 6) {
       setOtpError("Digite os seis dígitos do aplicativo autenticador.");
-      focusFirstInvalid(event.currentTarget, ["recovery-otp"]);
+      focusFirstInvalid(form, ["recovery-otp"]);
       return;
     }
     setOtpError("");
@@ -444,7 +447,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
       const result = await updateRecoveredPassword(password, confirmPassword, tokenHash, recoveryType, factorId, otp);
       if (result.linkVerified || (result.ok && !result.requiresMfa)) {
         setTokenHash("");
-        window.history.replaceState(null, "", "/redefinir-senha");
+        window.history.replaceState(null, "", resumePath);
       }
       if (!result.ok) {
         if (["invalid_link", "restart_recovery", "recovery_blocked"].includes(result.code ?? "")) {
@@ -453,12 +456,12 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
           setTokenHash("");
           setPassword("");
           setConfirmPassword("");
-          window.history.replaceState(null, "", "/redefinir-senha");
+          window.history.replaceState(null, "", resumePath);
         }
         if (result.code === "invalid_code") {
           setOtp("");
           setOtpError(result.message);
-          focusFirstInvalid(event.currentTarget, ["recovery-otp"]);
+          focusFirstInvalid(form, ["recovery-otp"]);
         } else if (!["invalid_link", "restart_recovery", "recovery_blocked"].includes(result.code ?? "")) {
           setNotice(createToastNotice({ kind: "danger", title: "Não foi possível atualizar", text: result.message }));
         }
@@ -474,6 +477,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
       setConfirmPassword("");
       setBackofficeSecurity(result.backofficeSecurity === true);
       setRecoveryStatus("done");
+      void announceCredentialChange();
       setNotice(createToastNotice({ kind: "success", title: "Senha atualizada", text: "Sua senha foi redefinida. Entre novamente com a nova senha." }));
 
     } finally {
@@ -497,7 +501,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
           name="email"
           type="email"
           label="E-mail da conta"
-          placeholder="nome@empresa.com"
+          placeholder="Digite seu e-mail..."
           icon={Mail}
           autoComplete="email"
           maxLength={254}
@@ -516,7 +520,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
           name="new-password"
           type="password"
           label="Nova senha"
-          placeholder="Crie uma senha..."
+          placeholder="Digite a nova senha..."
           icon={LockKeyhole}
           autoComplete="new-password"
           value={password}
@@ -535,7 +539,7 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
           name="confirm-password"
           type="password"
           label="Confirme a nova senha"
-          placeholder="Repita a senha..."
+          placeholder="Confirme a nova senha..."
           icon={LockKeyhole}
           autoComplete="new-password"
           value={confirmPassword}
@@ -560,8 +564,8 @@ export function PasswordRecoveryClient({ reset = false, initialTokenHash = "", r
       </div>}
 
       {reset && recoveryStatus === "invalid" && <div role="alert" className="auth-security-note"><LockKeyhole />{recoveryError}</div>}
-      <Link className="auth-back" href={backofficeSecurity ? "/login?next=%2Fbackoffice%2Fseguranca" : candidateBrand?candidateBrand.home+"?acesso=entrar":"/login"}><ArrowLeft />{backofficeSecurity ? "Entrar e abrir Segurança" : "Voltar ao login"}</Link>
-      {reset && recoveryStatus === "invalid" && <Link className="auth-back" href="/recuperar-senha"><Mail />Solicitar outro link</Link>}
+      <Link className="auth-back" href={backofficeSecurity ? centralLoginUrl : candidateBrand?candidateBrand.home+"?acesso=entrar":"/login"}><ArrowLeft />{backofficeSecurity ? "Entrar e abrir Segurança" : "Voltar ao login"}</Link>
+      {reset && recoveryStatus === "invalid" && <Link className="auth-back" href={brandedRecoveryPath("/recuperar-senha",candidateBrand)}><Mail />Solicitar outro link</Link>}
       {notice && <AppToast notice={notice} onClose={() => setNotice(null)} />}
     </AuthShell>
   );

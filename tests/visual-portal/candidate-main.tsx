@@ -1,4 +1,5 @@
 import {CompanyInvitationClient} from '../../app/components/auth/CompanyInvitationClient';
+import {PasswordRecoveryClient} from '../../app/components/auth/AuthClient';
 import React from 'react';import {createRoot} from 'react-dom/client';
 import '../../app/globals.css';import '../../app/components/ui/ui.css';import '../../app/components/ui/widgets.css';
 import {CandidateBrand} from '../../app/components/personalization/CandidateBrand';
@@ -9,4 +10,4 @@ import {brandingDefaults} from '../../app/components/personalization/branding-mo
 import {applyBrandColors,brandColors,colorPresets} from '../../app/components/personalization/brand-colors';
 const params=new URLSearchParams(location.search);let data=brandingDefaults('journey','Empresa Jornada');
 data=applyBrandColors(data,{...brandColors(data),...colorPresets[3]});data.theme.defaultMode=params.get('theme')==='dark'?'dark':'light';data.theme.allowSwitch=false;
-createRoot(document.getElementById('root')!).render(<CandidateBrand data={data} home="/candidate-test"><header data-testid="candidate-session-header"><PublicPortalAccount slug="example"/></header><h1>Vaga de exemplo</h1>{params.has('invite')?<CompanyInvitationClient token={'a'.repeat(64)}/>:params.has('confirm')?<ConfirmEmailClient tokenHash="synthetic-confirmation-only" type="signup"/>:<ApplicationAction jobId="fixture-job" slug="example"/>}</CandidateBrand>);
+createRoot(document.getElementById('root')!).render(<CandidateBrand data={data} home="/candidate-test" slug="example"><header data-testid="candidate-session-header"><PublicPortalAccount slug="example"/></header><h1>Vaga de exemplo</h1>{params.has('recover')||params.has('reset')?<PasswordRecoveryClient reset={params.has('reset')} initialTokenHash={params.get('token_hash')||''} recoveryType="recovery" canResume={params.has('reset')&&!params.has('token_hash')} resumePath={'/candidate-test?reset=1&empresa=example&theme='+data.theme.defaultMode}/>:params.has('invite')?<CompanyInvitationClient token={'a'.repeat(64)}/>:params.has('confirm')?<ConfirmEmailClient tokenHash="synthetic-confirmation-only" type="signup"/>:<ApplicationAction jobId="fixture-job" slug="example"/>}</CandidateBrand>);

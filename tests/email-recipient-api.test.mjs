@@ -34,7 +34,7 @@ test('Test recipient routing: auth, signup, invitations, interview and communica
  };
  try{
   const {default:worker}=await import('../dist/server/index.js');
-  const send=(path,body)=>worker.fetch(new Request('http://localhost'+path,{method:'POST',headers:{host:'localhost',origin:'http://localhost',cookie:'jf_auth_access=fixture','content-type':'application/json'},body:JSON.stringify(body)}),{ASSETS:{fetch:()=>new Response('',{status:404})}},{waitUntil(){},passThroughOnException(){}});
+  const send=(path,body)=>worker.fetch(new Request('https://localhost'+path,{method:'POST',headers:{host:'localhost',origin:'https://localhost',cookie:'jf_auth_access=fixture','content-type':'application/json'},body:JSON.stringify(body)}),{ASSETS:{fetch:()=>new Response('',{status:404})}},{waitUntil(){},passThroughOnException(){}});
   const ok=async(path,body)=>{const r=await send(path,body);assert.equal(r.status,200,await r.text());};
   for(const path of ['/api/auth/recover','/api/auth/confirmation/resend']){await ok(path,{email:' REQUESTED@example.invalid ',to:'wrong@example.invalid'});assert.equal(auth.at(-1).body.email,'requested@example.invalid');}
   const count=auth.length;assert.equal((await send('/api/auth/recover',{email:'a@example.invalid;'})).status,400);assert.equal(auth.length,count);

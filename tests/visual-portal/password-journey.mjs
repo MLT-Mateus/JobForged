@@ -1,0 +1,23 @@
+// Actual React controls, synthetic identities and no outbound email.
+import assert from 'node:assert/strict';
+const {chromium}=await import(process.env.JBFD_PLAYWRIGHT_MODULE||'playwright');
+const browser=await chromium.launch(),base='http://127.0.0.1:5187';
+try{for(const width of [390,1280])for(const theme of ['light','dark']){
+ const options={viewport:{width,height:900},extraHTTPHeaders:{'x-jbfd-fixture':'password-'+width+'-'+theme+'-'+Date.now()},reducedMotion:'reduce'},context=await browser.newContext(options),remote=await browser.newContext(options),page=await context.newPage(),peer=await remote.newPage(),errors=[];
+ for(const p of [page,peer]){p.on('pageerror',e=>errors.push(e.message));await p.clock.install()}
+ await context.request.post(base+'/api/auth/confirmation/session',{data:{}});await context.request.post(base+'/api/auth/sign-in',{data:{}});
+ await peer.goto(base+'/candidate-test?theme='+theme);await page.goto(base+'/candidate-test?recover=1&theme='+theme);
+ const main=page.getByRole('main');await main.getByLabel(/^E-mail da conta/).fill('journey@example.invalid');await main.getByRole('button',{name:'Enviar link de recuperação',exact:true}).click();await main.getByRole('heading',{name:'Confira seu e-mail',exact:true}).waitFor();
+ const requested=await context.request.get(base+'/api/fixture').then(r=>r.json());assert.equal(requested.lastRecovery.slug,'example');
+ await page.goto(base+'/candidate-test?reset=1&theme='+theme+'&token_hash=synthetic-recovery-token');
+ const fill=async()=>{await main.getByLabel(/^Nova senha/).fill('Fixture9!Changed');await main.getByLabel(/^Confirme a nova senha/).fill('Fixture9!Changed')};
+ await fill();await main.getByRole('button',{name:'Salvar nova senha',exact:true}).click();await main.getByLabel(/^Código do autenticador/).waitFor();assert.equal(new URL(page.url()).searchParams.get('token_hash'),null);assert.equal(new URL(page.url()).searchParams.get('empresa'),'example');
+ await page.reload();await fill();await main.getByRole('button',{name:'Salvar nova senha',exact:true}).click();await main.getByLabel(/^Código do autenticador/).fill('000000');await main.getByRole('button',{name:'Salvar nova senha',exact:true}).click();await main.getByText('O código não confere.',{exact:true}).waitFor();
+ await main.getByLabel(/^Código do autenticador/).fill('123456');await main.getByRole('button',{name:'Salvar nova senha',exact:true}).click();await main.getByRole('heading',{name:'Senha atualizada',exact:true}).waitFor();assert.equal(await page.locator('.jf-candidate-brand').getAttribute('data-theme'),theme);assert.ok(await main.getByText('Empresa Jornada',{exact:true}).count());
+ await peer.bringToFront();await peer.clock.fastForward(16000);await peer.locator('[data-testid=candidate-session-header]').locator('.jf-notification-trigger[data-authenticated="false"]').waitFor();
+ await page.goto(base+'/candidate-test?reset=1&theme='+theme+'&token_hash=expired-synthetic-token');await fill();await main.getByRole('button',{name:'Salvar nova senha',exact:true}).click();await main.getByText('Este link de recuperação expirou. Solicite outro.',{exact:true}).waitFor().catch(async e=>{console.log(JSON.stringify({body:await main.innerText(),errors}));throw e});assert.match(await main.getByRole('link',{name:'Solicitar outro link',exact:true}).getAttribute('href'),/empresa=example/);
+ await context.request.post(base+'/api/auth/sign-in',{data:{}});await peer.goto(base+'/candidate-test?theme='+theme);await page.goto(base+'/candidate-test?theme='+theme);
+ await page.locator('[data-testid=candidate-session-header]').getByRole('button',{name:/Meu espaço/}).click();const drawer=page.locator('dialog[open]');await drawer.getByRole('button',{name:'Alterar senha',exact:true}).click();await drawer.getByLabel(/^Nova senha/).fill('Fixture9!ChangedAgain');await drawer.getByLabel(/^Confirme a nova senha/).fill('Fixture9!ChangedAgain');await drawer.getByRole('button',{name:'Salvar senha',exact:true}).click();await page.locator('[data-testid=candidate-session-header]').locator('.jf-notification-trigger[data-authenticated="false"]').waitFor();
+ await peer.bringToFront();await peer.clock.fastForward(16000);await peer.locator('[data-testid=candidate-session-header]').locator('.jf-notification-trigger[data-authenticated="false"]').waitFor();assert.equal(await peer.locator('.jf-portal-identity').count(),0);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);console.log(JSON.stringify({width,theme,companyContext:true,mfaRetry:true,resumeAfterReload:true,expiredLinkBranded:true,recoveryRevokesPeer:true,passwordChangeRevokesPeer:true}));await context.close();await remote.close();
+}}finally{await browser.close()}
