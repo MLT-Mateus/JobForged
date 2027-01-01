@@ -1,0 +1,82 @@
+# Videochamadas: arquitetura, Test e promoção
+
+O módulo é independente da Agenda. Não envia e-mail, convite automático ou notificação. Não grava, transcreve, analisa candidatos nem usa IA.
+
+## Operação
+
+- Gestão: `/app/videochamadas`; permissões `meetings.view` e `meetings.manage`. Titular mantém controle; administradores com concessões explícitas precisam receber as novas permissões. Candidato e BackOffice não ganham gestão empresarial.
+- Participação: `/reuniao/jf<64 caracteres hexadecimais>`. O link compartilhado aponta para o aplicativo, que autoriza a entrada e mantém a identidade publicada da empresa. Nunca compartilhar URL com JWT.
+- Equipe: exige vínculo ativo e permissão de visualização. Organizador: exige também gestão. Convite por link: permite solicitar entrada como convidado, com nome, sem privilégio de moderação; a entrada depende de aprovação no lobby.
+- Criar ou agendar usa modal. Duração é uma estimativa. Agendamento e edição preservam a sala; depois de preparar uma sala, alterações ficam limitadas às ações operacionais disponíveis.
+- Iniciar prepara o acesso; não implica presença real. Em andamento depende de ocupação observada no Prosody. Sair ou fechar a aba não encerra a reunião para todos.
+- Encerrar/cancelar bloqueia novas admissões imediatamente. O estado final só é registrado após confirmação do controle do Prosody. Falhas mantêm o comando pendente e o worker o repete. Arquivar exige estado final e preserva histórico.
+- Limites iniciais conservadores: duas salas abertas no ambiente; até doze pessoas por sala; até quinhentos registros não arquivados por empresa. Rever capacidade com teste de carga antes de ampliar; limites não são garantia de simultaneidade para toda combinação de dispositivos/redes.
+
+## Infraestrutura separada
+
+Stack Test `jbfd-meet-test`, raiz `/opt/jbfd/meet-test`, domínio `https://meet.test.jobforged.com`, UDP 10000. Quatro imagens oficiais da mesma release `stable-11653`: Web, Prosody, Jicofo e JVB. O Compose oficial é baixado com checksum fixo por `deploy/jitsi/setup-test.py`; um override limita RAM/CPU, logs e redes. Java tem heaps limitados. Não há gravação/Jibri ou transcritor.
+
+Somente Web participa da rede do Traefik. Apenas mídia UDP é publicada diretamente; diagnósticos Java, XMPP e HTTP de controle ficam internos. O proxy e os demais serviços não precisam reiniciar. Os volumes de configuração/estado persistem e os serviços usam `unless-stopped`. Jitsi Test não usa banco, segredo, rede interna ou volume de Live.
+
+`setup-test.py` provisiona somente Test e se recusa a substituir um Compose diferente. `configure-test.py`, executado de uma revisão imutável, instala `mod_jbfd_control.lua` e prepara variáveis protegidas de Test. O aplicativo só recebe a configuração quando publicado pelo pipeline existente. Os scripts não oferecem destino Live.
+
+## Segurança e consistência
+
+- Sessão HttpOnly e identidade nativas existentes. A empresa é derivada no servidor; `companyId` do formulário serve apenas para detectar troca de contexto.
+- Tabelas privadas com RLS e sem grants de leitura/escrita direta. CRUD por RPC autenticada. Estados vindos do provedor e autorizações de convidados usam função privada acessível somente ao gateway, cujo endpoint aceita o BFF pela identidade de rede existente.
+- Criação com chave de idempotência, hash canônico do documento, lock transacional e UNIQUE por empresa/chave. Sala gerada com 256 bits aleatórios, UNIQUE e recuperação de colisão. Edição usa versão esperada.
+- JWT HS256 assinado no backend, sala e domínio exatos, validade inicial de 120 segundos, ID do ticket, revisão e empresa. Segredo nunca vai ao frontend; o JWT transitório fica apenas na memória da tela/iframe. Não usar curingas de sala nem permitir token vazio.
+- Prosody verifica ticket, empresa e revisão antes da admissão. Consulta assinada ao backend revalida sessão/permissões; heartbeat repete a conferência aproximadamente a cada 15 segundos e remove acessos revogados. Falha da consulta nega a admissão/continuação. Lobby em espera tem limite operacional de quinze minutos; um novo acesso pode ser solicitado depois.
+- Controle HTTP interno com HMAC SHA-256, comparação constante, timestamp e nonce de uso único. Revisão monotônica impede que uma abertura atrasada reverta encerramento mais novo. A negativa é persistida antes de destruir a sala.
+- Native `endConference` é observado separadamente de uma sala que apenas ficou vazia. O endpoint de controle usa `room:destroy` no servidor para encerrar sem depender da janela do organizador.
+- Sem atualização recente, o painel mostra “Último estado” e retira a sala dos indicadores de atividade confirmada. Atualização de listagem/entrada é periódica e pausada em aba oculta; usa sessão passiva e não renova inatividade silenciosamente.
+- O worker trata exclusivamente reuniões e eventos deste módulo. Não altera domínio, DNS, publicação, disponibilidade ou cadastro dos portais empresariais.
+
+## Banco e endpoints
+
+Migration nova `0085_company_video_meetings.sql`: `company_meetings`, `meeting_events`, `meeting_tickets`, `meeting_worker` no schema privado; catálogo de permissões e funções específicas. Não modifica migrations anteriores nem dados de recrutamento.
+
+| Endpoint | Função |
+| --- | --- |
+| `GET/POST /api/company/meetings` | Listar, criar, editar, iniciar, proteger, encerrar, cancelar e arquivar |
+| `GET/POST /api/meetings/room` | Contexto público mínimo e autorização transitória de participação |
+| `POST /api/meetings/provider/admit` | Admissão/heartbeat do Prosody, assinatura obrigatória |
+| `POST /api/internal/meetings/tick` | Recuperação de comandos e eventos; autorização temporária de uso único |
+| `POST /api/meetings/events/consume` | Consumir autorização de evento para n8n |
+| `POST /internal/meetings` no gateway | Coordenação privada; não é rota pública do aplicativo |
+
+O catálogo público de reunião restrita não divulga seu título/agendamento a quem não tem acesso da equipe. A identidade visual é a mesma projeção pública já publicada pelo editor; nunca usa rascunhos. Retorno do login permite somente o caminho exato da sala, sem query, tokens ou destino externo. Fluxo SSO continua validando domínios e o backend valida novamente a participação.
+
+## n8n
+
+Workflow separado **JobForged Test · Eventos de videochamadas**, ID `nnTepK3Ols3PlkYd`, projeto pessoal existente. Exportação reproduzível em `deploy/jitsi/n8n-test-workflow.json`. Entrada: `POST https://n8n.jobforged.com/webhook/jbfd-test-meeting-events`.
+
+O backend guarda eventos na mesma transação da operação. O worker obtém lease, gera autorização aleatória e persiste só o hash. O webhook recebe apenas essa autorização; consulta o endpoint fixo de consumo, que valida expiração e uso único, recebe IDs/tipo/estado sem nomes, e confirma o ID do evento. O backend só marca entregue se houver consumo e resposta correspondente. Repetições da mesma autorização são recusadas; falhas retornam à fila com atraso exponencial limitado a uma hora. Reiniciar processos não perde a fila. O n8n não é fonte de dados nem requisito para áudio/vídeo.
+
+Este primeiro workflow apenas valida e confirma o recebimento. Novos efeitos externos devem usar `eventId` como chave de idempotência no destino; não adicionar envios ou decisões sobre candidatos implicitamente. As opções de retenção são “Do not save” para sucesso, falha e execução manual; disponibilidade por MCP desativada; timeout de vinte segundos. Conferir essas opções após importar: a interface desta instância não preservou as opções do JSON automaticamente.
+
+## Validação e manutenção
+
+- `npm run check`: lint, TypeScript, build e testes do app. `tests/meetings-model.test.mjs` e `tests/meetings-api.test.mjs` cobrem contrato, permissões, identidade de tickets, assinatura, falhas do provedor e desativação segura por ambiente.
+- `scripts/security/test-database.sh`: PostgreSQL descartável com testes reais de isolamento, idempotência, colisão UNIQUE, versão, admissão, revogação de sala, arquivo e recuperação de eventos. Testes do gateway em `services/security-gateway/meetings.test.mjs` verificam fronteira privada, identidade verificada e leases.
+- `tests/visual-meetings`: apresentação isolada em 320/390/768/1280 px e paisagem baixa, temas e teclado simulado. Fixtures não representam resultados de infraestrutura.
+- `deploy/jitsi/smoke.mjs`: três navegadores, mídia sintética sobre transporte real, sem P2P; verifica áudio/vídeo, compartilhamento e encerramento. Executar apenas em container oficial de testes temporário, com chaves somente na VPS.
+- `deploy/jitsi/test-control.py --restart`: testa assinatura, replay, timestamp, ordenação e persistência do encerramento após restart do Prosody Test. Recusa restart com conexões ativas/desconhecidas. Não reinicia a VPS compartilhada.
+- `create-test-fixture.py`: provisionamento explícito de duas empresas QA privadas e três contas comuns em Test, sem e-mail e com transporte cifrado das senhas para a sessão de testes. Não usa dados de clientes; arquivar as reuniões criadas ao concluir.
+
+Consultar serviços com `docker compose -p jbfd-meet-test --env-file /opt/jbfd/meet-test/.env -f /opt/jbfd/meet-test/docker-compose.yml -f /opt/jbfd/meet-test/test.override.yml ps`. Não imprimir `docker compose config`, ambiente de containers ou arquivos de segredos. Logs limitados por container; não habilitar depuração de tokens. Os logs Web da release oficial redigem parâmetros JWT/token.
+
+O backup/restauração verificado do banco Test continua obrigatório para migrations. Banco guarda histórico e fila; diretórios privados da stack precisam da política de backup cifrado da VPS. Perda de estado local do Prosody nega acesso até reconciliação autorizada; não abre salas por padrão. Restauração/rotação de segredos exige atualizar ambas as pontas e publicar Test novamente, sem reutilizar chaves de Live.
+
+## Promoção futura, sem executar Live
+
+`python3 deploy/jitsi/environment-plan.py live` apenas gera a matriz proposta, sem escrita: `jbfd-meet-live`, `/opt/jbfd/meet-live`, `meet.jobforged.com`, rede `jbfd-live-internal`, emissor `jbfd-live` e UDP 20000. A porta, DNS e capacidade precisam de auditoria na janela autorizada; não estão reservados/provisionados por esse comando.
+
+1. Obter aprovação explícita para o SHA saudável de Test e autorização do ambiente protegido `jbfd-live`.
+2. Auditar capacidade para as duas stacks e conferir digests das imagens Jitsi efetivamente validadas. Não ampliar plano pago automaticamente.
+3. Provisionar separadamente os quatro componentes da mesma versão/digests, redes, volumes, TLS/DNS, porta UDP e segredos novos. Não copiar dados, usuários, `.env`, tokens, volume Prosody ou segredos de Test.
+4. Preparar as variáveis `JBFD_MEETINGS_*` do ambiente Live com hostname/alias/emissor próprios e validar o provedor antes de habilitar o módulo. Criar workflow separado `jbfd-live-meeting-events` com retenção mínima; não reaproveitar o webhook de Test.
+5. Com backup Live verificado, aplicar exatamente as migrations do SHA aprovado, compatíveis com a imagem anterior. Promover as mesmas imagens app/gateway de Test pelo runbook existente, sem rebuild divergente.
+6. Validar perfis, sessão/logout, entrada aprovada, mídia de rede externa, controle global, n8n e recuperação. Registrar os resultados e só então considerar Live habilitado. Nenhuma etapa deste documento constitui autorização de publicação Live.
+
+Referências: [Docker oficial](https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-docker/), [autenticação por token](https://jitsi.github.io/handbook/docs/devops-guide/token-authentication/), [IFrame API](https://jitsi.github.io/handbook/docs/dev-guide/dev-guide-iframe/), [HTTP Prosody](https://prosody.im/doc/developers/http), [configurações n8n](https://docs.n8n.io/workflows/settings/).

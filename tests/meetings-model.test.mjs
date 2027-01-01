@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {isMeetingRoom,meetingIsFinal,meetingIsFresh,validateMeetingDraft} from '../app/components/meetings/meeting-model.ts';
+import {safeReturnPath} from '../app/components/system/safe-return.ts';
+
+test('meeting editor validates explicit access, optional duration and scheduling without accepting server fields',()=>{
+ const draft={name:'  Reunião técnica  ',description:'Contexto',scheduledAt:null,duration:null,access:'company'};
+ assert.equal(validateMeetingDraft(draft).name,'Reunião técnica');
+ for(const patch of [{name:'x'},{access:'public'},{duration:1},{duration:481},{duration:12.5},{duration:'30'},{scheduledAt:'amanhã'},{scheduledAt:0},{description:null},{companyId:'other'},{status:'ended'},{moderator:true}])assert.throws(()=>validateMeetingDraft({...draft,...patch}));
+ assert.equal(validateMeetingDraft({...draft,scheduledAt:'2027-02-01T12:30:00.000Z',duration:480,access:'approval'}).duration,480);
+});
+test('public room identifiers and login returns accept only exact scoped paths',()=>{
+ const room='jf'+'a'.repeat(64);assert.ok(isMeetingRoom(room));assert.equal(safeReturnPath('/reuniao/'+room),'/reuniao/'+room);
+ for(const value of ['*','room-name','jf'+'a'.repeat(63),'JF'+'a'.repeat(64),room+'/other'])assert.equal(isMeetingRoom(value),false);
+ for(const path of ['https://outside.invalid/reuniao/'+room,'//outside.invalid','/reuniao/'+room+'?jwt=secret','/reuniao/%2e%2e','/reuniao/other'])assert.equal(safeReturnPath(path),null);
+});
+test('unconfirmed or stale provider state never counts as confirmed active media',()=>{
+ const now=Date.now();assert.equal(meetingIsFresh({revision:1,providerError:false,providerCheckedAt:new Date(now-46000).toISOString()},now),false);
+ assert.equal(meetingIsFresh({revision:1,providerError:true,providerCheckedAt:new Date(now).toISOString()},now),false);
+ assert.equal(meetingIsFresh({revision:1,providerError:false,providerCheckedAt:new Date(now-1000).toISOString()},now),true);
+ assert.equal(meetingIsFinal({status:'waiting'}),false);assert.equal(meetingIsFinal({status:'ended'}),true);
+});

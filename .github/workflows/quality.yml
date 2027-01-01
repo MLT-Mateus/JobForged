@@ -50,7 +50,7 @@ jobs:
       - name: Testar migrations, RLS, grants, RPCs e isolamento em PostgreSQL
         run: bash scripts/security/test-database.sh
       - name: Testar política de limitação de requisições
-        run: node --test services/security-gateway/test.mjs services/security-gateway/maintenance.test.mjs tests/security-contracts.test.mjs
+        run: node --test services/security-gateway/test.mjs services/security-gateway/maintenance.test.mjs services/security-gateway/meetings.test.mjs tests/security-contracts.test.mjs
       - name: Testar bloqueios do gate de backup e migrations
         run: |
           python3 tests/security_gate_test.py

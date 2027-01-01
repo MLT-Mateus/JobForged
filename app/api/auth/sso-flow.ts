@@ -11,7 +11,7 @@ type Pending={state:string;verifier:string;key:string;source:string;target:strin
 function securityHeaders(){return new Headers({'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'",'X-Content-Type-Options':'nosniff',Vary:'Cookie'})}
 function redirect(headers:Headers,origin:string,path:string){headers.set('Location',new URL(path,origin).href);return new Response(null,{status:303,headers})}
 function pendingName(state:string){return '__Host-jf_sso_pending_'+state.slice(0,12)}
-function portalPath(slug:string,path:string,custom=false){if(path==='/')return '/';if(path==='/'+slug)return custom?'/':path;return new RegExp('^/vagas/'+slug+'/[a-z0-9-]{1,180}$').test(path)?path:custom?'/':'/'+slug}
+function portalPath(slug:string,path:string,custom=false){if(!custom&&/^\/reuniao\/jf[a-f0-9]{64}$/.test(path))return path;if(path==='/')return '/';if(path==='/'+slug)return custom?'/':path;return new RegExp('^/vagas/'+slug+'/[a-z0-9-]{1,180}$').test(path)?path:custom?'/':'/'+slug}
 function portalLanding(p:Pending){return p.returnPath+'?acesso=entrar'}
 export function workspaceLanding(session:{role:string}){return session.role==='platform_admin'?'/backoffice':session.role==='candidate'?'/candidato':'/app/home'}
 function landing(p:Pending,session:{role:string}){return p.intent==='workspace'?workspaceLanding(session):portalLanding(p)}

@@ -1,0 +1,208 @@
+-- JobForged private room control. Loaded on the main MUC component only.
+-- HTTP is internal, HMAC authenticated and replay bounded; no administrative XMPP credentials.
+local json = require 'cjson.safe';
+local hashes = require 'util.hashes';
+local st = require 'util.stanza';
+local jid = require 'util.jid';
+local http = require 'net.http';
+local async = require 'util.async';
+local util = module:require 'util';
+local muc = module:depends('muc');
+module:depends('http');
+local key_file = assert(io.open('/config/jbfd-control.key', 'r'));
+local key = key_file:read('*a'):gsub('%s+$', ''); key_file:close();
+assert(#key >= 64, 'Missing private control key');
+local store = assert(module:open_store('jbfd_rooms', 'keyval'));
+local nonces = {};
+local connections = {};
+local admission_url = assert(module:get_option_string('jbfd_admission_url'), 'Missing admission endpoint');
+
+local function admission(user, room, phase, continuation, callback)
+    local body = json.encode({ticketId=user.ticketId; room=room; phase=phase;
+        continuation=continuation or false; timestamp=os.time();});
+    local finished = false;
+    local function finish(allowed)
+        if finished then return; end
+        finished = true; callback(allowed);
+    end
+    http.request(admission_url, {method='POST'; body=body;
+        headers={['Content-Type']='application/json'; ['x-jbfd-signature']=hashes.hmac_sha256(key,body,true);};},
+        function(data, code)
+            local value = code == 200 and json.decode(data);
+            finish(value and value.allowed == true or false);
+        end);
+    module:add_timer(4, function() finish(false); end);
+end
+
+local function valid_room(value)
+    return type(value) == 'string' and #value == 66 and value:match('^jf%x+$');
+end
+
+local function read(name)
+    if not valid_room(name) then return nil; end
+    return store:get(name);
+end
+
+local function save(name, data)
+    assert(store:set(name, data), 'Room control persistence unavailable');
+end
+
+local function room_for(name)
+    return muc.get_room_from_jid(name .. '@' .. module.host);
+end
+
+local function protect(room, enabled)
+    if enabled and not room:get_members_only() then
+        prosody.events.fire_event('create-lobby-room', {room=room; skip_display_name_check=false;});
+    elseif not enabled and room:get_members_only() then
+        room:set_members_only(false);
+        prosody.events.fire_event('destroy-lobby-room', {room=room;});
+    end
+end
+
+local function count(room)
+    local participants = 0;
+    if room then for _, occupant in room:each_occupant() do
+        if not util.is_admin(occupant.bare_jid) then participants = participants + 1; end
+    end end
+    return participants;
+end
+
+local function state(name)
+    local record = read(name);
+    if not record then return {room=name; known=false;}; end
+    return {room=name; known=true; revision=record.revision; closed=record.closed;
+        protected=record.protected; participants=count(room_for(name));
+        startedAt=record.startedAt; endedAt=record.endedAt;};
+end
+
+local function reject(event)
+    if event.origin and event.origin.send then
+        event.origin.send(st.error_reply(event.stanza, 'auth', 'forbidden', 'Meeting access unavailable'));
+    end
+    return true;
+end
+
+local function guard(event)
+    if util.is_admin(event.stanza.attr.from) then return; end
+    local name = jid.node(event.room.jid);
+    local record = read(name);
+    local user = event.origin and event.origin.jitsi_meet_context_user;
+    local previous = connections[event.stanza.attr.from];
+    local continuation = previous and previous.origin == event.origin and previous.user.ticketId == (user and user.ticketId);
+    if not record or record.closed or not event.origin.auth_token or not user
+        or tostring(user.meetingRevision) ~= tostring(record.revision)
+        or user.companyId ~= record.companyId
+        or type(user.expiresAt) ~= 'number' or (user.expiresAt < os.time() and not continuation)
+        or type(user.ticketId) ~= 'string' then
+        return reject(event);
+    end
+    local wait, done = async.waiter(); local allowed = false;
+    admission(user,name,'join',continuation,function(value) allowed=value; done(); end); wait();
+    -- The room may have been ended while the admission request was in flight.
+    record = read(name);
+    if not allowed or not record or record.closed or record.revision ~= user.meetingRevision then return reject(event); end
+    connections[event.stanza.attr.from] = {origin=event.origin; user=user; room=name; created=os.time();};
+    if event.occupant and event.is_first_session ~= false then
+        local moderator = user.moderator == true or user.moderator == 'true';
+        if moderator then
+            event.room:set_affiliation(true, event.occupant.bare_jid, 'owner');
+        elseif not record.protected then
+            event.room:set_affiliation(true, event.occupant.bare_jid, 'member');
+        end
+        protect(event.room, record.protected);
+    end
+end
+module:hook('muc-room-pre-create', guard, 100);
+module:hook('muc-occupant-pre-join', guard, 100);
+
+module:hook('muc-occupant-joined', function(event)
+    local name = jid.node(event.room.jid);
+    local record = read(name);
+    if record and not record.closed and not record.startedAt and not util.is_admin(event.occupant.bare_jid) then
+        record.startedAt = os.time(); save(name, record);
+    end
+end);
+
+-- Revalidate native sessions and company permissions during a call. No cookie,
+-- identity-provider token or administrative credential reaches a browser frame.
+module:add_timer(15, function()
+    for real_jid, connection in pairs(connections) do
+        local room = room_for(connection.room);
+        local occupant = room and room:get_occupant_by_real_jid(real_jid);
+        if occupant then connection.entered = true; end
+        if connection.origin.destroyed or (connection.entered and not occupant)
+            or (not connection.entered and os.time()-connection.created>900) then
+            connections[real_jid] = nil;
+        else
+            admission(connection.user,connection.room,'heartbeat',true,function(allowed)
+                if not allowed then
+                    connections[real_jid] = nil;
+                    if occupant then room:set_role(true,occupant.nick,nil,'Acesso encerrado'); end
+                    if connection.origin.close then connection.origin.close({condition='not-authorized';}); end
+                end
+            end);
+        end
+    end
+    return 15;
+end);
+
+module:hook('muc-room-destroyed', function(event)
+    local name = jid.node(event.room.jid);
+    local record = read(name);
+    -- Native endConference is distinct from an empty room / network disconnect.
+    if record and event.reason == 'The meeting has been terminated' then
+        record.closed = true; record.endedAt = os.time(); save(name, record);
+    end
+end, 5);
+
+local function handle(event)
+    local request = event.request;
+    local body = request.body or '';
+    if #body > 16384 then return 413; end
+    local signature = request.headers.x_jbfd_signature or '';
+    if #signature ~= 64 or not hashes.equals(signature, hashes.hmac_sha256(key, body, true)) then return 403; end
+    local payload = json.decode(body);
+    if type(payload) ~= 'table' or type(payload.timestamp) ~= 'number'
+        or math.abs(os.time()-payload.timestamp) > 30 or type(payload.nonce) ~= 'string'
+        or #payload.nonce ~= 32 or not payload.nonce:match('^%x+$') then return 400; end
+    local now = os.time();
+    for nonce, expires in pairs(nonces) do if expires < now then nonces[nonce] = nil; end end
+    if nonces[payload.nonce] then return 409; end
+    nonces[payload.nonce] = now + 65;
+    if payload.operation == 'health' then
+        local active = 0;
+        for _, connection in pairs(connections) do if not connection.origin.destroyed then active = active + 1; end end
+        return {headers={content_type='application/json'}; body=json.encode({ok=true; protocol=1; activeConnections=active;});};
+    end
+    if not valid_room(payload.room) then return 400; end
+    local name = payload.room;
+    local record = read(name);
+    if payload.operation == 'open' or payload.operation == 'end' then
+        if type(payload.revision) ~= 'number' or payload.revision < 1
+            or payload.revision ~= math.floor(payload.revision) then return 400; end
+        if record and payload.revision < record.revision then return 409; end
+        if payload.operation == 'open' then
+            if type(payload.companyId) ~= 'string' or #payload.companyId ~= 36
+                or type(payload.protected) ~= 'boolean' then return 400; end
+            if record and (record.companyId ~= payload.companyId
+                or (record.closed and payload.revision <= record.revision)) then return 409; end
+            local previous = record;
+            record = {companyId=payload.companyId; revision=payload.revision; protected=payload.protected;
+                closed=false; startedAt=previous and previous.startedAt;};
+            save(name, record);
+            local room = room_for(name); if room then protect(room, record.protected); end
+        else
+            record = record or {};
+            record.revision = payload.revision; record.closed = true; record.endedAt = os.time();
+            -- Persist denial before destroying the live room: old JWTs cannot recreate it.
+            save(name, record);
+            local room = room_for(name);
+            if room then room:destroy(nil, 'Meeting ended by JobForged'); end
+            if room_for(name) then return 503; end
+        end
+    elseif payload.operation ~= 'status' then return 400; end
+    return {headers={content_type='application/json'; cache_control='no-store'}; body=json.encode(state(name));};
+end
+
+module:provides('http', {default_path='jbfd-control'; route={POST=handle;};});

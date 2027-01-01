@@ -1,0 +1,94 @@
+{
+  "name": "JobForged Test · Eventos de videochamadas",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "jbfd-test-meeting-events",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "32bbd2aa-74dc-45fc-bde4-9d1cfb97dbd8",
+      "name": "Receber autorização do evento",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "f91db946-13b5-490e-aa48-dd1007d9aa18"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://test.jobforged.com/api/meetings/events/consume",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ token: $json.body.token }) }}",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "id": "639ba58a-5373-4e06-846c-1e252d315eb2",
+      "name": "Validar e consumir autorização única",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        280,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ eventId: $json.eventId, accepted: true }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "2827fcdd-1d79-45e3-9041-40591cc6fe3a",
+      "name": "Confirmar recebimento autenticado",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        560,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Receber autorização do evento": {
+      "main": [
+        [
+          {
+            "node": "Validar e consumir autorização única",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar e consumir autorização única": {
+      "main": [
+        [
+          {
+            "node": "Confirmar recebimento autenticado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "executionTimeout": 20,
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "active": false,
+  "pinData": {}
+}
