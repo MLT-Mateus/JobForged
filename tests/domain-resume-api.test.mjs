@@ -70,7 +70,8 @@ test('candidate resume BFF requires candidate identity, origin/version and serve
  const maskPath='/careers/masks/team-jobforged-v2-primary-v5.webp';
  const throughGateway=(path,host='careers.fixture.invalid')=>worker.fetch(new Request('http://jbfd-test-app-1:3000'+path,{headers:{host:'jbfd-test-app-1:3000','x-forwarded-host':host,'x-forwarded-proto':'https',cookie:'jf_auth_access=fixture'}}),{ASSETS:{fetch:asset=>new URL(asset.url).pathname===maskPath?new Response('fixture',{headers:{'Content-Type':'image/webp','Cache-Control':'public, max-age=3600'}}):new Response('',{status:404})}},{waitUntil(){},passThroughOnException(){}});
  assert.equal((await throughGateway('/api/portal/resume')).status,200);
- assert.equal((await throughGateway('/api/auth/session')).status,200);
+ const session=await throughGateway('/api/auth/session');assert.equal(session.status,200);const access=(await session.json()).access;assert.match(access.companyLoginUrl,/^https:\/\/test\.jobforged\.com\/login/);assert.equal(access.workspace,undefined);
+ const synchronized=await throughGateway('/api/portals/fixture-company');assert.equal(synchronized.status,200);assert.equal((await synchronized.json()).configuration.organizationId,'public:fixture-company');assert.equal((await throughGateway('/api/portals/another-company')).status,404);
  const mask=await throughGateway(maskPath);assert.equal(mask.status,200);
  assert.match(mask.headers.get('Cache-Control')??'',/public.*max-age=/);
  assert.doesNotMatch(mask.headers.get('Cache-Control')??'',/private|no-store/);

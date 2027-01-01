@@ -12,3 +12,7 @@
 .jf-candidate-brand{min-height:100dvh}
 
 .jf-candidate-identity img[data-logo-support="light"]{background:var(--jf-logo-support,#fff);padding:4px 8px;border-radius:var(--jf-ui-radius-sm,8px)}
+
+.jf-portal-workspace-card{display:grid;gap:var(--jf-ui-space-3);padding:var(--jf-ui-space-4);margin-block:var(--jf-ui-space-4);border:1px solid var(--jf-ui-border);border-radius:var(--jf-ui-radius-card);background:var(--jf-ui-surface-soft);min-width:0}
+.jf-portal-workspace-card h4{display:flex;align-items:center;gap:var(--jf-ui-space-2);margin:0}.jf-portal-workspace-card p{margin:0;color:var(--jf-ui-text-muted);overflow-wrap:anywhere}.jf-portal-workspace-card .jf-action{justify-self:start;max-width:100%;white-space:normal;text-align:center}
+.jf-career-menu-account>.jf-action+.jf-action{margin-top:var(--jf-ui-space-2)}

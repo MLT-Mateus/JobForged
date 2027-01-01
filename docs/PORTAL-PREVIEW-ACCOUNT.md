@@ -1,0 +1,25 @@
+# Prévia, publicação e acesso pelo portal
+
+O editor renderiza `PortalPresentation`, `VacancyPresentation`, `PublicJobs` e os mesmos componentes de navegação, banners e conta usados nas páginas públicas. O iframe mantém o viewport real selecionado; escala visual não altera os breakpoints. Tema inicial segue a configuração da empresa. Cores, fontes, superfícies e controles continuam nos tokens do Design System e de `brandingStyle`.
+
+O conteúdo em edição altera apenas a prévia. As vagas são consultadas pelo mesmo endpoint público do portal; uma empresa sem vagas mantém o estado vazio e o detalhe pode usar um exemplo explicitamente indicado. Login, envio de candidatura e compartilhamento na prévia são demonstrativos. Filtros não alteram a URL nem as preferências do editor. Links externos não deixam o iframe; links de seção usam a rolagem e o foco do portal.
+
+`DocumentScope` permite aos widgets consultar o documento do iframe. O carrossel respeita carregamento, visibilidade, foco, pausa e movimento reduzido nesse documento; diálogos também usam o viewport e o workspace corretos.
+
+## Sincronia da publicação
+
+`GET /api/portals/:slug` consulta exclusivamente a projeção pública existente, com chave anônima, sem cache ou credenciais privadas. A revisão é a versão publicada. Com `?revision=N`, uma versão igual retorna apenas `unchanged`. Em domínio próprio, o proxy permite somente o slug da empresa verificada.
+
+Portal e detalhe da vaga mantêm sua identidade atualizada ao recuperar foco/visibilidade e a cada 60 segundos enquanto visíveis. Uma publicação confirmada pelo editor anuncia apenas slug e instante no mesmo navegador/origem, antecipando a consulta nas outras abas. Domínios diferentes consultam a mesma revisão pública ao recuperar foco ou pelo intervalo. Não há transporte de rascunhos, cookies ou dados de conta entre origens.
+
+Uma resposta antiga, falha temporária ou consulta que ultrapasse dez segundos preserva a última configuração recebida. A atualização mantém a identidade dos componentes: formulários, sessão e diálogos em andamento não são remontados. A configuração só muda após publicação confirmada. Não existe ação de desativação de domínio neste mecanismo.
+
+## Conta e rotas por perfil
+
+O login mantém a identidade da empresa, explica o cadastro para candidaturas e oferece entrada no painel empresarial. Candidatos abrem **Meu espaço**, com abas de perfil/currículo, candidaturas e alertas. Membros empresariais recebem **Painel da empresa**; administradores da plataforma recebem **BackOffice**. Os atalhos aparecem no cabeçalho, no menu compacto e no diálogo da conta.
+
+O servidor produz os destinos com `APP_PUBLIC_URL`, sem confiar no Host do domínio próprio ou em parâmetros de retorno. Os painéis continuam protegidos pelos controles existentes de sessão, perfil e MFA. Cookies permanecem na sua origem; se não existir sessão no endereço central, o login protegido solicita acesso ali. Nenhum token é incluído em URLs. Um login empresarial durante a tentativa de candidatura mantém o atalho ao painel e não dispara o fluxo de candidato.
+
+Estados de visitante, candidato, equipe e plataforma estão disponíveis na página Widgets do Design System. A validação isolada está em `tests/visual-portal/parity-*`; a jornada de cadastro, confirmação, currículo e candidatura continua em `candidate-journey.mjs`. As fixtures usam somente dados sintéticos e não escrevem nos ambientes.
+
+Esta alteração não exige mudança de schema. A publicação usa exclusivamente o fluxo de `develop` para Test.

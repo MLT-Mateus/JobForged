@@ -26,13 +26,13 @@ export function WidgetDialog({open,onClose,title,description,kind="modal",size="
   const dialog=ref.current;if(!dialog)return;
   let timer:ReturnType<typeof setTimeout>;
   if(open){
-   if(!dialog.open){dialog.showModal();const workspace=document.querySelector<HTMLElement>('.admin-workspace');if(workspace)unlock.current=lockWorkspace(workspace)}
+   if(!dialog.open){dialog.showModal();const workspace=dialog.ownerDocument.querySelector<HTMLElement>('.admin-workspace');if(workspace)unlock.current=lockWorkspace(workspace)}
    dialog.dataset.state='open';dialog.style.removeProperty('--sheet-drag');dialog.focus({preventScroll:true});
-  }else if(dialog.open){dialog.dataset.state='closing';timer=setTimeout(()=>{dialog.close();unlock.current()},matchMedia('(prefers-reduced-motion: reduce)').matches?0:200)}
+  }else if(dialog.open){dialog.dataset.state='closing';timer=setTimeout(()=>{dialog.close();unlock.current()},dialog.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches?0:200)}
   return()=>clearTimeout(timer);
  },[open]);
  useEffect(()=>()=>{ref.current?.close();unlock.current()},[]);
- useEffect(()=>{if(!open)return;const update=()=>ref.current?.style.setProperty('--widget-viewport',`${window.visualViewport?.height??window.innerHeight}px`);update();window.visualViewport?.addEventListener('resize',update);return()=>window.visualViewport?.removeEventListener('resize',update)},[open]);
+ useEffect(()=>{const view=ref.current?.ownerDocument.defaultView;if(!open||!view)return;const update=()=>ref.current?.style.setProperty('--widget-viewport',`${view.visualViewport?.height??view.innerHeight}px`);update();view.visualViewport?.addEventListener('resize',update);return()=>view.visualViewport?.removeEventListener('resize',update)},[open]);
  function finishDrag(){const dialog=ref.current;if(!dialog)return;const {delta,time}=drag.current;dialog.removeAttribute('data-dragging');if(delta>80||(delta>28&&delta/Math.max(1,performance.now()-time)>.55))requestClose();else dialog.style.setProperty('--sheet-drag','0px')}
  return <dialog ref={ref} tabIndex={-1} className={`jf-widget-dialog jf-widget-dialog--${kind} jf-widget-dialog--${size}`} aria-labelledby={id} aria-describedby={description?`${id}-description`:undefined} onCancel={e=>{e.preventDefault();requestClose()}} onClick={e=>{if(e.target===e.currentTarget){const box=e.currentTarget.getBoundingClientRect();if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)requestClose()}}}>
   {kind==='sheet'&&<button type="button" className="jf-sheet-grip" aria-label="Fechar painel; também é possível arrastar para baixo" onClick={e=>{if(drag.current.delta>4){e.preventDefault();return}requestClose()}} onPointerDown={e=>{drag.current={start:e.clientY,delta:0,time:performance.now()};e.currentTarget.setPointerCapture(e.pointerId);ref.current?.setAttribute('data-dragging','true')}} onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;drag.current.delta=Math.max(0,e.clientY-drag.current.start);ref.current?.style.setProperty('--sheet-drag',`${drag.current.delta}px`)}} onPointerUp={finishDrag} onPointerCancel={()=>{ref.current?.removeAttribute('data-dragging');ref.current?.style.setProperty('--sheet-drag','0px')}}><span className="jf-sheet-handle"/></button>}

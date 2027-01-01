@@ -2,6 +2,7 @@
 import {Component,useCallback,useEffect,useRef,useState,type ReactNode,type CSSProperties} from 'react';
 import {applyDocumentScrollbar} from '../personalization/document-scrollbar';
 import {createPortal} from 'react-dom';
+import {DocumentScope} from './DocumentScope';
 import './widgets.css';
 import {ActionButton} from './AdminPrimitives';
 import {WorkspaceState} from './WorkspacePatterns';
@@ -31,11 +32,13 @@ export function ViewportPreview({children,width,height=800,theme,scrollbarStyle,
   };
   const schedule=()=>{if(!pending)pending=requestAnimationFrame(syncStyles)};
   syncStyles();const observer=new MutationObserver(schedule);observer.observe(document.head,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['href','media','disabled']});
-  const navigate=(event:MouseEvent)=>{const target=event.target as HTMLElement;const link=target.closest?.('a');if(link){event.preventDefault();const href=link.getAttribute('href')||'';if(href.startsWith('#')){const target=doc.getElementById(href.slice(1));const view=doc.defaultView;if(target&&view)view.scrollTo({top:target.getBoundingClientRect().top+view.scrollY,behavior:'auto'})}}};
+  // Let the portal handle section scrolling and focus; block leaving the editor.
+  const navigate=(event:MouseEvent)=>{const link=(event.target as Element).closest?.('a');if(link&&!link.getAttribute('href')?.startsWith('#'))event.preventDefault()};
+  doc.documentElement.setAttribute('data-page-ready','true');doc.defaultView?.dispatchEvent(new Event('jobforged-page-ready'));
   doc.addEventListener('click',navigate,true);return()=>{observer.disconnect();cancelAnimationFrame(pending);for(const {clone} of copies.values())clone.remove();doc.removeEventListener('click',navigate,true)};
  },[doc]);
  useEffect(()=>{if(doc){doc.documentElement.setAttribute('data-theme',theme);doc.documentElement.style.setProperty('color-scheme',theme)}},[doc,theme]);
  useEffect(()=>{if(doc&&scrollbarStyle)return applyDocumentScrollbar(doc.documentElement.style,scrollbarStyle)},[doc,scrollbarStyle]);
  const root=doc?.getElementById('preview-root');
- return <div className="jf-viewport-preview"><p className="jf-viewport-preview__scale">{width} × {height} px · {Math.round(scale*100)}%</p><div ref={container} className="jf-viewport-preview__available"><div className="jf-viewport-preview__stage" style={{height:height*scale,width:width*scale}}><iframe ref={frame} title={title} sandbox="allow-same-origin" srcDoc={documentSource} onLoad={ready} style={{width,height,transform:`scale(${scale})`}}/>{root&&createPortal(<PreviewBoundary>{children}</PreviewBoundary>,root)}</div></div><p className="jf-viewport-preview__hint">Role dentro da prévia para conferir a página. Links externos ficam desativados.</p></div>;
+ return <div className="jf-viewport-preview"><p className="jf-viewport-preview__scale">{width} × {height} px · {Math.round(scale*100)}%</p><div ref={container} className="jf-viewport-preview__available"><div className="jf-viewport-preview__stage" style={{height:height*scale,width:width*scale}}><iframe ref={frame} title={title} sandbox="allow-same-origin" srcDoc={documentSource} onLoad={ready} style={{width,height,transform:`scale(${scale})`}}/>{root&&createPortal(<DocumentScope value={doc}><PreviewBoundary>{children}</PreviewBoundary></DocumentScope>,root)}</div></div><p className="jf-viewport-preview__hint">Role dentro da prévia para conferir a página. Links externos ficam desativados.</p></div>;
 }
