@@ -38,7 +38,7 @@ function PublicPortalAccountContent({slug,demo=false,demoUnread=0,demoSignedIn=t
  const guard=usePendingChanges(credentialDirty||profileDirty||(!session&&mode==='signup'&&!!(name||password||confirm||accepted)));
 
  function notify(kind:ToastKind,text:string){setNotice(createToastNotice({kind,title:kind==='danger'?'Confira a solicitação':kind==='info'?'Solicitação recebida':'Minha conta',text}))}
- async function refreshSession(){const identity=await refreshIdentity();return identity}
+ async function refreshSession(){const identity=await refreshIdentity(true);return identity}
  useEffect(()=>{if(demo)return;const s=lifecycle.identity;const timer=setTimeout(()=>{setAccess(lifecycle.access??null);setSession(s);setChecking(lifecycle.phase==='checking');if(!s)setAccount(null)},0);return()=>clearTimeout(timer)},[demo,lifecycle]);
  useEffect(()=>{if(!initialLogin)return;const url=new URL(window.location.href);url.searchParams.delete('acesso');window.history.replaceState(window.history.state,'',url.href)},[initialLogin]);
  const load=useCallback(async(next=1,onlyUnread=unreadOnlyRef.current)=>{if(demo)return;try{const r=await fetch('/api/portal/account?page='+next+'&unread='+onlyUnread,{cache:'no-store',credentials:'same-origin'});const a=await apiResponse<Account&{message?:string}>(r,'Não foi possível carregar sua conta.');if(!r.ok)throw new Error(a.message||'Não foi possível carregar sua conta.');setError('');setAccount(a);setProfileName(a.profile?.fullName||a.fullName||'');setPage(next)}catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar sua conta.')}},[demo]);
