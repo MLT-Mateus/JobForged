@@ -17,12 +17,12 @@ function loadJitsi(doc:Document,host:string){
 }
 /** Credentials stay in component memory. Leaving disposes tracks; it never claims global end. */
 export function VideoConferenceFrame({ticket,title,onLeft,onRetry}:{ticket:MeetingTicketResponse;title:string;onLeft:(reason?:string)=>void;onRetry:()=>void}){
- const container=useRef<HTMLDivElement>(null),api=useRef<JitsiInstance|null>(null),initialTitle=useRef(title),[joined,setJoined]=useState(false),[error,setError]=useState(''),[deviceError,setDeviceError]=useState(''),[permissionError,setPermissionError]=useState(''),[moderator,setModerator]=useState(false);
+ const container=useRef<HTMLDivElement>(null),api=useRef<JitsiInstance|null>(null),initialTitle=useRef(title),[joined,setJoined]=useState(false),[error,setError]=useState(''),[deviceError,setDeviceError]=useState(''),[permissionError,setPermissionError]=useState(''),[deviceRecovery,setDeviceRecovery]=useState(false),[moderator,setModerator]=useState(false);
  useEffect(()=>{
   const node=container.current;if(!node)return;let disposed=false,finished=false,localId:string|undefined,lastError='',confirmedModerator=false;const roles=new Map<string,string>();const doc=node.ownerDocument,view=doc.defaultView,surface=node.closest('main');
   const finish=()=>{if(disposed||finished)return;finished=true;onLeft(lastError||undefined)};
   const knock=createKnockNotifier(()=>{const until=Date.now()+30000;playStatusSound('warning',()=>!disposed&&confirmedModerator&&Date.now()<until)});
-  const permissions=createPermissionObserver(message=>{if(!disposed)setPermissionError(message)});
+  const permissions=createPermissionObserver(message=>{if(!disposed){setPermissionError(message);if(message)setDeviceRecovery(true)}});
   const resize=()=>{surface?.style.setProperty('--jf-call-height',`${view?.visualViewport?.height??view?.innerHeight??600}px`);surface?.style.setProperty('--jf-call-top',`${view?.visualViewport?.offsetTop??0}px`)};resize();view?.visualViewport?.addEventListener('resize',resize);view?.visualViewport?.addEventListener('scroll',resize);view?.addEventListener('resize',resize);
   void loadJitsi(doc,ticket.host).then(()=>{
    if(disposed||!view?.JitsiMeetExternalAPI)return;
@@ -35,8 +35,8 @@ export function VideoConferenceFrame({ticket,title,onLeft,onRetry}:{ticket:Meeti
    instance.addListener('videoConferenceLeft',finish);
    instance.addListener('readyToClose',finish);
    instance.addListener('knockingParticipant',data=>{if(ticket.moderator&&confirmedModerator)knock(data)});
-   instance.addListener('cameraError',data=>{if(!disposed)setDeviceError(meetingDeviceMessage('camera',data))});
-   instance.addListener('micError',data=>{if(!disposed)setDeviceError(meetingDeviceMessage('microphone',data))});
+   instance.addListener('cameraError',data=>{if(!disposed){setDeviceError(meetingDeviceMessage('camera',data));setDeviceRecovery(true)}});
+   instance.addListener('micError',data=>{if(!disposed){setDeviceError(meetingDeviceMessage('microphone',data));setDeviceRecovery(true)}});
    instance.addListener('devicePermissionsChanged',permissions);
    instance.addListener('errorOccurred',event=>{lastError=meetingConnectionMessage(event);if(!disposed)setError(lastError)});
   }).catch(()=>{if(!disposed)setError('Não foi possível carregar a sala. Confira sua conexão e tente novamente.')});
@@ -45,7 +45,7 @@ export function VideoConferenceFrame({ticket,title,onLeft,onRetry}:{ticket:Meeti
  return <section className="jf-meeting-call" aria-label="Sala de videochamada">
   {!joined&&!error&&<div className="jf-meeting-call__preparing"><WorkspaceState title="Preparando sua entrada..." description="Permita câmera e microfone na sala. Seus dispositivos podem ser ajustados nos controles da chamada."/></div>}
   {error&&<InlineNotice tone="danger">{error}</InlineNotice>}
-  {(permissionError||deviceError)&&<div className="jf-meeting-call__device"><InlineNotice>{permissionError||deviceError}</InlineNotice><ActionButton variant="quiet" onClick={()=>{setDeviceError('');setPermissionError('')}}>Entendi</ActionButton></div>}
+  {(permissionError||deviceError||deviceRecovery)&&<div className="jf-meeting-call__device"><InlineNotice>{permissionError||deviceError||'Permissões atualizadas. Se a câmera ou o microfone não retomarem, reconecte os dispositivos. Convidados precisarão de nova aprovação.'}</InlineNotice><div className="jf-meeting-call__device-actions"><ActionButton variant="secondary" onClick={onRetry}>Reconectar dispositivos</ActionButton><ActionButton variant="quiet" onClick={()=>{setDeviceError('');setPermissionError('');setDeviceRecovery(false)}}>Entendi</ActionButton></div></div>}
   <div ref={container} className="jf-meeting-call__frame"/>
   <div className="jf-meeting-call__bar"><p>{ticket.moderator?'Organizador autorizado':'Participante'}{moderator?' · Moderação confirmada':''}. Sair não encerra para todos.</p><div className="jf-form-actions__buttons">{error&&<ActionButton variant="secondary" onClick={onRetry}>Reconectar</ActionButton>}<ActionButton variant="secondary" onClick={()=>{api.current?.dispose();api.current=null;onLeft()}}>Sair da chamada</ActionButton></div></div>
  </section>;
