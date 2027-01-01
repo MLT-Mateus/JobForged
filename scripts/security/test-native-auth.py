@@ -168,7 +168,7 @@ def main():
         assert request(auth,'/signup',signup_body)[0] in (400,422),'Duplicate signup unexpectedly succeeded'
         assert request(auth,'/token?grant_type=password',{'email':signup_email,'password':password})[0]==200,'Subsequent login failed'
         assert request(auth,'/token?grant_type=password',{'email':signup_email,'password':'Incorrect9!'})[0] in (400,422),'Incorrect password accepted'
-        first=create(email,'Native fixture A');create(other,'Native fixture B')
+        first=create(email,'Native fixture A');second=create(other,'Native fixture B')
         # Direct login email change: no SMTP call, same account/password,
         # immediate member projection, and all old sessions revoked.
         old_address='email-before-'+suffix;new_address='email-after-'+suffix
@@ -444,10 +444,11 @@ def main():
             else res.end(text);return;
           }
           const chunks=[];for await(const c of req)chunks.push(c);
+          const coordinating=req.url==='/api/session-coordination-fixture';
           const recovering=req.url==='/api/recovery-boundary-fixture';
-          const path=recovering?'/auth/v1/jbfd-password-recovery':'/auth/v1/token?grant_type=password';
+          const path=coordinating?'/internal/browser-session':recovering?'/auth/v1/jbfd-password-recovery':'/auth/v1/token?grant_type=password';
           const headers={'Content-Type':'application/json'};
-          if(recovering) headers.Authorization=req.headers.authorization||'';
+          if(recovering||coordinating) headers.Authorization=req.headers.authorization||'';
           const upstream=await fetch('http://security-gateway:8080'+path,{method:recovering?'PUT':'POST',headers,body:Buffer.concat(chunks)});
           res.writeHead(upstream.status,{'Content-Type':'application/json'});res.end(await upstream.text());
         }).listen(3000,'0.0.0.0');"""
@@ -465,6 +466,29 @@ def main():
             else:raise AssertionError('Isolated security gateway readiness failed')
             gateways.append((name,base))
         assert request(gateways[0][1],'/auth/v1/health')[0]==200,'Gateway Auth forwarding failed'
+        # Real native identity + two gateway replicas: the coordination port is BFF-only.
+        assert request(gateways[0][1],'/internal/browser-session',{'operation':'read','payload':{}})[0]==403,'Public caller reached private sessions'
+        assert request(gateways[0][1],'/internal/browser-session',{'operation':'read','payload':{}},request_headers={'X-Forwarded-For':'127.0.0.1'})[0]==403,'Forwarded peer spoof accepted'
+        fresh=request(auth,'/token?grant_type=password',{'email':other,'password':password})[1]
+        shared_payload={'id':str(uuid.uuid4()),'cap_hash':secrets.token_hex(32),'origin':'https://portal.fixture.invalid','encrypted':'isolated-encrypted-fixture-not-provider-credentials'*2}
+        endpoint='/api/session-coordination-fixture'
+        assert request(gateways[0][1],endpoint,{'operation':'create','payload':shared_payload})[0]==401,'Unverified session creation accepted'
+        created=request(gateways[0][1],endpoint,{'operation':'create','payload':shared_payload},fresh['access_token'])
+        assert created[0]==200 and created[1]['userId']==second,'BFF native identity binding failed'
+        shared_payload['version']=created[1]['version']
+        from concurrent.futures import ThreadPoolExecutor
+        leases=[{**shared_payload,'lease':str(uuid.uuid4())} for _ in range(2)]
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            locks=list(executor.map(lambda pair:request(gateways[pair[0]][1],endpoint,{'operation':'lock','payload':pair[1]}),enumerate(leases)))
+        assert sorted(result[1] for result in locks)==[False,True],'Two replicas acquired the same refresh lease'
+        winner=next(leases[i] for i,result in enumerate(locks) if result[1])
+        assert request(gateways[0][1],endpoint,{'operation':'save','payload':winner})==(200,True),'Leased update failed'
+        current=request(gateways[1][1],endpoint,{'operation':'read','payload':shared_payload})
+        assert current[0]==200 and current[1]['version']==shared_payload['version']+1,'Session rotation state was process-local'
+        assert request(gateways[1][1],endpoint,{'operation':'read','payload':{**shared_payload,'origin':'https://other.fixture.invalid'}})==(200,None),'Cookie audience was ignored'
+        assert request(gateways[0][1],endpoint,{'operation':'revoke','payload':shared_payload})==(200,True),'Shared revocation failed'
+        assert request(gateways[1][1],endpoint,{'operation':'read','payload':shared_payload})==(200,None),'Revocation did not reach the other replica'
+
         # Exercise the actual public ingress, not only the native Storage provider.
         public_path='/storage/v1'+path
         assert binary_request(gateways[0][1],public_path,None,anonymous)[0] in (400,403,404),'Gateway exposed unpublished image'

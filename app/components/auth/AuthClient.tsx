@@ -5,7 +5,7 @@ import {AuthShell} from './AuthShell';
 import Link from "next/link";
 import { safeReturnPath } from "@/app/components/system/safe-return";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect,useState, type FormEvent } from "react";
 import { ArrowLeft, Building2, Check, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
 import { ActionButton, AppToast, CheckboxField, SelectField, TextField, createToastNotice, showAppToast, type ToastNotice } from "@/app/components/ui";
 import { maskCnpj, maskPhone, normalizeText, passwordRules, validateLogin, validateSignup, type LoginValues, type SignupValues } from "./auth-validation";
@@ -29,6 +29,12 @@ export function LoginClient({emailChanged=false}:{emailChanged?:boolean}={}) {
   const [errors, setErrors] = useState<FieldErrors<LoginValues>>({});
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<ToastNotice | null>(null);
+
+  useEffect(()=>{
+    if(emailChanged)return;let active=true;const controller=new AbortController();
+    void fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store',signal:controller.signal}).then(async response=>response.ok?response.json() as Promise<{authenticated?:boolean;platformAdmin?:boolean;role?:string}>:null).then(session=>{if(active&&session?.authenticated)router.replace(safeReturnPath(new URLSearchParams(window.location.search).get('next'))??(session.platformAdmin?'/backoffice':session.role==='candidate'?'/candidato':'/app/home'))}).catch(()=>{});
+    return()=>{active=false;controller.abort()};
+  },[emailChanged,router]);
 
   async function submitRecovery(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
