@@ -13,3 +13,9 @@ Portal e detalhe de vaga usam `usePortalTheme`: a configuração da empresa dete
 O fundo dedicado do portal e os tons de seção são derivados de portalBackground. Cores e estados da navegação usam os tokens contextuais de cabeçalho e rodapé, sem regras locais que substituam o hover/foco compartilhado. Botões e formulários continuam usando os componentes do Design System.
 
 Validação reproduzível: tests/visual-portal/README.md. A matriz sintética cobre cinco templates, quatro larguras e dois temas, além de textos longos, links indisponíveis e teclado. journey.mjs verifica toque, busca, detalhes de oportunidade, tema persistente, acesso/cadastro/recuperação e seções ocultas. Não publica personalizações de empresas reais nem envia dados de candidatos.
+
+## Editor de destinos obrigatórios
+
+MenuDestinationField é compartilhado entre cabeçalho e rodapé: Link externo exibe TextField de URL HTTPS; Scroll para uma seção exibe SelectField com as áreas disponíveis. #vagas, #cultura e #contato são gerados sem digitação manual. Ao clicar, o portal rola até a seção; respeita redução de movimento e move o foco. Páginas internas legadas são preservadas em uma opção de leitura, que pode ser substituída pelos dois novos tipos.
+
+A migration 0080 adiciona validação ao contrato existente, sem apagar configurações ou histórico. Destinos em branco, âncoras inválidas e seções ocultas impedem novos salvamentos. Itens antigos sem destino permanecem no editor para correção ou remoção; não recebem URLs inventadas. O domínio próprio e /slug continuam resolvendo a mesma configuração publicada em Test. Live é independente e não recebe esta publicação.

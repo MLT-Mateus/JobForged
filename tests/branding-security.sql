@@ -24,12 +24,15 @@ begin
    perform public.write_company_branding('save_public',(public.read_company_branding()->>'version')::bigint,candidate);
    if public.read_company_branding()#>>'{published,portal,footer,links,0,href}'<>href then raise exception 'section link lost';end if;
   end loop;
-  foreach href in array array['#missing','//evil.invalid','javascript:alert(1)','https://user:pass@evil.invalid'] loop
+  foreach href in array array['','#','#missing','//evil.invalid','javascript:alert(1)','https://user:pass@evil.invalid'] loop
    begin
     perform public.write_company_branding('save_public',(public.read_company_branding()->>'version')::bigint,jsonb_set(config,'{portal,footer,links}',jsonb_build_array(jsonb_build_object('label','Unsafe','href',href))));
     raise exception 'unsafe footer destination accepted';
    exception when invalid_parameter_value then null;end;
   end loop;
+  candidate:=jsonb_set(config,'{portal,footer,links}','[{"label":"Cultura","href":"#cultura"}]');
+  candidate:=jsonb_set(candidate,'{portal,presentation}','{"showImage":true,"imageAlt":"Exemplo","showPhotoNotes":true,"showHighlights":true,"showCulture":false,"showInvitation":true,"jobsLayout":"cards"}');
+  begin perform public.write_company_branding('save_public',(public.read_company_branding()->>'version')::bigint,candidate);raise exception 'hidden section accepted';exception when invalid_parameter_value then null;end;
   raise exception using errcode='ZX001',message='rollback isolated navigation roundtrip';
  exception when sqlstate 'ZX001' then null;end;
  begin perform public.write_company_branding('save',0,config);raise exception 'old draft tab published';exception when sqlstate 'PT409' then null;end;

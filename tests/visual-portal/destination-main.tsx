@@ -1,0 +1,10 @@
+import React,{useState} from 'react';import {createRoot} from 'react-dom/client';
+import '../../app/globals.css';import '../../app/components/ui/ui.css';import '../../app/components/ui/widgets.css';
+import {MenuDestinationField} from '../../app/components/personalization/MenuDestinationField';
+import {CareerPortalPreview} from '../../app/components/personalization/CareerPortalPreview';
+import {brandingDefaults,brandingStyle,brandingIssue,brandContent} from '../../app/components/personalization/branding-model';
+import {FieldFeedback} from '../../app/components/ui/FieldFeedback';
+import {ActionButton} from '../../app/components/ui';
+const initial=brandingDefaults('destination-fixture','Empresa de exemplo');initial.portal.navigation=[{label:'Vagas de exemplo',href:''}];initial.portal.footer!.links=[{label:'Contato de exemplo',href:''}];
+function Fixture(){const [data,setData]=useState(initial),[errors,setErrors]=useState<Record<string,string>>({}),[saved,setSaved]=useState(false);const change=(header:boolean,href:string)=>{setSaved(false);setErrors({});setData(d=>header?{...d,portal:{...d.portal,navigation:[{label:'Vagas de exemplo',href}]}}:{...d,portal:{...d.portal,footer:{...d.portal.footer!,links:[{label:'Contato de exemplo',href}]}}})};return <div className="jf-workspace-stack"><FieldFeedback errors={errors}><MenuDestinationField name="portal.navigation.0.href" label="menu 1" value={data.portal.navigation![0].href} onChange={value=>change(true,value)} sections={{culture:true,contact:true}}/><MenuDestinationField name="portal.footer.links.0.href" label="rodapé 1" value={data.portal.footer!.links[0].href} onChange={value=>change(false,value)} sections={{culture:true,contact:true}}/><ActionButton onClick={()=>{const issue=brandingIssue(brandContent(data));setErrors(issue?{[issue.path]:issue.message}:{});setSaved(!issue)}}>Salvar exemplo</ActionButton><output data-testid="saved">{saved?'Salvo':'Pendente'}</output></FieldFeedback><div className="company-branding" style={brandingStyle(data,'light')}><CareerPortalPreview data={data} theme="light"/></div></div>}
+createRoot(document.getElementById('root')!).render(<Fixture/>);
