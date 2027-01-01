@@ -12,6 +12,7 @@ export async function candidateFixture(req,res){
  if(path==='/api/auth/session/status')return send({active:s.session},s.outage?503:s.session?200:401);
  if(path==='/api/auth/session')return send({authenticated:s.session,id:'19000000-0000-4000-8000-000000000001',role:'candidate',email:'journey@example.invalid',originSlug:'example'},s.outage?503:s.session?200:401);
  if(!s.session)return send({},401);
+ if(path==='/api/company/invitations/context')return send({invitation:{company:'Empresa convite sintética',role:'member',status:'pending',expiresAt:new Date(Date.now()+3600000).toISOString()}});
  if(path==='/api/portal/account'){if(s.failAccount){s.failAccount=false;return send({message:'Não foi possível consultar sua conta.'},503)}return send({role:'candidate',fullName:'Pessoa Jornada',items:[],profile:{fullName:'Pessoa Jornada',version:s.resume?1:0},resume:s.resume})}
  if(path==='/api/portal/resume'){if(req.headers['x-profile-version']!=='0')return send({},409);s.resume={name:'curriculo.pdf',id:'fixture',version:1};return send({ok:true})}
  if(path==='/api/portal/applications'){if(req.method==='POST'){s.attempts++;if(!b.accepted||!s.resume)return send({},400);if(s.attempts===1)return send({message:'Serviço temporariamente ocupado. Tente novamente.'},503);s.applications=[{id:'application-fixture',jobId:'fixture-job',title:'Vaga exemplo',company:'Empresa Jornada',stage:'Triagem',createdAt:new Date().toISOString()}]}return send(s.applications)}
