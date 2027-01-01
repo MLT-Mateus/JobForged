@@ -11,6 +11,7 @@ O módulo é independente da Agenda. Não envia e-mail, convite automático ou n
 - Iniciar prepara o acesso; não implica presença real. Em andamento depende de ocupação observada no Prosody. Sair ou fechar a aba não encerra a reunião para todos.
 - Encerrar/cancelar bloqueia novas admissões imediatamente. O estado final só é registrado após confirmação do controle do Prosody. Falhas mantêm o comando pendente e o worker o repete. Arquivar exige estado final e preserva histórico.
 - Limites iniciais conservadores: duas salas abertas no ambiente; até doze pessoas por sala; até quinhentos registros não arquivados por empresa. Rever capacidade com teste de carga antes de ampliar; limites não são garantia de simultaneidade para toda combinação de dispositivos/redes.
+- A ponte de Test admite até doze participantes no total, distribuídos entre as salas. A política do servidor limita cada receptor a quatro fontes de vídeo remotas; a interface acompanha esse orçamento e habilita adaptação. Áudio/presença dos demais permanecem disponíveis. Não prometer doze vídeos HD simultâneos nem duas salas de doze nesta VPS compartilhada.
 
 ## Infraestrutura separada
 
@@ -19,6 +20,20 @@ Stack Test `jbfd-meet-test`, raiz `/opt/jbfd/meet-test`, domínio `https://meet.
 Somente Web participa da rede do Traefik. Apenas mídia UDP é publicada diretamente; diagnósticos Java, XMPP e HTTP de controle ficam internos. O proxy e os demais serviços não precisam reiniciar. Os volumes de configuração/estado persistem e os serviços usam `unless-stopped`. Jitsi Test não usa banco, segredo, rede interna ou volume de Live.
 
 `setup-test.py` provisiona somente Test e se recusa a substituir um Compose diferente. `configure-test.py`, executado de uma revisão imutável, instala `mod_jbfd_control.lua` e prepara variáveis protegidas de Test. O aplicativo só recebe a configuração quando publicado pelo pipeline existente. Os scripts não oferecem destino Live.
+
+### Redes restritas: TURN de Test
+
+`setup-turn-test.py` adiciona Coturn oficial `4.19.2-r0-alpine`, fixado pelo digest `974824bdefa8759b7aa4508daf5066fdd9f5411e925055b6132fb2904aecca01`. O instalador exige DNS de Test, ausência de reuniões abertas/conexões nativas e sub-rede sem conflito; não aceita destino Live.
+
+- Endpoint: `turns:turn.test.jobforged.com:443?transport=tcp`. TLS termina no Traefik existente, por um novo router TCP com **HostSNI exato**, certificado e renovação ACME; não há catch-all nem restart do proxy compartilhado.
+- Coturn não publica portas no host. A conexão privada do proxy chega à porta 3478/TCP; mídia permanece cifrada por DTLS/SRTP entre navegador e JVB. Relay UDP interno 49160–49231, sem expor essa faixa na VPS.
+- Rede exclusiva `jbfd-meet-test-turn`, `192.168.240.0/28`, Coturn `.2` e JVB `.3`; somente esse JVB é permitido como peer. IPv4/IPv6 restantes, multicast, loopback e relay TCP são bloqueados. Portas de mídia de outros projetos não são destinos do relay.
+- Autenticação REST efêmera distribuída pelo Prosody/XEP-0215, validade de 24 h para suportar reuniões longas; segredo persistente de Test gerado só na VPS. Não incluir senha fixa em `config.js`. Admissão à conferência e heartbeat continuam exigindo ticket/sessão válidos mesmo quando a conexão usa TURN.
+- Cota de 32 allocations e limites de 1 MB/s por allocation e 6 MB/s agregados em cada sentido. Recursos: 128 MB / 0,25 CPU / 64 PIDs; usuário não-root, filesystem somente leitura e `no-new-privileges`. A imagem oficial exige `NET_BIND_SERVICE` no bounding set para executar seu binário com file capabilities; todas as demais capabilities são removidas. Isso não publica portas adicionais.
+- A pasta montada em `/config` no JVB permite leitura pelo UID oficial 1000; `custom-jvb.conf` define `videobridge.cc.jvb-last-n = 4`. O instalador recusa substituir configuração customizada desconhecida. Recriação/restart de teste exige sala vazia.
+- Sempre incluir `-f /opt/jbfd/meet-test/turn.override.yml` nos comandos Compose quando instalado. `setup-test.py` e `configure-test.py` já preservam esse override; omiti-lo pode remover a rede/advertisement do relay.
+
+TURN/TLS atende o cenário sem UDP quando TCP/TLS 443 para esse hostname é permitido. Não garante passagem em proxy HTTP estrito, inspeção que bloqueie WebRTC, DNS negado ou rede sem acesso. Solicitar homologação específica da rede; não desabilitar as proteções corporativas.
 
 ## Segurança e consistência
 
@@ -67,8 +82,13 @@ Este primeiro workflow apenas valida e confirma o recebimento. Novos efeitos ext
 - `deploy/jitsi/smoke.mjs`: dois ou três navegadores, mídia sintética sobre transporte real, sem P2P; verifica áudio/vídeo, papéis locais, decodificação remota da tela sintética e encerramento. Usa tickets curtos emitidos pelo aplicativo, fornecidos em memória ao runner exportado ou por stdin ao CLI. Não precisa de segredo de assinatura. Nunca salvar tickets/cookies em arquivo ou linha de comando. Executar de uma rede externa, em sala da equipe; o fluxo de aprovação no lobby é validado separadamente. O teste não captura a área de trabalho do operador e não valida o seletor nativo de tela do sistema operacional.
 - `deploy/jitsi/test-control.py --restart`: testa assinatura, replay, timestamp, ordenação e persistência do encerramento após restart do Prosody Test. Recusa restart com conexões ativas/desconhecidas. Não reinicia a VPS compartilhada.
 - `create-test-fixture.py`: provisionamento explícito de duas empresas QA privadas e três contas comuns em Test, sem e-mail e com transporte cifrado das senhas para a sessão de testes. Não usa dados de clientes; arquivar as reuniões criadas ao concluir.
+- `deploy/jitsi/load-network.mjs`: probes de RTP, perdas, RTT, jitter e candidate pair selecionado. Recebe tickets em memória, organizador primeiro. Em carga, `loadMode` usa `testing.noAutoPlayVideo` oficial para reduzir renderização no gerador; os testes verificam aumento de bytes RTP em ambos os sentidos e não equiparam esse modo à experiência visual de doze aparelhos físicos.
+- `deploy/jitsi/load-monitor.py --run <qa_run> --seconds 5400`: coleta limitada, sem payloads/segredos. Três amostras seguidas com CPU >90%, memória disponível <900 MB ou falha de saúde encerram somente as salas das empresas sintéticas daquele run. Nunca para containers, proxy, VPS ou Live. Arquivar as reuniões pelo aplicativo ao concluir; o processo termina em até noventa minutos.
+- `tests/jitsi_infra_test.py`: contrato de autenticação, egress restrito e merge Compose real, incluindo ausência de portas públicas e SNI de Test. [Roteiro para aparelhos físicos](VIDEO-MEETINGS-MOBILE-QA.md).
 
 Consultar serviços com `docker compose -p jbfd-meet-test --env-file /opt/jbfd/meet-test/.env -f /opt/jbfd/meet-test/docker-compose.yml -f /opt/jbfd/meet-test/test.override.yml ps`. Não imprimir `docker compose config`, ambiente de containers ou arquivos de segredos. Logs limitados por container; não habilitar depuração de tokens. Os logs Web da release oficial redigem parâmetros JWT/token.
+
+Quando TURN estiver instalado, acrescente também o override de TURN ao comando acima. Em manutenção, confira certificado de `turn.test`, restart count do Coturn, permissões dos bind mounts e mídia real com UDP desabilitado. TLS saudável sozinho não comprova um relay funcional. Denials de candidatos que não sejam o JVB permitido podem ocorrer durante a negociação ICE; confirmar o candidate pair selecionado e RTP. Para desativar o relay, em janela sem chamadas, remova apenas a advertisement TURN da configuração protegida de Test, reaplique Prosody e pare somente Coturn pelo Compose completo; preserve o controle JWT e o orçamento de vídeo. Não remova o DNS ou os certificados de outros serviços.
 
 O backup/restauração verificado do banco Test continua obrigatório para migrations. Banco guarda histórico e fila; diretórios privados da stack precisam da política de backup cifrado da VPS. Perda de estado local do Prosody nega acesso até reconciliação autorizada; não abre salas por padrão. Restauração/rotação de segredos exige atualizar ambas as pontas e publicar Test novamente, sem reutilizar chaves de Live.
 

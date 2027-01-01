@@ -68,6 +68,7 @@ jobs:
           python3 tests/session_key_test.py
           python3 tests/environment_profiles_test.py --compose
           python3 tests/compose_yaml_test.py
+          python3 tests/jitsi_infra_test.py
 
   mcp:
     name: Validar MCP operacional
