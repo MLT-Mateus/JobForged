@@ -34,14 +34,14 @@ export async function participantStats(client){
  const frame=client.page.frames().find(f=>f.url().startsWith('https://'+TEST_HOST+'/'+client.room));
  if(!frame)return null;
  const stats=await frame.evaluate(async()=>{
-  const out={audioIn:0,videoIn:0,audioOut:0,videoOut:0,packetsReceived:0,packetsLost:0,framesDecoded:0,framesDropped:0,framesEncoded:0,jitterMaxMs:0,rttMaxMs:0,connected:0,pairs:[]};
+  const out={audioIn:0,videoIn:0,audioOut:0,videoOut:0,packetsReceived:0,packetsLost:0,framesDecoded:0,framesDropped:0,framesEncoded:0,jitterMaxMs:0,rttMaxMs:0,connected:0,pairs:[],videoCodecs:[]};
   for(const pc of new Set(window.__rtc??[])){
    if(pc.connectionState==='connected')out.connected++;
    const report=await pc.getStats();
    for(const r of report.values()){
     const kind=r.kind??r.mediaType;
     if(r.type==='inbound-rtp'&&['audio','video'].includes(kind)){out[kind+'In']+=r.bytesReceived??0;out.packetsReceived+=r.packetsReceived??0;out.packetsLost+=r.packetsLost??0;out.framesDecoded+=r.framesDecoded??0;out.framesDropped+=r.framesDropped??0;out.jitterMaxMs=Math.max(out.jitterMaxMs,(r.jitter??0)*1000)}
-    if(r.type==='outbound-rtp'&&['audio','video'].includes(kind)){out[kind+'Out']+=r.bytesSent??0;out.framesEncoded+=r.framesEncoded??0}
+    if(r.type==='outbound-rtp'&&['audio','video'].includes(kind)){out[kind+'Out']+=r.bytesSent??0;out.framesEncoded+=r.framesEncoded??0;if(kind==='video'&&r.bytesSent>0){const mime=report.get(r.codecId)?.mimeType;if(mime&&!out.videoCodecs.includes(mime))out.videoCodecs.push(mime)}}
     if(r.type==='transport'&&r.selectedCandidatePairId){const pair=report.get(r.selectedCandidatePairId),local=report.get(pair?.localCandidateId),remote=report.get(pair?.remoteCandidateId);if(!pair||!local)continue;out.rttMaxMs=Math.max(out.rttMaxMs,(pair.currentRoundTripTime??0)*1000);out.pairs.push({localType:local.candidateType,protocol:local.protocol,relayProtocol:local.relayProtocol??null,remoteType:remote?.candidateType,remotePort:remote?.port,turnUrl:local.url?.replace(/\/\/[^/@]+@/,'//')??null})}
    }
   }
