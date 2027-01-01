@@ -53,7 +53,7 @@ def main():
         raise SystemExit('Invalid control secret; inspect protected configuration')
     replace(env, {
         'XMPP_MUC_MODULES': 'token_affiliation,jbfd_control',
-        'XMPP_MUC_CONFIGURATION': "'default_storage=\"memory\"; storage={jbfd_rooms=\"internal\"}; jbfd_admission_url=\"http://jbfd-test-app-1:3000/api/meetings/provider/admit\";'",
+        'XMPP_MUC_CONFIGURATION': "'default_storage=\"memory\"; storage={jbfd_rooms=\"internal\"}; http_host=\"jbfd-meet-test-prosody\"; jbfd_admission_url=\"http://jbfd-test-app-1:3000/api/meetings/provider/admit\";'",
         'JICOFO_ENABLE_REST': '1', 'JICOFO_ENABLE_HEALTH_CHECKS': '1',
         'COLIBRI_REST_ENABLED': '1',
     })

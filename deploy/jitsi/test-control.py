@@ -32,7 +32,7 @@ def main():
         content = body or json.dumps(dict(timestamp=int(time.time()), nonce=secrets.token_hex(16), **data)).encode()
         signature = '0'*64 if invalid else hmac.new(key.encode(), content, hashlib.sha256).hexdigest()
         request = urllib.request.Request(address(), data=content, headers={
-            'Host':'muc.meet.test.jobforged.com', 'Content-Type':'application/json', 'x-jbfd-signature':signature})
+            'Host':'jbfd-meet-test-prosody', 'Content-Type':'application/json', 'x-jbfd-signature':signature})
         try:
             with urllib.request.urlopen(request, timeout=6) as response:
                 return response.status, json.load(response)
