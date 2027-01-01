@@ -47,6 +47,7 @@ def compose_text():
     read_only: true
     user: "65534:65534"
     cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
     security_opt: [no-new-privileges:true]
     mem_limit: 128m
     cpus: 0.25
@@ -157,12 +158,13 @@ def main():
     assert not custom.exists() or not custom.read_text().strip() or custom.read_text() == policy, 'Review existing JVB custom configuration first'
     custom.write_text(policy)
     custom.chmod(0o644)
+    custom.parent.chmod(0o755)  # Bind-mount root is traversable by the official UID 1000.
     replace_env(env, {'TURNS_HOST': HOST, 'TURNS_PORT': '443', 'TURN_TTL': '86400', 'TURN_CREDENTIALS': secret,
         'JVB_ADVERTISE_IPS': '187.77.229.27,'+JVB_IP})
     command = ['docker', 'compose', '-p', 'jbfd-meet-test', '--env-file', str(env), '-f', str(ROOT/'docker-compose.yml'), '-f', str(ROOT/'test.override.yml'), '-f', str(override)]
     subprocess.run(command+['config', '--quiet'], check=True, cwd=ROOT)
     subprocess.run(command+['pull', 'turn'], check=True, cwd=ROOT)
-    subprocess.run(command+['up', '-d', '--no-deps', 'jvb', 'turn', 'prosody'], check=True, cwd=ROOT)
+    subprocess.run(command+['up', '-d', '--no-deps', '--force-recreate', 'jvb', 'turn', 'prosody'], check=True, cwd=ROOT)
     print(json.dumps({'environment': 'test', 'turnTLS': HOST+':443', 'relayPeer': 'Test JVB only', 'noPublishedTURNPorts': True, 'image': IMAGE}))
 
 
