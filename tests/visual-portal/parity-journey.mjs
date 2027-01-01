@@ -22,7 +22,7 @@ try{
   await frame.locator('.jf-career-hero-actions a').first().click();assert.equal(await frame.evaluate(()=>document.activeElement?.id),'vagas');
   const parentUrl=pre.url();await frame.getByRole('button',{name:'Lista',exact:true}).click();assert.equal(pre.url(),parentUrl,'Preview filters must not change the editor URL');
   await frame.getByRole('link',{name:'Ver vaga',exact:true}).click();await frame.locator('.public-vacancy h1').waitFor();assert.equal(await frame.locator('.public-vacancy h1').textContent(),'Pessoa de Produto');
-  await frame.getByRole('button',{name:'Candidatar-me',exact:true}).click();assert.equal(await frame.locator('dialog[open]').count(),1);await frame.locator('dialog[open]').getByRole('button',{name:'Fechar',exact:true}).click();await frame.locator('dialog[open]').waitFor({state:'hidden'});
+  await frame.getByRole('button',{name:'Candidatar-me',exact:true}).click();await frame.locator('dialog[open]').waitFor();assert.equal(await frame.locator('dialog[open]').count(),1);await frame.locator('dialog[open]').getByRole('button',{name:'Fechar',exact:true}).click();await frame.locator('dialog[open]').waitFor({state:'hidden'});
   await frame.getByRole('link',{name:'← Todas as vagas',exact:true}).click();await frame.locator('.jf-career-jobs article').waitFor();
   if(layout==='classico'&&[390,1200].includes(width)){await frame.evaluate(()=>scrollTo(0,0));await pre.screenshot({path:`${output}/preview-${width}-${theme}.png`,fullPage:false});}
   assert.deepEqual(errors,[]);cases++;await context.close();
