@@ -1,0 +1,33 @@
+name: Diagnóstico de rede Test
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/test-network-diagnostic.yml
+permissions: {}
+jobs:
+  connectivity:
+    name: Consultar conectividade pública Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Diagnosticar sem credenciais ou alterações
+        run: |
+          python3 - <<'PY'
+          import json, socket, urllib.request
+          result = {'readOnly': True}
+          for host in ['187.77.229.27', 'test.jobforged.com']:
+              try:
+                  with socket.create_connection((host, 22), timeout=10) as connection:
+                      connection.settimeout(5)
+                      banner = connection.recv(200).decode('ascii', errors='replace').strip()
+                      result[host] = {'tcp22': True, 'sshBanner': banner.startswith('SSH-')}
+              except OSError as error:
+                  result[host] = {'tcp22': False, 'errorType': type(error).__name__}
+          try:
+              with urllib.request.urlopen('https://test.jobforged.com/api/health', timeout=10) as response:
+                  result['https'] = {'status': response.status, 'health': json.load(response)}
+          except OSError as error:
+              result['https'] = {'errorType': type(error).__name__}
+          print(json.dumps(result))
+          PY
