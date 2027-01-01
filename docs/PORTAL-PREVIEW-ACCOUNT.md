@@ -27,3 +27,9 @@ Estados de visitante, candidato, equipe e plataforma estão disponíveis na pág
 Esta alteração não exige mudança de schema. A publicação usa exclusivamente o fluxo de `develop` para Test.
 
 Validação do cabeçalho e painel: `tests/visual-portal/profile-chrome.mjs` cobre quatro larguras (320–1280 px), dois temas, visitante, candidato, equipe e plataforma; também verifica tema bloqueado. A matriz de paridade confirma a mesma apresentação dentro do iframe e no documento público.
+
+## Diálogos e teclado móvel
+
+`WidgetDialog` usa `useDialogViewport` para acompanhar altura, largura e deslocamentos de VisualViewport no documento do componente. Modal, painel lateral e sheet cabem na área visível; resize, scroll do viewport e mudança de foco atualizam a geometria. O campo ou botão em foco é revelado pela rolagem interna do diálogo, preservando o rascunho e a posição da página. O cabeçalho fica compacto em altura reduzida; o rodapé permanece rolável quando necessário. Campos textuais móveis usam fonte mínima de 16 px, sem bloquear o zoom do usuário, e ações têm alvo mínimo de 44 px. A mesma implementação atende login, cadastro, recuperação e Perfil, inclusive as prévias em iframe.
+
+A validação automatizada simula teclados que reduzem só o viewport visual, incluindo offset vertical e horizontal, além de redimensionamento real da janela, rotação e foco por teclado. Essa simulação não equivale a abrir um teclado físico de iOS/Android em um dispositivo real. Referência da geometria: https://developer.mozilla.org/en-US/docs/Web/API/VisualViewport.
