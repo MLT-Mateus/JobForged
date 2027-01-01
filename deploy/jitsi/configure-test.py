@@ -5,12 +5,30 @@ Run from an immutable checkout of the approved commit on the VPS.
 Never prints secrets and has no Live target. Restart the app through its normal pipeline.
 """
 import argparse
+import hashlib
+import hmac
+import json
 import os
 from pathlib import Path
 import secrets
 import subprocess
+import time
+import urllib.request
 
 ROOT = Path('/opt/jbfd/meet-test')
+
+
+def require_idle(key):
+    count = subprocess.check_output(['docker', 'exec', 'supabase-db', 'psql', '-XAt', '-U', 'supabase_admin', '-d', 'postgres', '-c',
+        "select count(*) from app_private.company_meetings where status in ('waiting','active') and deleted_at is null"], text=True).strip()
+    if count != '0':
+        raise SystemExit('End/archive Test meetings before updating native room control')
+    ip = subprocess.check_output(['docker', 'inspect', '--format', '{{(index .NetworkSettings.Networks "jbfd-test-internal").IPAddress}}', 'jbfd-meet-test-prosody-1'], text=True).strip()
+    data = json.dumps(dict(operation='health', timestamp=int(time.time()), nonce=secrets.token_hex(16))).encode()
+    request = urllib.request.Request('http://'+ip+':5280/jbfd-control', data=data, headers={'Host': 'jbfd-meet-test-prosody', 'Content-Type': 'application/json', 'x-jbfd-signature': hmac.new(key.encode(), data, hashlib.sha256).hexdigest()})
+    with urllib.request.urlopen(request, timeout=5) as response:
+        if json.load(response)['activeConnections'] != 0:
+            raise SystemExit('Native Test connections are still active')
 
 
 def values(path):
@@ -42,9 +60,12 @@ def main():
         raise SystemExit('Unexpected environment')
     source = Path(__file__).resolve().with_name('mod_jbfd_control.lua')
     destination = ROOT / 'config/prosody/prosody-plugins-custom/mod_jbfd_control.lua'
+    key_file = ROOT / 'config/prosody/config/jbfd-control.key'
+    changed = destination.exists() and destination.read_bytes() != source.read_bytes()
+    if changed:
+        require_idle(key_file.read_text().strip())
     destination.write_bytes(source.read_bytes())
     destination.chmod(0o644)
-    key_file = ROOT / 'config/prosody/config/jbfd-control.key'
     if not key_file.exists():
         key_file.write_text(secrets.token_hex(32))
     key_file.chmod(0o644)  # Mounted under /config; the host parent remains root-only.
@@ -65,6 +86,9 @@ def main():
         command += ['-f', str(ROOT/'turn.override.yml')]
     subprocess.run(command+['config', '--quiet'], check=True, cwd=ROOT)
     subprocess.run(command+['up', '-d', 'prosody', 'jicofo', 'jvb'], check=True, cwd=ROOT)
+    if changed:
+        # Bind-mounted Lua changes alone do not make Compose reload the module.
+        subprocess.run(command+['restart', 'prosody'], check=True, cwd=ROOT)
     if args.configure_app:
         path = Path('/opt/jbfd/test/.env')
         current = values(path)

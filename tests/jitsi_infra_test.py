@@ -5,11 +5,32 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch, MagicMock
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('turn_setup', ROOT/'deploy/jitsi/setup-turn-test.py')
 turn = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(turn)
+control_spec = importlib.util.spec_from_file_location('control_setup', ROOT/'deploy/jitsi/configure-test.py')
+control_setup = importlib.util.module_from_spec(control_spec)
+control_spec.loader.exec_module(control_setup)
+
+
+class ControlUpdateTests(unittest.TestCase):
+    def test_native_reload_requires_both_empty_app_and_empty_provider(self):
+        with patch.object(control_setup.subprocess, 'check_output', return_value='1\n'), patch.object(control_setup.urllib.request, 'urlopen') as request:
+            with self.assertRaises(SystemExit):
+                control_setup.require_idle('a'*64)
+            request.assert_not_called()
+        for active in [1, 0]:
+            response = MagicMock()
+            response.__enter__.return_value.read.return_value = json.dumps({'activeConnections': active}).encode()
+            with patch.object(control_setup.subprocess, 'check_output', side_effect=['0\n', '192.0.2.1\n']), patch.object(control_setup.urllib.request, 'urlopen', return_value=response):
+                if active:
+                    with self.assertRaises(SystemExit):
+                        control_setup.require_idle('a'*64)
+                else:
+                    control_setup.require_idle('a'*64)
 
 
 class TurnTests(unittest.TestCase):
@@ -56,3 +77,4 @@ class TurnTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+

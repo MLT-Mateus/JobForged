@@ -115,3 +115,9 @@ Revalidar a disponibilidade e a arquitetura das imagens antes da promoção; nã
 6. Validar perfis, sessão/logout, entrada aprovada, mídia de rede externa, controle global, n8n e recuperação. Registrar os resultados e só então considerar Live habilitado. Nenhuma etapa deste documento constitui autorização de publicação Live.
 
 Referências: [Docker oficial](https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-docker/), [autenticação por token](https://jitsi.github.io/handbook/docs/devops-guide/token-authentication/), [IFrame API](https://jitsi.github.io/handbook/docs/dev-guide/dev-guide-iframe/), [HTTP Prosody](https://prosody.im/doc/developers/http), [configurações n8n](https://docs.n8n.io/workflows/settings/).
+
+### Cota compartilhada e atualização do controle
+
+O limite `MAX_BRIDGE_PARTICIPANTS` do Jicofo é por conferência. O módulo privado Prosody mantém uma reserva global de seis conexões humanas, somando as salas e a sala de espera. A reserva ocorre após a autorização do backend e sem operações assíncronas entre a contagem e a gravação; reentradas da mesma conexão não duplicam a reserva. Saída, desconexão e encerramento liberam a capacidade. O limite não representa homologação para seis vídeos HD: os ensaios usam mídia sintética 360p/15 fps e LastN 4.
+
+Alterações do Lua instalado pelo `configure-test.py` exigem ausência de reuniões abertas e de conexões nativas. O instalador recarrega somente o Prosody de Test, pois mudar o arquivo montado não provoca recarga automática pelo Compose. Executar fora de qualquer ensaio ou chamada; manter o override TURN existente.

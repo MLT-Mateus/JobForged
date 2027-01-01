@@ -7,7 +7,7 @@ local record = {companyId=company;revision=1;closed=false;protected=false;};
 local allow, after_request, control, lobby_works = true, nil, nil, true;
 package.preload['util.hashes'] = function() return {hmac_sha256=function() return string.rep('b',64); end;equals=function(a,b) return a==b; end;}; end;
 package.preload['util.stanza'] = function() return {error_reply=function() return {}; end;}; end;
-package.preload['util.jid'] = function() return {node=function(value) return value:match('^([^@]+)'); end;}; end;
+package.preload['util.jid'] = function() return {node=function(value) return value:match('^([^@]+)'); end;bare=function(value) return value:match('^([^/]+)'); end;}; end;
 package.preload['util.async'] = function() return {waiter=function() return function() end,function() end; end;}; end;
 package.preload['net.http'] = function() return {request=function(_, options, callback)
     requests=requests+1;
@@ -22,6 +22,7 @@ function module:require() return {is_admin=function(value) return value=='focus@
 function module:depends(key) if key=='muc' then return {get_room_from_jid=function() return room; end;}; end return {}; end
 function module:open_store() return {get=function() return record; end;set=function(_,_,value) record=value;return true; end;}; end
 function module:get_option_string(key) return key=='jbfd_application_host' and 'test.jobforged.com' or 'http://app.fixture/api/meetings/provider/admit'; end
+function module:get_option_number(_, default) return default; end
 function module:add_timer(_, callback) table.insert(timers,callback); end
 function module:hook(key, callback) hooks[key]=callback; end
 function module:provides(_, options) control=options.route.POST; end
@@ -54,4 +55,22 @@ assert(json.decode(open(true,1).body).protected==true,'Lobby not enabled');
 assert(json.decode(open(false,2).body).protected==true,'Late open request disabled the lobby');
 room.members=false;lobby_works=false;user.moderator=true;
 assert(guard(event)==true,'Guest admission remained possible when lobby activation failed');
+lobby_works=true;record.protected=false;room.members=false;
+local fixtures={event};
+local function participant(index)
+    local bare='qa'..index..'@auth.fixture';
+    return {origin={auth_token='fixture';jitsi_meet_context_user={meetingRevision=1;companyId=company;expiresAt=os.time()+120;ticketId='ticket-'..index;moderator=true;};send=function() sent=sent+1; end;};
+        room={jid=('jf'..string.rep(index%2==0 and 'c' or 'd',64))..'@muc.meet.test.jobforged.com';get_members_only=room.get_members_only;set_members_only=room.set_members_only;set_affiliation=function() end;};
+        stanza={attr={from=bare..'/resource'}};occupant={bare_jid=bare};};
+end
+for index=2,6 do local fixture=participant(index);assert(guard(fixture)==nil,'Shared budget rejected a free slot');fixtures[index]=fixture; end
+assert(guard(event)==nil,'Repeated creator/pre-join consumed a second slot');
+local seventh=participant(7);assert(guard(seventh)==true,'Seventh participant admitted across rooms');
+hooks['muc-occupant-joined'](fixtures[2]);hooks['muc-occupant-left'](fixtures[2]);
+assert(guard(seventh)==nil,'Leaving did not release shared capacity');
+fixtures[3].origin.destroyed=true;
+local eighth=participant(8);allow=false;assert(guard(eighth)==true,'Backend denial ignored at capacity boundary');allow=true;
+assert(guard(eighth)==nil,'Denied admission consumed capacity or destroyed origin was retained');
+assert(guard(participant(9))==true,'Lobby/pending admissions did not consume shared capacity');
 print('Prosody control: numeric scope, canonical callback, backend denial, concurrent end, monotonic lobby and creator authorization passed');
+print('Shared capacity: six across rooms, idempotent reservation, lobby budget, immediate leave, destroyed origin and denied admission passed');

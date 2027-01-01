@@ -15,6 +15,9 @@ assert(#key >= 64, 'Missing private control key');
 local store = assert(module:open_store('jbfd_rooms', 'keyval'));
 local nonces = {};
 local connections = {};
+-- The bridge's own limit is per conference. Reserve a shared budget here,
+-- including people waiting in the lobby, before completing native admission.
+local max_connections = math.max(1, math.min(12, module:get_option_number('jbfd_max_connections', 6)));
 local admission_url = assert(module:get_option_string('jbfd_admission_url'), 'Missing admission endpoint');
 local application_host = assert(module:get_option_string('jbfd_application_host'), 'Missing application hostname');
 assert(application_host == 'test.jobforged.com' or application_host == 'jobforged.com', 'Unexpected application hostname');
@@ -89,6 +92,33 @@ local function reject(event)
     return true;
 end
 
+local function active_connections()
+    local active = 0;
+    for real_jid, connection in pairs(connections) do
+        local current = read(connection.room);
+        if connection.origin.destroyed or not current or current.closed
+            or (not connection.entered and os.time()-connection.created>900) then
+            connections[real_jid] = nil;
+        else active = active + 1; end
+    end
+    return active;
+end
+
+local function reserve(event, name, user)
+    -- Called after the asynchronous backend check. Counting and reserving do
+    -- not yield, so two concurrent admissions cannot both take the last slot.
+    local active = active_connections();
+    local real_jid = event.stanza.attr.from;
+    local previous = connections[real_jid];
+    if previous and previous.origin == event.origin and previous.user.ticketId == user.ticketId then return true; end
+    if previous or active >= max_connections then
+        event.origin.send(st.error_reply(event.stanza, 'cancel', 'service-unavailable', 'Meeting capacity reached'));
+        return false;
+    end
+    connections[real_jid] = {origin=event.origin; user=user; room=name; created=os.time();};
+    return true;
+end
+
 local function guard(event, creating)
     if util.is_admin(event.stanza.attr.from) then return; end
     local name = jid.node(event.room.jid);
@@ -118,6 +148,8 @@ local function guard(event, creating)
         module:log('warn', 'JBFD admission denied after backend check: allowed=%s current=%s', tostring(allowed), tostring(record and not record.closed and record.revision == user_revision));
         return reject(event);
     end
+    if event.occupant and not protect(event.room, record.protected) then return reject(event); end
+    if not reserve(event, name, user) then return true; end
     if event.occupant and event.is_first_session ~= false then
         if moderator then
             event.room:set_affiliation(true, event.occupant.bare_jid, 'owner');
@@ -125,17 +157,25 @@ local function guard(event, creating)
             event.room:set_affiliation(true, event.occupant.bare_jid, 'member');
         end
     end
-    if event.occupant and not protect(event.room, record.protected) then return reject(event); end
-    connections[event.stanza.attr.from] = {origin=event.origin; user=user; room=name; created=os.time();};
 end
 module:hook('muc-room-pre-create', function(event) return guard(event, true); end, 100);
 module:hook('muc-occupant-pre-join', guard, 100);
 
 module:hook('muc-occupant-joined', function(event)
     local name = jid.node(event.room.jid);
+    for real_jid, connection in pairs(connections) do
+        if connection.room == name and jid.bare(real_jid) == event.occupant.bare_jid then connection.entered = true; end
+    end
     local record = read(name);
     if record and not record.closed and not record.startedAt and not util.is_admin(event.occupant.bare_jid) then
         record.startedAt = os.time(); save(name, record);
+    end
+end);
+
+module:hook('muc-occupant-left', function(event)
+    local name = jid.node(event.room.jid);
+    for real_jid, connection in pairs(connections) do
+        if connection.room == name and jid.bare(real_jid) == event.occupant.bare_jid then connections[real_jid] = nil; end
     end
 end);
 
@@ -187,9 +227,7 @@ local function handle(event)
     if nonces[payload.nonce] then return 409; end
     nonces[payload.nonce] = now + 65;
     if payload.operation == 'health' then
-        local active = 0;
-        for _, connection in pairs(connections) do if not connection.origin.destroyed then active = active + 1; end end
-        return {headers={content_type='application/json'}; body=json.encode({ok=true; protocol=1; activeConnections=active;});};
+        return {headers={content_type='application/json'}; body=json.encode({ok=true; protocol=1; activeConnections=active_connections(); maxConnections=max_connections;});};
     end
     if not valid_room(payload.room) then return 400; end
     local name = payload.room;
