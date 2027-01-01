@@ -38,7 +38,7 @@ def main():
         password = 'Jbfd9!'+secrets.token_urlsafe(24)
         request = urllib.request.Request('http://127.0.0.1:8210/auth/v1/admin/users',
             data=json.dumps({'email':email,'password':password,'email_confirm':True,
-                'user_metadata':{'qa_run':run,'account_type':'candidate' if kind == 'candidate' else 'isolated_meeting_qa'}}).encode(),
+                'user_metadata':{'qa_run':run}}).encode(),
             headers={'Content-Type':'application/json','apikey':key,'Authorization':'Bearer '+key})
         try:
             with urllib.request.urlopen(request, timeout=10) as response:
@@ -56,6 +56,9 @@ def main():
         sql += f"insert into public.companies(id,name) values ('{company}','QA Jitsi {run} · {'A' if i == 0 else 'B'}');\n"
     for account in accounts:
         if account['kind'] == 'candidate':
+            # Explicit private fixture, not a public signup or real legal consent.
+            sql += f"insert into public.candidate_accounts(user_id,full_name,origin_company_id,terms_revision,accepted_at) values ('{account['id']}','QA Jitsi candidate','{companies[0]}','isolated-qa-not-legal-consent',now());\n"
+            sql += f"update auth.users set raw_user_meta_data=raw_user_meta_data||'{{\"account_type\":\"candidate\"}}'::jsonb where id='{account['id']}';\n"
             continue
         member = str(uuid.uuid4())
         role = 'admin' if account['kind'] == 'restricted' else 'owner'
