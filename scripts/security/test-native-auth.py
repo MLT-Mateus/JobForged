@@ -686,6 +686,27 @@ def main():
         status,login_mfa=request(gateway,factor_path+'/verify',{'challenge_id':challenge['id'],'code':totp_code(public_factor['totp']['secret'])},login_token)
         assert status==200,'BackOffice login did not accept the existing authenticator'
         assert request(gateway,'/rest/v1/rpc/platform_read',{'section':'overview'},login_mfa['access_token'])[0]==200,'Recovered administrator could not access BackOffice'
+        # Account-wide revocation crosses independent native logins and gateway replicas.
+        logout_a=request(auth,'/token?grant_type=password',{'email':other,'password':password})[1]
+        logout_b=request(auth,'/token?grant_type=password',{'email':other,'password':password})[1]
+        lifecycle={'id':str(uuid.uuid4()),'cap_hash':secrets.token_hex(32),'origin':'https://portal.fixture.invalid','encrypted':'isolated-lifecycle-ciphertext'*3}
+        assert request(gateways[0][1],endpoint,{'operation':'create','payload':lifecycle},logout_a['access_token'])[0]==200
+        native_logout_sid=json.loads(base64.urlsafe_b64decode(logout_a['access_token'].split('.')[1]+'==='))['session_id']
+        old_refresh=sql("select refreshed_at from auth.sessions where id='"+native_logout_sid+"';")
+        status,presence=request(gateways[1][1],endpoint,{'operation':'status','payload':lifecycle})
+        assert status==200 and presence['active'],'Presence rejected an active native session'
+        assert sql("select refreshed_at from auth.sessions where id='"+native_logout_sid+"';")==old_refresh,'Presence extended inactivity'
+        receipt=secrets.token_hex(32)
+        status,outcome=request(gateways[0][1],endpoint,{'operation':'logout_all','payload':{**lifecycle,'receipt_hash':receipt,'expected_user':second}})
+        assert status==200 and outcome['revoked'],'Account logout was not committed'
+        for prior in (logout_a,logout_b):
+            assert request(gateways[1][1],'/auth/v1/user',token=prior['access_token'])[0]==401,'Independent login survived global logout'
+            refreshed=request(auth,'/token?grant_type=refresh_token',{'refresh_token':prior['refresh_token']})
+            if refreshed[0]==200:assert request(gateways[1][1],'/auth/v1/user',token=refreshed[1]['access_token'])[0]==401,'Native refresh bypassed global revocation'
+        assert request(gateways[1][1],endpoint,{'operation':'status','payload':lifecycle})==(200,None),'Presence retained a revoked identity'
+        receipt_reply=request(gateways[1][1],endpoint,{'operation':'logout_receipt','payload':{'origin':lifecycle['origin'],'receipt_hash':receipt}})
+        assert receipt_reply[0]==200 and receipt_reply[1]['userId']==second,'Committed logout could not be retried'
+        assert request(gateways[0][1],'/auth/v1/user',token=login_mfa['access_token'])[0]==200,'Global logout affected another user'
         print(json.dumps({'native_candidate_identity_and_isolation':True,'native_candidate_profile_and_alerts':True,'native_candidate_revocation':True,'native_password_login':True,'signed_jwt_rpc':True,'direct_select_denied':True,
             'native_password_policy':True,'recovery_link_single_use':True,'recovery_session_binding':True,'recovery_nonce_single_use':True,'revoked_jwt_denied':True,
             'refresh_cannot_bypass_revocation':True,'native_mfa_enrollment':True,'native_mfa_freshness':True,

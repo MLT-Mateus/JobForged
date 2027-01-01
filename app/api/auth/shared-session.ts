@@ -19,11 +19,13 @@ const decrypt=(record:BrowserSession)=>openSession<Credentials>(record.encrypted
 async function verifiedUser(access:string){const result=await requestAuth('user',undefined,access);if(result.response?.ok&&typeof result.payload?.id==='string')return result.payload as User;if(result.response?.status===401||result.response?.status===403)return null;throw new Error('Serviço de autenticação indisponível.');}
 export async function revokeBrowserSession(request:Pick<NextRequest,'headers'|'url'>){const key=sharedKey(request);return key?privateSession<boolean|null>('revoke',identity(request,key)):true}
 export async function resolveAuthSession(request:NextRequest,headers:Headers):Promise<{user:User;accessToken:string;refreshToken?:string}|null>{
- const key=sharedKey(request);
+ // Background business polling may inspect access but must never prolong inactivity.
+ const refreshAllowed=request.headers.get('x-jf-session-mode')!=='passive',key=sharedKey(request);
  if(key){
   for(let attempt=0;attempt<25;attempt++){
    const record=await readBrowserSession(request,key);if(!record){clearSessionCookies(headers);return null}const tokens=decrypt(record),user=await verifiedUser(tokens.access_token);
    if(user){if(user.id!==record.userId){clearSessionCookies(headers);return null}return {user,accessToken:tokens.access_token,refreshToken:tokens.refresh_token}}
+   if(!refreshAllowed)return null;
    const lease=randomUUID(),args={...identity(request,key),version:record.version,lease};
    if(!await privateSession<boolean>('lock',args)){await new Promise(resolve=>setTimeout(resolve,150));continue}
    try{
@@ -38,6 +40,7 @@ export async function resolveAuthSession(request:NextRequest,headers:Headers):Pr
  }
  const access=getCookie(request,'jf_auth_access'),refresh=getCookie(request,'jf_auth_refresh');if(!access&&!refresh)return null;if(!getSupabaseConfig())return null;
  let token=access||'',refreshToken=refresh||undefined,user=await verifiedUser(token);
+ if(!user&&!refreshAllowed)return null;
  if(!user&&refresh){const result=await requestAuth('token?grant_type=refresh_token',{refresh_token:refresh});if(result.response?.ok){const next=result.payload as Credentials;setSessionCookies(headers,next);token=next.access_token;refreshToken=next.refresh_token;user=await verifiedUser(token)}else if(![400,401,403].includes(result.response?.status||0))throw new Error('Serviço de autenticação indisponível.')}
  if(!user){clearSessionCookies(headers);return null}return {user,accessToken:token,refreshToken};
 }

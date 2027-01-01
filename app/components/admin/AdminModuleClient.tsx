@@ -1,4 +1,5 @@
 "use client";
+import {SessionPrivacyBoundary} from "../auth/SessionPrivacyBoundary";
 import {OperationalModule} from '../operations/OperationalModule';
 import {FinanceDemo} from '../operations/FinanceDemo';
 import {modulePermission,useCompanyAccess} from '../operations/access';
@@ -32,7 +33,8 @@ const nav = [
   ["Home","/app/home",House],["Dashboards","/app/dashboards",LayoutDashboard],["Vagas","/app/vagas",BriefcaseBusiness],["Filiais","/app/filiais",House],["Candidaturas","/app/candidaturas",UsersRound],["Agenda","/app/agenda",CalendarDays],["Personalização","/app/personalizacao",Palette],["Administradores","/app/administradores",ShieldCheck],["Financeiro","/app/financeiro",WalletCards],["Configurações","/app/configuracoes",Settings2],
 ] as const;
 
-export function AdminShell({ module, context, children }: { module: WorkspaceModule; context: {organization: AwaitedAdminContext["organization"]; user: Pick<AwaitedAdminContext["user"], "name" | "role" | "initials">}; children: ReactNode }) {
+export function AdminShell(props:Parameters<typeof AdminShellContent>[0]){return <SessionPrivacyBoundary><AdminShellContent {...props}/></SessionPrivacyBoundary>}
+function AdminShellContent({ module, context, children }: { module: WorkspaceModule; context: {organization: AwaitedAdminContext["organization"]; user: Pick<AwaitedAdminContext["user"], "name" | "role" | "initials">}; children: ReactNode }) {
   const router=useRouter();
   const auth=useCompanyAuthSession();
   const access=useCompanyAccess(auth.company?.id);
