@@ -117,7 +117,7 @@ def main():
             ENABLE_BREAKOUT_ROOMS='0', ENABLE_RECORDING='0', ENABLE_TRANSCRIPTIONS='0',
             ENABLE_LIVESTREAMING='0', ENABLE_WELCOME_PAGE='0', ENABLE_CLOSE_PAGE='0',
             ENABLE_LETSENCRYPT='0', DISABLE_HTTPS='1', ENABLE_HTTP_REDIRECT='0',
-            NGINX_WORKER_PROCESSES='1', DEFAULT_LANGUAGE='ptBR',
+            NGINX_WORKER_PROCESSES='1', DEFAULT_LANGUAGE='pt-BR',
             LOG_LEVEL='warn', RESTART_POLICY='unless-stopped',
         )
         env.write_text(''.join(f'{k}={v}\n' for k, v in settings.items()))
