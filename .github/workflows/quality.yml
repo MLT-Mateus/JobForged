@@ -51,6 +51,12 @@ jobs:
         run: bash scripts/security/test-database.sh
       - name: Testar política de limitação de requisições
         run: node --test services/security-gateway/test.mjs services/security-gateway/maintenance.test.mjs services/security-gateway/meetings.test.mjs tests/security-contracts.test.mjs
+      - name: Testar controle Jitsi no runtime oficial sem rede
+        run: >-
+          docker run --rm --network none --read-only --cap-drop ALL
+          --security-opt no-new-privileges --memory 128m --cpus 0.5
+          --entrypoint lua5.4 -v "$PWD:/work:ro" -w /work
+          ghcr.io/jitsi/prosody:stable-11653 tests/meetings-control.test.lua
       - name: Testar bloqueios do gate de backup e migrations
         run: |
           python3 tests/security_gate_test.py
