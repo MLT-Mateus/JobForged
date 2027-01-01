@@ -19,8 +19,8 @@ import urllib.request
 
 ROOT = Path('/opt/jbfd/meet-test')
 NETWORK = 'jbfd-meet-test-turn'
-SUBNET = '172.31.252.0/28'
-TURN_IP, JVB_IP = '172.31.252.2', '172.31.252.3'
+SUBNET = '192.168.240.0/28'
+TURN_IP, JVB_IP = '192.168.240.2', '192.168.240.3'
 HOST = 'turn.test.jobforged.com'
 IMAGE = 'coturn/coturn:4.19.2-r0-alpine@sha256:974824bdefa8759b7aa4508daf5066fdd9f5411e925055b6132fb2904aecca01'
 
@@ -168,3 +168,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+
