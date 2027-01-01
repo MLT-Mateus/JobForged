@@ -8,7 +8,7 @@ const metrics=()=>{
 };
 try{
  let cases=0;
- for(const theme of ['light','dark'])for(const layout of ['classico','equipe','vagas','essencial','panorama'])for(const width of [320,390,820,1200]){
+ if(process.env.JBFD_PARITY_SECTION!=='access')for(const theme of ['light','dark'])for(const layout of ['classico','equipe','vagas','essencial','panorama'])for(const width of [320,390,820,1200]){
   console.log(JSON.stringify({checking:{theme,layout,width}}));
   const context=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce',extraHTTPHeaders:{'x-jbfd-fixture':`parity-${theme}-${layout}-${width}`}}),pub=await context.newPage(),pre=await context.newPage();await pre.setViewportSize({width:1400,height:1000});
   context.setDefaultTimeout(15000);context.setDefaultNavigationTimeout(20000);const errors=[];for(const p of [pub,pre])p.on('pageerror',e=>errors.push(e.message));
@@ -26,10 +26,10 @@ try{
   if(layout==='classico'&&[390,1200].includes(width)){await frame.evaluate(()=>scrollTo(0,0));await pre.screenshot({path:`${output}/preview-${width}-${theme}.png`,fullPage:false});}
   assert.deepEqual(errors,[]);cases++;await context.close();
  }
- console.log(JSON.stringify({parityCases:cases,sharedJobs:true,sectionFocus:true,isolatedAccount:true,editorUrlPreserved:true}));
+ if(cases)console.log(JSON.stringify({parityCases:cases,sharedJobs:true,sectionFocus:true,isolatedAccount:true,editorUrlPreserved:true}));
  // Role-dependent shortcuts and a candidate's dedicated application tab.
  for(const role of ['guest','candidate','member','platform_admin'])for(const width of [320,1200]){
-  const context=await browser.newContext({viewport:{width,height:844},extraHTTPHeaders:{'x-jbfd-fixture':`role-${role}-${width}`,'x-jbfd-role':role}}),p=await context.newPage();await p.goto(origin+'/parity-test?mode=public',{waitUntil:'domcontentloaded'});await p.locator('.jf-career-jobs article').waitFor();await p.waitForFunction(()=>!document.querySelector('.jf-notification-trigger')?.disabled);
+  console.log(JSON.stringify({checkingRole:role,width}));const context=await browser.newContext({viewport:{width,height:844},extraHTTPHeaders:{'x-jbfd-fixture':`role-${role}-${width}`,'x-jbfd-role':role}});context.setDefaultTimeout(15000);context.setDefaultNavigationTimeout(20000);const p=await context.newPage();await p.goto(origin+'/parity-test?mode=public',{waitUntil:'domcontentloaded'});await p.locator('.jf-career-jobs article').waitFor();await p.waitForFunction(()=>!document.querySelector('.jf-notification-trigger')?.disabled);
   if(width<=400)await p.getByRole('button',{name:/Abrir menu/}).click();
   if(role==='guest'){await p.getByRole('button',{name:'Entrar',exact:true}).filter({visible:true}).first().click();await p.locator('dialog[open]').getByRole('link',{name:'Acessar painel empresarial'}).waitFor();}
   else{
@@ -41,6 +41,6 @@ try{
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);await p.screenshot({path:`${output}/account-${role}-${width}.png`});await context.close();
  }
  // A committed publication updates another tab, preserving an open dialog/draft.
- const context=await browser.newContext({viewport:{width:1200,height:844},extraHTTPHeaders:{'x-jbfd-fixture':'sync','x-jbfd-role':'candidate'}}),pub=await context.newPage(),editor=await context.newPage();await pub.goto(origin+'/parity-test?mode=public',{waitUntil:'domcontentloaded'});await editor.goto(origin+'/parity-test?panel=1',{waitUntil:'domcontentloaded'});await pub.getByRole('button',{name:/Meu espaço/}).first().click();await pub.locator('dialog[open]').getByLabel('Nome completo',{exact:true}).fill('Nome em edição');await editor.getByLabel('Título da página').fill('Publicação sincronizada');await editor.getByRole('button',{name:'Publicar exemplo',exact:true}).click();await pub.getByRole('heading',{name:'Publicação sincronizada',exact:true}).waitFor();assert.equal(await pub.locator('dialog[open]').getByLabel('Nome completo',{exact:true}).inputValue(),'Nome em edição');
+ const context=await browser.newContext({viewport:{width:1200,height:844},extraHTTPHeaders:{'x-jbfd-fixture':'sync','x-jbfd-role':'candidate'}}),pub=await context.newPage(),editor=await context.newPage();await pub.goto(origin+'/parity-test?mode=public',{waitUntil:'domcontentloaded'});await editor.goto(origin+'/parity-test?panel=1',{waitUntil:'domcontentloaded'});await pub.getByRole('button',{name:/Meu espaço/}).first().click();await pub.locator('dialog[open]').getByLabel('Nome completo',{exact:true}).fill('Nome em edição');await editor.getByLabel('Título da página').fill('Publicação sincronizada');await editor.getByRole('button',{name:'Publicar exemplo',exact:true}).click();await pub.bringToFront();await pub.getByRole('heading',{name:'Publicação sincronizada',exact:true}).waitFor();assert.equal(await pub.locator('dialog[open]').getByLabel('Nome completo',{exact:true}).inputValue(),'Nome em edição');
  await context.request.post(origin+'/api/fixture',{data:{failRefresh:true}});await pub.evaluate(()=>window.dispatchEvent(new Event('focus')));await pub.waitForTimeout(150);await pub.getByRole('heading',{name:'Publicação sincronizada',exact:true}).waitFor();console.log(JSON.stringify({roleCases:8,publishedTabSync:true,unsavedAccountPreserved:true,transientFailurePreserved:true}));await context.close();
 }finally{await browser.close()}
