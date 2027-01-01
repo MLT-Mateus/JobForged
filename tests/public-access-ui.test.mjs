@@ -16,3 +16,14 @@ test('account confirmation and invitation share the approved header and theme se
   const html=await response.text();assert.match(html,/auth-official-header/,path);assert.match(html,/jf-theme-selector/,path);assert.match(html,/auth-card/,path);
  }
 });
+
+
+test('portal workspace routes use the deployment origin and respect account roles',async()=>{
+ const {portalAccess}=await import('../app/lib/portal-access.ts');
+ const origin='https://test.jobforged.com';
+ assert.deepEqual(portalAccess(origin),{companyLoginUrl:origin+'/login?next=%2Fapp%2Fhome'});
+ assert.equal(portalAccess(origin,{role:'candidate'}).workspace,undefined);
+ assert.equal(portalAccess(origin,{role:'member'}).workspace,undefined);
+ for(const role of ['owner','admin','member'])assert.equal(portalAccess(origin,{role,company:{id:'fixture'}}).workspace.href,origin+'/app/home');
+ assert.equal(portalAccess(origin,{role:'platform_admin'}).workspace.href,origin+'/backoffice');
+});

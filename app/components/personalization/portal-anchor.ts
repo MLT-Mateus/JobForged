@@ -7,7 +7,7 @@ export function followPortalAnchor(event:MouseEvent<HTMLDivElement>){
  const target=event.currentTarget.querySelector<HTMLElement>('[id="'+link.hash.slice(1)+'"]');
  if(!target)return;
  event.preventDefault();const menu=link.closest('details');if(menu)menu.open=false;
- target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+ target.scrollIntoView({behavior:target.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
  if(!target.hasAttribute('tabindex')){target.tabIndex=-1;target.addEventListener('blur',()=>target.removeAttribute('tabindex'),{once:true})}
  target.focus({preventScroll:true});
 }
