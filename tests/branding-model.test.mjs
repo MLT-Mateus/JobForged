@@ -7,10 +7,22 @@ import {normalizeBrandingImage} from '../app/lib/branding-image.ts';
 import {publicNavigationHref} from '../app/components/ui/public-navigation.ts';
 import {resolvePortalTheme} from '../app/components/personalization/portal-theme.ts';
 import {menuDestinationError,sectionDestinations} from '../app/components/personalization/menu-destination.ts';
+import {portalActions,portalDestinationHref} from '../app/components/personalization/portal-actions.ts';
+
+test('section actions and banner destinations preserve defaults and validate visibility',()=>{
+ const d=brandingDefaults('fixture','Fixture');assert.equal(portalActions(d).primary,'#vagas');
+ d.portal.actions={primary:'#destaques',culture:'https://example.com/about',invitation:''};
+ d.banners[0].link='#convite';assert.equal(validateBranding(brandContent(d)),null);assert.equal(portalDestinationHref(d,'#convite'),'#convite');
+ d.portal.actions.primary='javascript:alert(1)';assert.ok(validateBranding(brandContent(d)));d.portal.actions.primary='#vagas';
+ d.banners[0].placement='Home';assert.ok(validateBranding(brandContent(d)));d.banners[0].placement='Portal';
+ d.banners[0].buttonText='x'.repeat(81);assert.ok(validateBranding(brandContent(d)));d.banners[0].buttonText='Saiba mais';
+ d.portal.presentation={showImage:true,imageAlt:'Equipe',showPhotoNotes:true,showHighlights:false,showCulture:true,showInvitation:false,jobsLayout:'cards'};
+ assert.equal(portalDestinationHref(d,'#convite'),undefined);assert.equal(portalDestinationHref(d,'#destaques'),undefined);assert.ok(validateBranding(brandContent(d)));
+});
 
 test('menu destinations are required and section choices only contain visible targets',()=>{
  const visible={culture:true,contact:true},hidden={culture:false,contact:false};
- assert.deepEqual(sectionDestinations(hidden).map(x=>x.value),['#vagas']);
+ assert.deepEqual(sectionDestinations(hidden).map(x=>x.value),['#inicio','#vagas']);
  for(const value of ['', ' ', '#', '#culturaa', 'javascript:alert(1)', 'https://', '/app/home'])assert.ok(menuDestinationError(value,visible),value);
  for(const value of ['#vagas','#cultura','#contato','https://example.com','/termos-servico'])assert.equal(menuDestinationError(value,visible),undefined,value);
  assert.ok(menuDestinationError('#cultura',hidden));assert.ok(menuDestinationError('#contato',hidden));

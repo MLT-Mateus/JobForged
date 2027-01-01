@@ -18,6 +18,22 @@ do $$declare config jsonb:=current_setting('jbfd.fixture_config')::jsonb;v bigin
 begin
  if public.read_company_branding()->>'companyId'<>'38000000-0000-0000-0000-000000000011' then raise exception 'wrong company';end if;
  -- Header/footer share a narrow section allowlist; persistence must keep it intact.
+ declare href text;candidate jsonb;projected jsonb;begin
+  foreach href in array array['#inicio','#destaques','#banners','#vagas','#cultura','#convite','#contato','https://example.com/about',''] loop
+   candidate:=jsonb_set(config,'{portal,actions}',jsonb_build_object('primary',href,'culture',href,'invitation',href));
+   candidate:=jsonb_set(candidate,'{banners,0,link}',to_jsonb(href));
+   perform public.write_company_branding('save_public',(public.read_company_branding()->>'version')::bigint,candidate);
+   projected:=public.read_public_company_portal(public.read_company_portal()->>'slug');
+   if projected#>>'{configuration,portal,actions,primary}' is distinct from href or projected#>>'{configuration,banners,0,link}' is distinct from href then raise exception 'interaction projection lost';end if;
+  end loop;
+  foreach href in array array['#missing','#','javascript:alert(1)','/app/home','https://test.jobforged.com/backoffice'] loop
+   candidate:=jsonb_set(config,'{portal,actions}',jsonb_build_object('primary',href,'culture','','invitation',''));
+   begin perform public.write_company_branding('save_public',(public.read_company_branding()->>'version')::bigint,candidate);raise exception 'unsafe section action accepted';exception when invalid_parameter_value then null;end;
+   candidate:=jsonb_set(config,'{banners,0,link}',to_jsonb(href));
+   begin perform public.write_company_branding('save_public',(public.read_company_branding()->>'version')::bigint,candidate);raise exception 'unsafe banner action accepted';exception when invalid_parameter_value then null;end;
+  end loop;
+  raise exception using errcode='ZX001',message='rollback isolated interaction roundtrip';
+ exception when sqlstate 'ZX001' then null;end;
  declare href text;candidate jsonb;begin
   foreach href in array array['#vagas','#cultura','#contato','https://test.jobforged.com/happyapp'] loop
    candidate:=jsonb_set(config,'{portal,footer,links}',jsonb_build_array(jsonb_build_object('label','Seção','href',href)));

@@ -218,4 +218,4 @@
 .jf-career-portal .jf-nav-link[aria-disabled="true"]{opacity:1;border-style:dashed}
 .jf-career-portal .jf-nav-link:not([aria-disabled="true"]):is(:hover,:focus-visible,:active){background:color-mix(in srgb,var(--jf-nav-link-interaction,var(--jf-ui-brand-strong)) 16%,var(--jf-nav-link-hover-bg,var(--jf-ui-brand-soft)));text-decoration:none}
 
-.jf-career-portal :is(#vagas,#cultura,#contato){scroll-margin-top:calc(var(--jf-ui-public-header-height,78px) + 16px)}
+.jf-career-portal :is(#inicio,#destaques,#banners,#vagas,#cultura,#convite,#contato){scroll-margin-top:calc(var(--jf-ui-public-header-height,78px) + 16px)}

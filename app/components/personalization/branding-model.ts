@@ -1,3 +1,4 @@
+import {portalActions} from './portal-actions.ts';
 import {menuDestinationError,menuSections} from './menu-destination.ts';
 import {isPublicDestination} from '../../../shared/public-link.mjs';
 import {contrast,foreground,blendColor,navigationColors,readableColor,sectionColors} from '../ui/color-contrast.ts';
@@ -108,7 +109,8 @@ export function brandingIssue(content:unknown):BrandingIssue|null {
   if(richTextPlain(c.portal.headline).length>90)return issue('portal.headline','Use até 90 caracteres no título principal.');
   if(c.portal.content)for(const [key,value] of Object.entries(c.portal.content))if(!(key in careerCopy)||typeof value!=='string'||value.length>4000)return issue('portal.content.'+key,'Revise os textos das seções.');
   for(const key of ['socialLinkedin','socialInstagram'] as const)if(c.portal[key]&&!safeBrandingLink(c.portal[key]))return issue(`portal.${key}`,'Use um endereço HTTPS válido.');
-  for(let i=0;i<c.banners.length;i++){const banner=c.banners[i];if(!richTextPlain(banner.title).trim()||richTextPlain(banner.title).length>100)return issue(`banners.${i}.title`,'Informe um nome interno com até 100 caracteres.');if(banner.link&&(!validContentLink(banner.link)||!isPublicDestination(banner.link)))return issue(`banners.${i}.link`,'Cole um endereço completo começando com https:// ou um caminho interno.');}
+  for(let i=0;i<c.banners.length;i++){const banner=c.banners[i];if(typeof banner.buttonText!=='string'||banner.buttonText.length>80)return issue(`banners.${i}.buttonText`,'Use até 80 caracteres no botão do banner.');if(!richTextPlain(banner.title).trim()||richTextPlain(banner.title).length>100)return issue(`banners.${i}.title`,'Informe um nome interno com até 100 caracteres.');if(banner.link){const error=menuDestinationError(banner.link,menuSections(c));if(error||banner.placement!=='Portal'&&banner.link.startsWith('#'))return issue(`banners.${i}.link`,error||'Use um link externo para banners do painel.');}}
+  if(c.portal.actions!==undefined){const actions=c.portal.actions;if(!actions||Object.keys(actions).sort().join(',')!=='culture,invitation,primary')return issue('portal.actions.primary','Revise os botões da página.');for(const [key,value] of Object.entries(actions)){if(typeof value!=='string')return issue('portal.actions.'+key,'Escolha um destino válido.');if(value){const error=menuDestinationError(value,menuSections(c));if(error)return issue('portal.actions.'+key,error)}}}
   if(c.portal.footer){const f=c.portal.footer;
    if(f.links.length>6)return issue('portal.footer.links.0.label','Use até seis links no rodapé.');
    for(let i=0;i<f.links.length;i++){const link=f.links[i];if(typeof link.label!=='string'||!richTextPlain(link.label).trim()||richTextPlain(link.label).length>60)return issue(`portal.footer.links.${i}.label`,'Informe um nome de até 60 caracteres.');const destinationError=menuDestinationError(link.href,menuSections(c));if(destinationError)return issue(`portal.footer.links.${i}.href`,destinationError);}
@@ -145,7 +147,7 @@ export function normalizeBrandingRichContent(input:unknown):unknown{
 
 /** Compare effective defaults, ignoring metadata, key order and absent legacy optional fields. */
 export function isDefaultBranding(value:Customization,companyName:string){
- const comparable=(row:Customization)=>{const c=brandContent(row);return normalizeBrandingRichContent({...c,portal:{...c.portal,chrome:portalChrome(row),navigation:portalMenu(row),footer:portalFooter(row),presentation:portalPresentation(row.portal),content:{...careerCopy,...row.portal.content}}})};
+ const comparable=(row:Customization)=>{const c=brandContent(row);return normalizeBrandingRichContent({...c,portal:{...c.portal,chrome:portalChrome(row),navigation:portalMenu(row),actions:portalActions(row),footer:portalFooter(row),presentation:portalPresentation(row.portal),content:{...careerCopy,...row.portal.content}}})};
  const stable=(v:unknown):string=>JSON.stringify(v,(_key,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.entries(item).sort(([a],[b])=>a.localeCompare(b))):item);
  return stable(comparable(value))===stable(comparable(brandingDefaults(value.organizationId,companyName)));
 }

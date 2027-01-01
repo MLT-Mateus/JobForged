@@ -1,4 +1,5 @@
 "use client";
+import {publicNavigationHref} from "../ui/public-navigation";
 import {useBrandingIcon} from '../ui/useBrandingIcon';
 import {useCompanyScrollbar} from './useCompanyScrollbar';
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
@@ -29,6 +30,6 @@ export function CompanyHomeBrand(){const value=useCompanyBranding(),theme=useCon
 export function CompanyHomeBanners(){
  const value=useCompanyBranding(),theme=useContext(ThemeContext),[index,setIndex]=useState(0),items=value?.banners.filter(b=>b.status==='Ativo'&&b.placement!=='Portal')||[],count=items.length;
  useEffect(()=>{if(count<2)return;const timer=setInterval(()=>setIndex(i=>(i+1)%count),7000);return()=>clearInterval(timer)},[count]);
- if(!value?.structure.showBanners||!count)return null;const banner=items[index%count];
- return <section className="home-banner" aria-label="Destaques da organização"><div className="home-banner-copy"><h2>{banner.title}</h2><p>{banner.description}</p>{banner.link&&<a href={banner.link}>{banner.buttonText}<ChevronRight/></a>}</div><div className="home-banner-art" aria-hidden="true"><BrandAsset src={banner.image||brandingLogo(value,theme)} alt=""/></div>{count>1&&<div className="home-banner-controls"><button aria-label="Banner anterior" onClick={()=>setIndex(i=>(i-1+count)%count)}><ChevronLeft/></button><span>{index%count+1}/{count}</span><button aria-label="Próximo banner" onClick={()=>setIndex(i=>(i+1)%count)}><ChevronRight/></button></div>}</section>;
+ if(!value?.structure.showBanners||!count)return null;const banner=items[index%count],href=banner.link&&!banner.link.startsWith('#')?publicNavigationHref(banner.link,false):undefined;
+ return <section className="home-banner" aria-label="Destaques da organização"><div className="home-banner-copy"><h2>{banner.title}</h2><p>{banner.description}</p>{href&&<a className="jf-action jf-action--primary" href={href} target={href.startsWith('https://')?'_blank':undefined} rel={href.startsWith('https://')?'noopener noreferrer':undefined}>{banner.buttonText}<ChevronRight/></a>}</div><div className="home-banner-art" aria-hidden="true"><BrandAsset src={banner.image||brandingLogo(value,theme)} alt=""/></div>{count>1&&<div className="home-banner-controls"><button aria-label="Banner anterior" onClick={()=>setIndex(i=>(i-1+count)%count)}><ChevronLeft/></button><span>{index%count+1}/{count}</span><button aria-label="Próximo banner" onClick={()=>setIndex(i=>(i+1)%count)}><ChevronRight/></button></div>}</section>;
 }
