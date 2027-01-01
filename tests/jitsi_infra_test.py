@@ -1,6 +1,8 @@
 """Security contracts for the generated TURN topology, without environment secrets."""
 import importlib.util
 import json
+import os
+import stat
 from pathlib import Path
 import subprocess
 import tempfile
@@ -20,6 +22,19 @@ brand_spec.loader.exec_module(brand_setup)
 
 
 class ControlUpdateTests(unittest.TestCase):
+    def test_branding_hook_survives_restrictive_installer_umask(self):
+        with tempfile.TemporaryDirectory() as folder:
+            destination = Path(folder)/'nginx'/'custom-meet.conf'
+            previous = os.umask(0o077)
+            try:
+                brand_setup.write_managed(destination, 'public configuration')
+            finally:
+                os.umask(previous)
+            self.assertEqual(destination.read_text(), 'public configuration')
+            if os.name != 'nt':
+                self.assertEqual(stat.S_IMODE(destination.parent.stat().st_mode), 0o755)
+                self.assertEqual(stat.S_IMODE(destination.stat().st_mode), 0o644)
+
     def test_official_branding_is_persistent_and_disables_only_native_knocking_sound(self):
         policy = json.loads((ROOT/'deploy/jitsi/branding-policy.json').read_text())
         config, interface, nginx = brand_setup.generated(policy)
