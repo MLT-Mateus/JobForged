@@ -22,7 +22,8 @@ export async function meetingRuntime(req,res,{allowed,upstream,pool,fetcher=fetc
 }
 
 /** Durable queue leases authorize one bounded worker call; no reusable public cron secret. */
-export function startMeetingTicker({pool,applicationUpstream,fetcher=fetch,interval=15000}){
+export function startMeetingTicker({pool,applicationUpstream,applicationHost,fetcher=fetch,interval=15000}){
+ if(!['test.jobforged.com','jobforged.com'].includes(applicationHost))throw Error('Unexpected meeting application host');
  let running=false,stopped=false;
  const tick=async()=>{
   if(running||stopped)return;running=true;
@@ -32,7 +33,7 @@ export function startMeetingTicker({pool,applicationUpstream,fetcher=fetch,inter
    const token=randomBytes(32).toString('hex'),hash=createHash('sha256').update(token).digest('hex');
    const lease=await pool.query("select app_private.meeting_runtime_v1('worker_issue',$1::jsonb) outcome",[JSON.stringify({hash})]);
    if(lease.rows[0]?.outcome!==true)return;
-   await fetcher(new URL('/api/internal/meetings/tick',applicationUpstream),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token}),redirect:'error',signal:AbortSignal.timeout(20000)});
+   await fetcher(new URL('/api/internal/meetings/tick',applicationUpstream),{method:'POST',headers:{'Content-Type':'application/json','x-forwarded-host':applicationHost,'x-forwarded-proto':'https'},body:JSON.stringify({token}),redirect:'error',signal:AbortSignal.timeout(20000)});
   }catch{/* An unconsumed lease expires; durable commands/events remain queued. No payload or credential logs. */}
   finally{running=false}
  };

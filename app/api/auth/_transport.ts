@@ -88,12 +88,13 @@ export async function requestAuth(path: string, body?: unknown, accessToken?: st
   return { configured: true as const, response, payload };
 }
 
-export async function requestDatabase(path: string, accessToken: string, body?: unknown, method?: "GET" | "POST") {
+export async function requestDatabase(path: string, accessToken: string, body?: unknown, method?: "GET" | "POST", signal?:AbortSignal) {
   const config = getSupabaseConfig();
   if (!config) return null;
   return fetch(`${config.url}/rest/v1/${path}`, {
     method: method ?? (body === undefined ? "GET" : "POST"),
     cache: "no-store",
+    ...(signal?{signal}:{}),
     headers: { apikey: config.anonKey, Authorization: `Bearer ${accessToken}`,
       ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
