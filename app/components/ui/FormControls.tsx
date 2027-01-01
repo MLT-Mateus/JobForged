@@ -901,6 +901,7 @@ type FileUploadFieldProps = FieldBaseProps & {
   emptyHint: string;
   variant?: "file" | "picture";
   onFileChange: (file: File | null) => void;
+  onSelectionAttempt?:()=>void;
 };
 
 export function FileUploadField({
@@ -912,7 +913,7 @@ export function FileUploadField({
   disabled = false,
   maxBytes,previewUrl,stored=false,onRemove,stateLabel,
   error,helpText,
-  onFileChange,
+  onFileChange,onSelectionAttempt,
   className = "",
 }: FileUploadFieldProps) {
   const inputId = useId();
@@ -921,6 +922,7 @@ export function FileUploadField({
   const dragDepth=useRef(0),messageId=inputId+'-message';
   function choose(files:File[]){
     if(disabled||!files.length)return;
+    onSelectionAttempt?.();
     if(files.length!==1){setUploadError('Envie um arquivo por vez.');return}
     if(!fileMatchesAccept(files[0],accept)){setUploadError('Formato não permitido. Confira os formatos indicados.');return}
     if(maxBytes&&files[0].size>maxBytes){setUploadError(`Envie um arquivo de até ${Math.round(maxBytes/1048576)} MB.`);return}

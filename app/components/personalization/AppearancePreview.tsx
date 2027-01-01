@@ -1,4 +1,5 @@
 "use client";
+import {ApplicationPreview} from '../operations/ApplicationPreview';
 import {useState} from 'react';
 import {ActionButton} from '../ui';
 import {PortalPresentation} from './PortalPresentation';
@@ -12,10 +13,10 @@ const exampleJob:PublicJob={id:'preview-only',title:'Exemplo de oportunidade',ar
 const sampleJobs=[exampleJob];
 /** Uses published components with draft branding. All account actions are isolated. */
 export function PreviewContent({surface,data,theme,onThemeChange,slug,onSurfaceChange}:{slug?:string;onSurfaceChange?:(surface:PreviewSurface)=>void;onThemeChange?:(theme:'light'|'dark')=>void;surface:PreviewSurface;data:Customization;theme:'light'|'dark'}){
- const [jobs,setJobs]=useState<PublicJob[]>([]),[selected,setSelected]=useState<PublicJob|null>(null),[loginRequest,setLoginRequest]=useState(0),[message,setMessage]=useState('');
+ const [jobs,setJobs]=useState<PublicJob[]>([]),[selected,setSelected]=useState<PublicJob|null>(null),[message,setMessage]=useState('');
  const companySlug=slug||'exemplo',changeTheme=onThemeChange??(()=>{}),job=selected??jobs[0]??exampleJob;
  const account=<PublicPortalAccount slug={companySlug} demo showDemoBadge={false} demoSignedIn={false} initialLogin={surface==='login'}/>;
  if(surface==='painel')return <CompanyPanelPreview data={data} theme={theme}/>;
- if(surface==='vaga')return <VacancyPresentation portal={data} job={job} slug={companySlug} theme={theme} onThemeChange={changeTheme} account={account} onBack={()=>onSurfaceChange?.('portal')} actions={<><section><div className="admin-actions"><ActionButton onClick={()=>setLoginRequest(n=>n+1)}>Candidatar-me</ActionButton><PublicPortalAccount showTrigger={false} slug={companySlug} demo showDemoBadge={false} demoSignedIn={false} openRequest={loginRequest}/></div></section><ActionButton variant="secondary" onClick={()=>setMessage('Na página publicada, este botão compartilha o endereço da vaga.')}>Compartilhar</ActionButton>{message&&<p role="status">{message}</p>}</>}/>;
+ if(surface==='vaga')return <VacancyPresentation portal={data} job={job} slug={companySlug} theme={theme} onThemeChange={changeTheme} account={account} onBack={()=>onSurfaceChange?.('portal')} actions={<><ApplicationPreview jobTitle={job.title} resumeRequired={job.resumeRequired??true}/><ActionButton variant="secondary" onClick={()=>setMessage('Na página publicada, este botão compartilha o endereço da vaga.')}>Compartilhar</ActionButton>{message&&<p role="status">{message}</p>}</>}/>;
  return <PortalPresentation data={data} slug={companySlug} theme={theme} onThemeChange={changeTheme} account={account} opportunities={<PublicJobs slug={companySlug} config={data} preview sampleJobs={slug?undefined:sampleJobs} onJobs={setJobs} onOpenVacancy={value=>{setSelected(value);onSurfaceChange?.('vaga')}}/>}/>;
 }
