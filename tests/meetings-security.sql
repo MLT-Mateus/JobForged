@@ -45,6 +45,13 @@ do $$declare a jsonb;t jsonb;payload jsonb;begin
  payload:=jsonb_build_object('room',current_setting('jbfd.meeting_room'),'revision',1,'known',true,'closed',false,'protected',false,'participants',0);
  a:=app_private.meeting_runtime_v1('observe',payload);
  if a->>'pending' is not null or a->>'status'<>'waiting' then raise exception 'provider acknowledgement';end if;
+ -- Do not inherit a previous pooled caller's claims. Valid native identity is
+ -- sufficient to recognize the organizer before anyone else joins.
+ perform set_config('request.jwt.claims','{}',true);perform set_config('request.jwt.claim.sub','',true);
+ t:=app_private.meeting_runtime_v1('public',jsonb_build_object('room',a->>'room'),'85000000-0000-4000-8000-000000000001',md5('85000000-0000-4000-8000-000000000001isolated-security-session')::uuid);
+ if t->>'ready'<>'true' or t->>'canModerate'<>'true' or t->>'organizer'<>'true' then raise exception 'organizer page is trapped before native admission';end if;
+ t:=app_private.meeting_runtime_v1('public',jsonb_build_object('room',a->>'room'),'85000000-0000-4000-8000-000000000002',md5('85000000-0000-4000-8000-000000000002isolated-security-session')::uuid);
+ if t->>'ready'='true' or t->>'canModerate'='true' or t->>'organizer'='true' then raise exception 'foreign owner claimed meeting';end if;
  begin perform app_private.meeting_runtime_v1('ticket',jsonb_build_object('room',a->>'room','name','Guest'));raise exception 'private guest';exception when insufficient_privilege then null;end;
  t:=app_private.meeting_runtime_v1('ticket',jsonb_build_object('room',a->>'room','name','Ignored name'),'85000000-0000-4000-8000-000000000001',md5('85000000-0000-4000-8000-000000000001isolated-security-session')::uuid);
  if t->>'moderator'<>'true' or t->>'name'<>'Owner fixture' then raise exception 'moderator claim';end if;
@@ -108,6 +115,10 @@ do $$declare a jsonb;begin
  a:=public.company_meetings_v1()->'items'->0;
  perform public.company_meetings_v1('archive',(a->>'id')::uuid,expected_version=>(a->>'version')::bigint);
  if jsonb_array_length(public.company_meetings_v1()->'items')<>0 then raise exception 'archive unavailable';end if;
+ a:=public.company_meetings_v1()->'history'->0;
+ if a->>'id'<>current_setting('jbfd.meeting_id') or a->>'archivedAt' is null then raise exception 'archived history lost';end if;
+ a:=public.company_meetings_v1('create',document=>' {"name":"Private interview","description":"Same title new session","duration":30,"scheduledAt":null,"access":"company"}',request_key=>gen_random_uuid());
+ if a->>'room'=current_setting('jbfd.meeting_room') then raise exception 'new session reused historical room';end if;
 end$$;
 reset role;
 do $$begin

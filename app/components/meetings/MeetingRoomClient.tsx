@@ -1,5 +1,7 @@
 "use client";
 import {useCallback,useEffect,useRef,useState} from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
 import {ActionButton,InlineNotice,Panel,StatusBadge,TextField,ThemeSelector,WorkspaceState} from '../ui';
 import {useCompanyAuthSession} from '../auth/auth-service';
 import {CandidateBrand,CandidateIdentity,useCandidateBrand} from '../personalization/CandidateBrand';
@@ -11,7 +13,7 @@ import {meetingLabels,meetingIsFinal,meetingPath,type PublicMeeting} from './mee
 import './meetings.css';
 export type MeetingTicketResponse={host:string;room:string;jwt:string;name:string;moderator:boolean;expiresAt:number};
 type MeetingDetails=PublicMeeting&{slug?:string;configuration:Customization|null};
-export default function MeetingRoomClient({room,initialLogin=false}:{room:string;initialLogin?:boolean}){
+export default function MeetingRoomClient({room,initialLogin=false,autoJoin=false}:{room:string;initialLogin?:boolean;autoJoin?:boolean}){
  const [details,setDetails]=useState<MeetingDetails|null>(null),[error,setError]=useState(''),[reload,setReload]=useState(0);
  useEffect(()=>{
   let active=true,request:AbortController|null=null;
@@ -21,15 +23,15 @@ export default function MeetingRoomClient({room,initialLogin=false}:{room:string
  },[room,reload]);
  if(!details)return <main className="jf-meeting-entry"><WorkspaceState kind={error?'error':'loading'} title={error||'Conferindo videochamada...'} action={error?<ActionButton onClick={()=>setReload(x=>x+1)}>Tentar novamente</ActionButton>:undefined}/></main>;
  const branding=details.configuration??brandingDefaults('meeting:'+details.companyId,details.companyName);
- return <CandidateBrand data={branding} home={details.slug?'/'+details.slug:'/'} slug={details.slug}><MeetingRoom details={details} error={error} initialLogin={initialLogin} onRefresh={()=>setReload(x=>x+1)}/></CandidateBrand>;
+ return <CandidateBrand data={branding} home={details.slug?'/'+details.slug:'/'} slug={details.slug}><MeetingRoom details={details} error={error} initialLogin={initialLogin} autoJoin={autoJoin} onRefresh={()=>setReload(x=>x+1)}/></CandidateBrand>;
 }
-function MeetingRoom({details,error,onRefresh,initialLogin}:{details:MeetingDetails;error:string;onRefresh:()=>void;initialLogin:boolean}){
+function MeetingRoom({details,error,onRefresh,initialLogin,autoJoin}:{details:MeetingDetails;error:string;onRefresh:()=>void;initialLogin:boolean;autoJoin:boolean}){
  const auth=useCompanyAuthSession(),brand=useCandidateBrand(),[name,setName]=useState(''),[ticket,setTicket]=useState<MeetingTicketResponse|null>(null),[busy,setBusy]=useState(false),[joinError,setJoinError]=useState(''),[left,setLeft]=useState(false),[accountRequest,setAccountRequest]=useState(0);
- const pending=useRef(false),controller=useRef<AbortController|null>(null);
+ const pending=useRef(false),attempted=useRef(false),controller=useRef<AbortController|null>(null);
  const leave=useCallback((reason?:string)=>{setTicket(null);setLeft(true);setJoinError(reason??'')},[]);
  useEffect(()=>()=>controller.current?.abort(),[]);
  const closed=meetingIsFinal(details);
- async function join(){
+ const join=useCallback(async()=>{
   if(pending.current)return;pending.current=true;setBusy(true);setJoinError('');setTicket(null);controller.current?.abort();const request=new AbortController();controller.current=request;
   try{
    const response=await fetch('/api/meetings/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:details.room,name:name.trim()||auth.fullName||'Participante'}),signal:request.signal});
@@ -37,19 +39,20 @@ function MeetingRoom({details,error,onRefresh,initialLogin}:{details:MeetingDeta
    if(!/^meet(?:\.test)?\.jobforged\.com$/.test(data.host)||data.room!==details.room||typeof data.jwt!=='string')throw Error('A sala não pôde ser validada.');
    setTicket(data);setLeft(false);
   }catch(e){if(!request.signal.aborted)setJoinError((e as Error).message)}finally{if(!request.signal.aborted){setBusy(false);pending.current=false}}
- }
+ },[details.room,name,auth.fullName]);
+ useEffect(()=>{if(autoJoin&&details.canModerate&&details.ready&&!closed&&!ticket&&!left&&!attempted.current){attempted.current=true;void join()}},[autoJoin,details.canModerate,details.ready,closed,ticket,left,join]);
  const account=details.slug?<PublicPortalAccount slug={details.slug} initialLogin={initialLogin} showTrigger={false} openRequest={accountRequest} onAuthenticated={onRefresh}/>:null;
- return <main className="jf-meeting-entry jf-touch-controls">
-  <header className="jf-meeting-entry__header"><CandidateIdentity/><div>{!auth.authenticated&&brand?.data.theme.allowSwitch&&brand.changeTheme&&<ThemeSelector theme={brand.theme} onChange={brand.changeTheme}/>}<a className="jf-action jf-action--quiet" href={details.slug?'/'+details.slug:'/'}>{details.slug?'Página da empresa':'JobForged'}</a>{account?<ActionButton variant="secondary" onClick={()=>setAccountRequest(x=>x+1)}>{auth.authenticated?'Perfil':'Entrar'}</ActionButton>:<a className="jf-action jf-action--secondary" href={auth.authenticated?(auth.platformAdmin?'/backoffice':auth.role==='candidate'?'/candidato':'/app/videochamadas'):'/login?next='+encodeURIComponent(meetingPath(details.room))}>{auth.authenticated?'Meu painel':'Entrar'}</a>}</div></header>
+ return <main className={`jf-meeting-entry jf-touch-controls${ticket&&!closed?' jf-meeting-entry--immersive':''}`}>
+  <header className="jf-meeting-entry__header">{ticket&&!closed?<><Link className="jf-meeting-platform" href="/" aria-label="JobForged"><Image src="/brand/jobforged-symbol.svg" alt="" width={28} height={28}/><strong>JobForged</strong></Link><h1 className="jf-meeting-title">{details.name}</h1><a className="jf-action jf-action--quiet" href={auth.authenticated?(auth.role==='candidate'?'/candidato':auth.platformAdmin?'/backoffice':'/app/videochamadas'):details.slug?'/'+details.slug:'/'}>{auth.authenticated?'Meu painel':'Página inicial'}</a></>:<><CandidateIdentity/><div>{!auth.authenticated&&brand?.data.theme.allowSwitch&&brand.changeTheme&&<ThemeSelector theme={brand.theme} onChange={brand.changeTheme}/>}<a className="jf-action jf-action--quiet" href={details.slug?'/'+details.slug:'/'}>{details.slug?'Página da empresa':'JobForged'}</a>{account?<ActionButton variant="secondary" onClick={()=>setAccountRequest(x=>x+1)}>{auth.authenticated?'Perfil':'Entrar'}</ActionButton>:<a className="jf-action jf-action--secondary" href={auth.authenticated?(auth.platformAdmin?'/backoffice':auth.role==='candidate'?'/candidato':'/app/videochamadas'):'/login?next='+encodeURIComponent(meetingPath(details.room))}>{auth.authenticated?'Meu painel':'Entrar'}</a>}</div></>}</header>
   {account}
-  {error&&<InlineNotice tone="danger">Não foi possível atualizar a reunião. {error}</InlineNotice>}
-  {ticket&&!closed?<><h1>{details.name}</h1><VideoConferenceFrame key={ticket.jwt} ticket={ticket} title={details.name} onLeft={leave} onRetry={()=>void join()}/></>:<Panel className="jf-meeting-entry__content"><StatusBadge tone={closed?'neutral':details.ready?'positive':'info'}>{meetingLabels[details.status]}</StatusBadge><h1>{details.name}</h1>
+  {error&&(!ticket||closed)&&<InlineNotice tone="danger">Não foi possível atualizar a reunião. {error}</InlineNotice>}
+  {ticket&&!closed?<VideoConferenceFrame key={ticket.jwt} ticket={ticket} title={details.name} onLeft={leave} onRetry={()=>void join()}/>:<Panel className="jf-meeting-entry__content"><StatusBadge tone={closed?'neutral':details.ready?'positive':'info'}>{meetingLabels[details.status]}</StatusBadge><h1>{details.name}</h1>
    {closed?<p>Esta reunião foi {details.status==='cancelled'?'cancelada':'encerrada'}. O acesso à sala está bloqueado. Entre em contato com o organizador para uma nova reunião.</p>:<>
     {left&&<InlineNotice>Você saiu da chamada. A reunião pode continuar para os demais participantes.</InlineNotice>}
     {details.scheduledAt&&<p>Agendada para {new Date(details.scheduledAt).toLocaleString('pt-BR',{dateStyle:'long',timeStyle:'short'})}.</p>}
-    <p>{details.access==='company'?'Esta sala é restrita à equipe autorizada da empresa. Entre com sua conta empresarial para continuar.':'Você está entrando como convidado. Informe seu nome e aguarde a aprovação do moderador na sala de espera.'}</p>
+    <p>{details.canModerate?'Você tem autorização para organizar esta chamada. Sua entrada será direta, com controles de moderação.':details.access==='company'?'Esta sala é restrita à equipe autorizada da empresa. Entre com sua conta empresarial para continuar.':'Você está entrando como convidado. Informe seu nome e aguarde a aprovação do moderador na sala de espera.'}</p>
     {!details.ready&&<InlineNotice>{details.access==='company'&&!auth.authenticated?'Entre com sua conta da empresa.':'Aguarde o organizador preparar a sala. Esta página é atualizada automaticamente.'}</InlineNotice>}
-    {details.ready&&<form className="jf-workspace-stack" onSubmit={e=>{e.preventDefault();void join()}}><TextField label="Seu nome" autoComplete="name" value={name||auth.fullName||''} onChange={e=>setName(e.target.value)} minLength={2} maxLength={80} required placeholder="Digite seu nome..." disabled={busy}/>{joinError&&<InlineNotice tone="danger">{joinError}</InlineNotice>}<ActionButton type="submit" disabled={busy}>{busy?'Preparando entrada...':left?'Entrar novamente':details.access==='approval'?'Continuar para a sala de espera':'Entrar na videochamada'}</ActionButton></form>}
+    {details.ready&&<form className="jf-workspace-stack" onSubmit={e=>{e.preventDefault();void join()}}>{!details.canModerate&&<TextField label="Seu nome" autoComplete="name" value={name||auth.fullName||''} onChange={e=>setName(e.target.value)} minLength={2} maxLength={80} required placeholder="Digite seu nome..." disabled={busy}/>} {joinError&&<InlineNotice tone="danger">{joinError}</InlineNotice>}<ActionButton type="submit" disabled={busy}>{busy?'Preparando entrada...':left?'Entrar novamente':details.canModerate?'Entrar como organizador':details.access==='approval'?'Continuar para a sala de espera':'Entrar na videochamada'}</ActionButton></form>}
     {details.duration!==null&&<p className="jf-field__help">Duração prevista: {details.duration} minutos. A chamada não será encerrada automaticamente.</p>}
     <p className="jf-field__help">Confira sua câmera e seu microfone antes de entrar. A gravação e a transcrição não estão habilitadas.</p>
    </>}
