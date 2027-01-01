@@ -160,11 +160,12 @@ def main():
     custom.chmod(0o644)
     custom.parent.chmod(0o755)  # Bind-mount root is traversable by the official UID 1000.
     replace_env(env, {'TURNS_HOST': HOST, 'TURNS_PORT': '443', 'TURN_TTL': '86400', 'TURN_CREDENTIALS': secret,
+        'MAX_PARTICIPANTS': '6', 'MAX_BRIDGE_PARTICIPANTS': '6',
         'JVB_ADVERTISE_IPS': '187.77.229.27,'+JVB_IP})
     command = ['docker', 'compose', '-p', 'jbfd-meet-test', '--env-file', str(env), '-f', str(ROOT/'docker-compose.yml'), '-f', str(ROOT/'test.override.yml'), '-f', str(override)]
     subprocess.run(command+['config', '--quiet'], check=True, cwd=ROOT)
     subprocess.run(command+['pull', 'turn'], check=True, cwd=ROOT)
-    subprocess.run(command+['up', '-d', '--no-deps', '--force-recreate', 'jvb', 'turn', 'prosody'], check=True, cwd=ROOT)
+    subprocess.run(command+['up', '-d', '--no-deps', '--force-recreate', 'jvb', 'turn', 'prosody', 'jicofo'], check=True, cwd=ROOT)
     print(json.dumps({'environment': 'test', 'turnTLS': HOST+':443', 'relayPeer': 'Test JVB only', 'noPublishedTURNPorts': True, 'image': IMAGE}))
 
 

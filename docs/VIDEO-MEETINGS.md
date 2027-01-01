@@ -10,8 +10,8 @@ O módulo é independente da Agenda. Não envia e-mail, convite automático ou n
 - Criar ou agendar usa modal. Duração é uma estimativa. Agendamento e edição preservam a sala; depois de preparar uma sala, alterações ficam limitadas às ações operacionais disponíveis.
 - Iniciar prepara o acesso; não implica presença real. Em andamento depende de ocupação observada no Prosody. Sair ou fechar a aba não encerra a reunião para todos.
 - Encerrar/cancelar bloqueia novas admissões imediatamente. O estado final só é registrado após confirmação do controle do Prosody. Falhas mantêm o comando pendente e o worker o repete. Arquivar exige estado final e preserva histórico.
-- Limites iniciais conservadores: duas salas abertas no ambiente; até doze pessoas por sala; até quinhentos registros não arquivados por empresa. Rever capacidade com teste de carga antes de ampliar; limites não são garantia de simultaneidade para toda combinação de dispositivos/redes.
-- A ponte de Test admite até doze participantes no total, distribuídos entre as salas. A política do servidor limita cada receptor a quatro fontes de vídeo remotas; a interface acompanha esse orçamento e habilita adaptação. Áudio/presença dos demais permanecem disponíveis. Não prometer doze vídeos HD simultâneos nem duas salas de doze nesta VPS compartilhada.
+- Limites operacionais conservadores: duas salas abertas, até seis pessoas no total do ambiente e até quinhentos registros não arquivados por empresa. O ensaio de doze não completou a validação sustentada de cliente; o limite inicialmente configurado foi reduzido. Não considerar doze homologados apenas porque a ponte registrou a presença dos participantes.
+- A política do servidor limita cada receptor a quatro fontes de vídeo remotas; a interface acompanha esse orçamento e habilita adaptação. Áudio/presença dos demais permanecem disponíveis. Ampliar a capacidade exige novo ensaio com gerador separado e homologação, sem assumir doze vídeos HD nem duas salas de seis simultâneas nesta VPS compartilhada.
 
 ## Infraestrutura separada
 
