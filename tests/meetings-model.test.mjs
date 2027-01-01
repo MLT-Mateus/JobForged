@@ -3,6 +3,22 @@ import test from 'node:test';
 import {isMeetingRoom,meetingIsFinal,meetingIsFresh,validateMeetingDraft} from '../app/components/meetings/meeting-model.ts';
 import {safeReturnPath} from '../app/components/system/safe-return.ts';
 import {meetingConnectionMessage} from '../app/components/meetings/meeting-media.ts';
+import {createKnockNotifier,meetingDeviceMessage,meetingExperienceConfig} from '../app/components/meetings/meeting-experience.ts';
+
+test('native lobby attention is deduplicated and device errors never expose raw details',()=>{
+ const seen=[],notify=createKnockNotifier(id=>seen.push(id));
+ assert.equal(notify({participant:{id:'guest-1'}}),true);
+ assert.equal(notify({participant:{id:'guest-1',name:'Changed name'}}),false);
+ assert.equal(notify({participant:{id:'guest-2'}}),true);
+ for(const event of [null,{}, {participant:{id:4}}])assert.equal(notify(event),false);
+ assert.deepEqual(seen,['guest-1','guest-2']);
+ assert.equal(meetingExperienceConfig.prejoinConfig.enabled,false);
+ assert.ok(meetingExperienceConfig.disabledSounds.includes('KNOCKING_PARTICIPANT_SOUND'));
+ for(const code of ['NotAllowedError','gum.permission_denied'])assert.match(meetingDeviceMessage('camera',{type:code,message:'private token'}),/bloqueado ou revogado/);
+ assert.match(meetingDeviceMessage('microphone',{type:'NotFoundError'}),/Nenhum dispositivo/);
+ assert.match(meetingDeviceMessage('camera',{type:'NotReadableError'}),/outro aplicativo/);
+ assert.doesNotMatch(meetingDeviceMessage('camera',{message:'private token'}),/private token/);
+});
 
 test('native connection failures have safe actionable copy for nested and flat events',()=>{
  for(const value of [{error:{name:'conference.iceFailed',message:'private token'}},{name:'connection.iceFailed',credentials:'private token'}]){

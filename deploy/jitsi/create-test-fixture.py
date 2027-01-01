@@ -54,6 +54,7 @@ def main():
     sql = 'begin;\n'
     for i, company in enumerate(companies):
         sql += f"insert into public.companies(id,name) values ('{company}','QA Jitsi {run} · {'A' if i == 0 else 'B'}');\n"
+        sql += f"update public.company_portals set is_public=false where company_id='{company}';\n"
     for account in accounts:
         if account['kind'] == 'candidate':
             # Explicit private fixture, not a public signup or real legal consent.

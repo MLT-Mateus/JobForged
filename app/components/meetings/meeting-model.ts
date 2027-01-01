@@ -1,8 +1,8 @@
 export type MeetingStatus='scheduled'|'waiting'|'active'|'ended'|'cancelled';
-export type Meeting={id:string;companyId:string;name:string;description:string;room:string;createdBy:string;createdAt:string;scheduledAt:string|null;duration:number|null;access:'company'|'approval';status:MeetingStatus;startedAt:string|null;endedAt:string|null;updatedAt:string;version:number;revision:number;pending:'open'|'end'|'cancel'|'protect'|null;providerCheckedAt:string|null;providerError:boolean;participants:number};
+export type Meeting={archivedAt?:string|null;id:string;companyId:string;name:string;description:string;room:string;createdBy:string;createdAt:string;scheduledAt:string|null;duration:number|null;access:'company'|'approval';status:MeetingStatus;startedAt:string|null;endedAt:string|null;updatedAt:string;version:number;revision:number;pending:'open'|'end'|'cancel'|'protect'|null;providerCheckedAt:string|null;providerError:boolean;participants:number};
 export type MeetingDraft={name:string;description:string;scheduledAt:string|null;duration:number|null;access:'company'|'approval'};
-export type MeetingDirectory={items:Meeting[];integration:{pending:number;failed:number};enabled:boolean;providerAvailable:boolean;automationEnabled:boolean};
-export type PublicMeeting={name:string;companyName:string;companyId:string;room:string;status:MeetingStatus;access:'company'|'approval';ready:boolean;scheduledAt:string|null;duration:number|null};
+export type MeetingDirectory={items:Meeting[];history?:Meeting[];integration:{pending:number;failed:number};enabled:boolean;providerAvailable:boolean;automationEnabled:boolean};
+export type PublicMeeting={name:string;companyName:string;companyId:string;room:string;status:MeetingStatus;access:'company'|'approval';ready:boolean;canModerate?:boolean;organizer?:boolean;scheduledAt:string|null;duration:number|null};
 export const meetingLabels:Record<MeetingStatus,string>={scheduled:'Agendada',waiting:'Aguardando início',active:'Em andamento',ended:'Encerrada',cancelled:'Cancelada'};
 export const isMeetingRoom=(value:unknown):value is string=>typeof value==='string'&&/^jf[a-f0-9]{64}$/.test(value);
 export const meetingIsFinal=(meeting:Pick<Meeting,'status'>)=>meeting.status==='ended'||meeting.status==='cancelled';

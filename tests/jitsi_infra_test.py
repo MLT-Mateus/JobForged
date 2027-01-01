@@ -14,9 +14,26 @@ spec.loader.exec_module(turn)
 control_spec = importlib.util.spec_from_file_location('control_setup', ROOT/'deploy/jitsi/configure-test.py')
 control_setup = importlib.util.module_from_spec(control_spec)
 control_spec.loader.exec_module(control_setup)
+brand_spec = importlib.util.spec_from_file_location('brand_setup', ROOT/'deploy/jitsi/branding-test.py')
+brand_setup = importlib.util.module_from_spec(brand_spec)
+brand_spec.loader.exec_module(brand_setup)
 
 
 class ControlUpdateTests(unittest.TestCase):
+    def test_official_branding_is_persistent_and_disables_only_native_knocking_sound(self):
+        policy = json.loads((ROOT/'deploy/jitsi/branding-policy.json').read_text())
+        config, interface, nginx = brand_setup.generated(policy)
+        self.assertEqual(policy['config']['disabledSounds'], ['KNOCKING_PARTICIPANT_SOUND'])
+        self.assertFalse(policy['config']['prejoinConfig']['enabled'])
+        self.assertEqual(policy['interface']['APP_NAME'], 'JobForged')
+        self.assertFalse(policy['interface']['SHOW_JITSI_WATERMARK'])
+        self.assertIn('dynamicBrandingUrl', config)
+        self.assertIn('Object.assign(interfaceConfig,', interface)
+        self.assertIn('location = /title.html', nginx)
+        self.assertIn('/run/web/config/jbfd-assets/', nginx)
+        self.assertNotIn('sub_filter', nginx)
+        self.assertNotIn('proxy_pass', nginx)
+
     def test_native_reload_requires_both_empty_app_and_empty_provider(self):
         with patch.object(control_setup.subprocess, 'check_output', return_value='1\n'), patch.object(control_setup.urllib.request, 'urlopen') as request:
             with self.assertRaises(SystemExit):

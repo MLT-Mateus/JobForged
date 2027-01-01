@@ -1,0 +1,54 @@
+{
+  "interface": {
+    "MOBILE_APP_PROMO": false,
+    "SHOW_PROMOTIONAL_CLOSE_PAGE": false,
+    "APP_NAME": "JobForged",
+    "NATIVE_APP_NAME": "JobForged",
+    "SHOW_POWERED_BY": false,
+    "SETTINGS_SECTIONS": [
+      "devices",
+      "language",
+      "moderator",
+      "profile",
+      "sounds"
+    ],
+    "SHOW_BRAND_WATERMARK": false,
+    "JITSI_WATERMARK_LINK": "",
+    "PROVIDER_NAME": "JobForged",
+    "DISPLAY_WELCOME_FOOTER": false,
+    "SHOW_JITSI_WATERMARK": false,
+    "SUPPORT_URL": "https://jobforged.com",
+    "BRAND_WATERMARK_LINK": ""
+  },
+  "config": {
+    "disableInviteFunctions": true,
+    "toolbarButtons": [
+      "microphone",
+      "camera",
+      "desktop",
+      "chat",
+      "participants-pane",
+      "tileview",
+      "settings",
+      "hangup"
+    ],
+    "disableDeepLinking": true,
+    "enableEmailInStats": false,
+    "lobby": {
+      "autoKnock": true
+    },
+    "enableWelcomePage": false,
+    "disableThirdPartyRequests": true,
+    "prejoinConfig": {
+      "showAudioTest": false,
+      "enabled": false
+    },
+    "disabledSounds": [
+      "KNOCKING_PARTICIPANT_SOUND"
+    ],
+    "enableClosePage": false,
+    "p2p": {
+      "enabled": false
+    }
+  }
+}
