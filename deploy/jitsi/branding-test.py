@@ -6,6 +6,8 @@ import re
 from pathlib import Path
 import runpy
 import subprocess
+import time
+import urllib.request
 
 ROOT = Path('/opt/jbfd/meet-test')
 MARKER = '// JobForged managed meeting experience\n'
@@ -29,6 +31,31 @@ def native_theme(css):
         assert value, 'Missing shared design token'
         return value.group(1)
     return {'palette': {'action01': token('brand-strong'), 'action01Hover': token('brand'), 'danger01': token('danger')}}
+
+
+def write_managed(path, content):
+    path.parent.mkdir(exist_ok=True, mode=0o755)
+    # The installer deliberately uses umask 077. The official web UID still
+    # needs traversal of this public config directory to copy its hooks.
+    path.parent.chmod(0o755)
+    path.write_text(content)
+    path.chmod(0o644)
+
+
+def verify_branding():
+    for attempt in range(12):
+        try:
+            with urllib.request.urlopen('https://meet.test.jobforged.com/?jbfd-branding-check=1', timeout=5) as response:
+                html = response.read().decode()
+            with urllib.request.urlopen('https://meet.test.jobforged.com/jbfd-branding.json', timeout=5) as response:
+                branding = json.load(response)
+            if '<title>JobForged' in html and '<title>Jitsi Meet' not in html and MARKER.strip() in html and branding.get('logoImageUrl') == 'https://meet.test.jobforged.com/images/jbfd-symbol.svg':
+                return
+        except Exception:
+            pass
+        if attempt < 11:
+            time.sleep(2)
+    raise SystemExit('Test branding did not become publicly readable; inspect Test web configuration')
 
 
 def main():
@@ -59,14 +86,13 @@ def main():
         path.write_bytes(data)
         path.chmod(0o644)
     for path, content in changes:
-        path.parent.mkdir(exist_ok=True, mode=0o755)
-        path.write_text(content)
-        path.chmod(0o644)
+        write_managed(path, content)
     command = ['docker','compose','-p','jbfd-meet-test','--env-file',str(ROOT/'.env'),'-f',str(ROOT/'docker-compose.yml'),'-f',str(ROOT/'test.override.yml')]
     if (ROOT/'turn.override.yml').exists():
         command += ['-f',str(ROOT/'turn.override.yml')]
     subprocess.run(command+['config','--quiet'],check=True,cwd=ROOT)
     subprocess.run(command+['up','-d','--no-deps','--force-recreate','web'],check=True,cwd=ROOT)
+    verify_branding()
     print('Official persistent branding installed on Test web only; validate UI, lobby and assets.')
 
 
