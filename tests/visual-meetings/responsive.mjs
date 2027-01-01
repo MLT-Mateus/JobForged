@@ -24,7 +24,7 @@ try{
   await p.screenshot({path:output+`keyboard-${width}-${theme}.png`});
   await footer.click();await p.getByRole('heading',{name:'Videochamada criada',exact:true}).waitFor();await p.getByRole('link',{name:'Abrir reunião'}).waitFor();await fits(p);
   results.push({width,height,theme,workspace:true,editor:true,keyboardSimulation:true});await context.close();
-  const roomContext=await browser.newContext({viewport:{width,height},reducedMotion:'reduce'}),r=await roomContext.newPage();await r.goto(`http://127.0.0.1:5189/meeting-test?surface=room&theme=${theme}`);await r.getByRole('button',{name:'Continuar para a sala de espera'}).waitFor();await fits(r);await r.getByLabel(/^Seu nome/).fill('Pessoa candidata com nome completo');await r.screenshot({path:output+`entry-${width}-${theme}.png`,fullPage:true});await roomContext.close();
+  const roomContext=await browser.newContext({viewport:{width,height},reducedMotion:'reduce'}),r=await roomContext.newPage();await r.goto(`http://127.0.0.1:5189/meeting-test?surface=room&theme=${theme}`);await r.getByRole('button',{name:'Continuar para a sala de espera'}).waitFor();await r.getByRole('link',{name:'Entrar',exact:true}).waitFor();assert.equal(await r.getByRole('link',{name:'Meu painel',exact:true}).count(),0);await fits(r);await r.getByLabel(/^Seu nome/).fill('Pessoa candidata com nome completo');await r.screenshot({path:output+`entry-${width}-${theme}.png`,fullPage:true});await roomContext.close();
  }
  console.log(JSON.stringify({cases:results.length,publicEntryCases:results.length,nativeKeyboard:false,passed:true}));await fs.writeFile(output+'matrix.json',JSON.stringify(results,null,2));
 }finally{await browser.close()}

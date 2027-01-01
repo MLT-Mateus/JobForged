@@ -60,7 +60,7 @@ Este primeiro workflow apenas valida e confirma o recebimento. Novos efeitos ext
 - `npm run check`: lint, TypeScript, build e testes do app. `tests/meetings-model.test.mjs` e `tests/meetings-api.test.mjs` cobrem contrato, permissões, identidade de tickets, assinatura, falhas do provedor e desativação segura por ambiente.
 - `scripts/security/test-database.sh`: PostgreSQL descartável com testes reais de isolamento, idempotência, colisão UNIQUE, versão, admissão, revogação de sala, arquivo e recuperação de eventos. Testes do gateway em `services/security-gateway/meetings.test.mjs` verificam fronteira privada, identidade verificada e leases.
 - `tests/visual-meetings`: apresentação isolada em 320/390/768/1280 px e paisagem baixa, temas e teclado simulado. Fixtures não representam resultados de infraestrutura.
-- `deploy/jitsi/smoke.mjs`: três navegadores, mídia sintética sobre transporte real, sem P2P; verifica áudio/vídeo, compartilhamento e encerramento. Executar apenas em container oficial de testes temporário, com chaves somente na VPS.
+- `deploy/jitsi/smoke.mjs`: dois ou três navegadores, mídia sintética sobre transporte real, sem P2P; verifica áudio/vídeo, papéis locais, compartilhamento e encerramento. Usa tickets curtos emitidos pelo aplicativo, fornecidos em memória ao runner exportado ou por stdin ao CLI. Não precisa de segredo de assinatura. Nunca salvar tickets/cookies em arquivo ou linha de comando. Executar a partir de uma rede externa para validar o caminho de mídia público; aguardar aprovação no lobby quando aplicável antes de exigir mídia.
 - `deploy/jitsi/test-control.py --restart`: testa assinatura, replay, timestamp, ordenação e persistência do encerramento após restart do Prosody Test. Recusa restart com conexões ativas/desconhecidas. Não reinicia a VPS compartilhada.
 - `create-test-fixture.py`: provisionamento explícito de duas empresas QA privadas e três contas comuns em Test, sem e-mail e com transporte cifrado das senhas para a sessão de testes. Não usa dados de clientes; arquivar as reuniões criadas ao concluir.
 
@@ -69,6 +69,17 @@ Consultar serviços com `docker compose -p jbfd-meet-test --env-file /opt/jbfd/m
 O backup/restauração verificado do banco Test continua obrigatório para migrations. Banco guarda histórico e fila; diretórios privados da stack precisam da política de backup cifrado da VPS. Perda de estado local do Prosody nega acesso até reconciliação autorizada; não abre salas por padrão. Restauração/rotação de segredos exige atualizar ambas as pontas e publicar Test novamente, sem reutilizar chaves de Live.
 
 ## Promoção futura, sem executar Live
+
+Digests observados na VPS para a release `stable-11653` validada inicialmente:
+
+| Componente | Digest SHA-256 |
+| --- | --- |
+| Web | `ee5220e9a1ea780624963c8f885da80701a9144163510921f7dba9bce94daf3f` |
+| Prosody | `21479b5e66e270b2598cde2eca4d2db549e877f3cccfcdcdab304137bd8f092e` |
+| Jicofo | `dbdf26dcc453542f13ff3a846f1713226c89f4968ad76d10ba15453437509eba` |
+| JVB | `93b03c49ac10b26b4260c9eb925d1b8aad240c816460d9822eeb9b3a5d77ebdd` |
+
+Revalidar a disponibilidade e a arquitetura das imagens antes da promoção; não substituir automaticamente a tag por outra release.
 
 `python3 deploy/jitsi/environment-plan.py live` apenas gera a matriz proposta, sem escrita: `jbfd-meet-live`, `/opt/jbfd/meet-live`, `meet.jobforged.com`, rede `jbfd-live-internal`, emissor `jbfd-live` e UDP 20000. A porta, DNS e capacidade precisam de auditoria na janela autorizada; não estão reservados/provisionados por esse comando.
 

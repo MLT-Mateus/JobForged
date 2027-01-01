@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create two private QA tenants and three ordinary accounts in Test only.
+"""Create two private QA tenants and four ordinary accounts in Test only.
 
 No email is sent. Passwords are generated in memory and encrypted with the
 operator's ephemeral RSA-OAEP public key before output. No private key is needed
@@ -33,12 +33,12 @@ def main():
     run = secrets.token_hex(5)
     companies = [str(uuid.uuid4()), str(uuid.uuid4())]
     accounts = []
-    for kind in ['owner', 'other', 'restricted']:
+    for kind in ['owner', 'other', 'restricted', 'candidate']:
         email = f'jbfd-jitsi-qa-{kind}-{run}@example.invalid'
         password = 'Jbfd9!'+secrets.token_urlsafe(24)
         request = urllib.request.Request('http://127.0.0.1:8210/auth/v1/admin/users',
             data=json.dumps({'email':email,'password':password,'email_confirm':True,
-                'user_metadata':{'qa_run':run,'account_type':'isolated_meeting_qa'}}).encode(),
+                'user_metadata':{'qa_run':run,'account_type':'candidate' if kind == 'candidate' else 'isolated_meeting_qa'}}).encode(),
             headers={'Content-Type':'application/json','apikey':key,'Authorization':'Bearer '+key})
         try:
             with urllib.request.urlopen(request, timeout=10) as response:
@@ -48,13 +48,15 @@ def main():
         encrypted = subprocess.run(['openssl','pkeyutl','-encrypt','-pubin','-inkey',str(public_key),
             '-pkeyopt','rsa_padding_mode:oaep','-pkeyopt','rsa_oaep_md:sha256'],input=password.encode(),capture_output=True,check=True).stdout
         accounts.append({'kind':kind,'id':user['id'],'email':email,'encryptedPassword':base64.b64encode(encrypted).decode(),
-            'companyId':companies[1] if kind == 'other' else companies[0]})
+            'companyId':None if kind == 'candidate' else companies[1] if kind == 'other' else companies[0]})
         password = None
     # Only generated UUIDs/emails and fixed fixture labels enter the SQL transaction.
     sql = 'begin;\n'
     for i, company in enumerate(companies):
         sql += f"insert into public.companies(id,name) values ('{company}','QA Jitsi {run} · {'A' if i == 0 else 'B'}');\n"
     for account in accounts:
+        if account['kind'] == 'candidate':
+            continue
         member = str(uuid.uuid4())
         role = 'admin' if account['kind'] == 'restricted' else 'owner'
         sql += f"insert into public.company_members(id,company_id,user_id,email,full_name,role,status) values ('{member}','{account['companyId']}','{account['id']}','{account['email']}','QA Jitsi {account['kind']}','{role}','active');\n"
