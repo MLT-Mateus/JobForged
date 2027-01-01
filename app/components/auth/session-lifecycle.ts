@@ -12,8 +12,8 @@ function publish(next:Snapshot){snapshot=next;document.documentElement.dataset.s
 function ended(access?:PortalAccess){publish({phase:'guest',identity:null,epoch:snapshot.epoch+(snapshot.identity?1:0),access:access??snapshot.access})}
 function persist(value:Pending|null){pending=value;try{if(value)sessionStorage.setItem(pendingKey,JSON.stringify(value));else sessionStorage.removeItem(pendingKey)}catch{/* Retry remains available for this document. */}}
 function hint(){try{localStorage.setItem(hintKey,crypto.randomUUID())}catch{/* Polling and focus checks still work. */}}
-export function refreshIdentity():Promise<SessionIdentity|null>{
- if(pending)return Promise.resolve(null);if(inflight)return inflight;const version=generation;
+export function refreshIdentity(force=false):Promise<SessionIdentity|null>{
+ if(pending)return Promise.resolve(null);if(!force&&inflight)return inflight;inflight=null;const version=++generation;
  publish({...snapshot,phase:'checking'});
  inflight=(async()=>{try{
   const response=await fetch('/api/auth/session',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(12000)});
@@ -33,7 +33,7 @@ async function presence(){
 export async function logoutEverywhere():Promise<{ok:boolean;message?:string}>{
  if(logoutFlight)return logoutFlight;
  if(!pending)persist({requestId:crypto.randomUUID(),...(snapshot.identity?{expectedUserId:snapshot.identity.id}:{})});
- generation++;publish({...snapshot,phase:'pending'});
+ generation++;inflight=null;publish({...snapshot,phase:'pending'});
  logoutFlight=(async()=>{try{
   const response=await fetch('/api/auth/sign-out',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending),signal:AbortSignal.timeout(15000)});
   const body=await response.json() as {message?:string;code?:string;localSessionChanged?:boolean};if(!response.ok){if(response.status===401&&body.code==='SESSION_ENDED'){persist(null);ended();hint();return {ok:false,message:body.message}}if(response.status===409){persist(null);publish({...snapshot,phase:'offline'})}return {ok:false,message:body.message||'A saída global ainda não foi confirmada. Tente novamente.'}}
