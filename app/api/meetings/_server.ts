@@ -48,7 +48,7 @@ export async function reconcileMeeting(meeting:Meeting){
 }
 export async function dispatchMeetingEvents(){
  const config=meetingConfig();if(!config?.webhook)return;
- for(let i=0;i<4;i++){
+ for(let i=0;i<2;i++){
   const token=Buffer.from(randomBytes(32)).toString('hex'),digest=hash(token);
   const event=await privateMeeting<{id:string;attempt:number}|null>('events_lease',{hash:digest});if(!event)return;
   let ok=false;

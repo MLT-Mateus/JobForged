@@ -6,7 +6,7 @@ import {AdminShell} from '../admin/AdminModuleClient';
 import {useCompanyAccess} from '../operations/access';
 import {ActionButton,DisplayValue,EmptyState,FormActions,InlineNotice,MetricCard,Panel,SelectField,showAppToast,StatusBadge,TextField,WidgetDialog,WorkspacePageHeader,WorkspacePagination,WorkspaceState} from '../ui';
 import {MeetingEditorDialog} from './MeetingEditorDialog';
-import {meetingIsFinal,meetingIsFresh,meetingLabels,meetingPath,type Meeting,type MeetingDirectory,type MeetingDraft,type MeetingStatus} from './meeting-model';
+import {meetingIsFinal,meetingIsFresh,meetingLabels,meetingPath,type Meeting,type MeetingDirectory,type MeetingDraft} from './meeting-model';
 import './meetings.css';
 
 type Operation='start'|'end'|'cancel'|'protect'|'archive';
@@ -27,7 +27,7 @@ export function MeetingsWorkspace({companyId,manage}:{companyId:string;manage:bo
   try{const next=await fetch('/api/company/meetings',{cache:'no-store',headers:passive?{'x-jf-session-mode':'passive'}:undefined,signal:controller.signal}).then(responseJSON<MeetingDirectory>);if(!controller.signal.aborted&&alive.current){setData(next);setError('')}}
   catch(e){if(!controller.signal.aborted&&alive.current)setError((e as Error).message)}
  },[]);
- useEffect(()=>{alive.current=true;void load();const tick=()=>{if(document.visibilityState==='visible'&&!pending.current)void load(true)};const timer=setInterval(tick,15000);document.addEventListener('visibilitychange',tick);return()=>{alive.current=false;read.current?.abort();clearInterval(timer);document.removeEventListener('visibilitychange',tick)}},[load,companyId]);
+ useEffect(()=>{alive.current=true;const initialLoad=setTimeout(()=>void load(),0);const tick=()=>{if(document.visibilityState==='visible'&&!pending.current)void load(true)};const timer=setInterval(tick,15000);document.addEventListener('visibilitychange',tick);return()=>{alive.current=false;clearTimeout(initialLoad);read.current?.abort();clearInterval(timer);document.removeEventListener('visibilitychange',tick)}},[load,companyId]);
  async function mutate(operation:string,key:string,meeting?:Meeting,draft?:MeetingDraft){
   if(pending.current)return null;pending.current=true;setBusy(true);setEditError('');read.current?.abort();
   try{

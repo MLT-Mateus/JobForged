@@ -11,7 +11,7 @@ import {meetingLabels,meetingIsFinal,meetingPath,type PublicMeeting} from './mee
 import './meetings.css';
 export type MeetingTicketResponse={host:string;room:string;jwt:string;name:string;moderator:boolean;expiresAt:number};
 type MeetingDetails=PublicMeeting&{slug?:string;configuration:Customization|null};
-export default function MeetingRoomClient({room}:{room:string}){
+export default function MeetingRoomClient({room,initialLogin=false}:{room:string;initialLogin?:boolean}){
  const [details,setDetails]=useState<MeetingDetails|null>(null),[error,setError]=useState(''),[reload,setReload]=useState(0);
  useEffect(()=>{
   let active=true,request:AbortController|null=null;
@@ -21,9 +21,9 @@ export default function MeetingRoomClient({room}:{room:string}){
  },[room,reload]);
  if(!details)return <main className="jf-meeting-entry"><WorkspaceState kind={error?'error':'loading'} title={error||'Conferindo videochamada...'} action={error?<ActionButton onClick={()=>setReload(x=>x+1)}>Tentar novamente</ActionButton>:undefined}/></main>;
  const branding=details.configuration??brandingDefaults('meeting:'+details.companyId,details.companyName);
- return <CandidateBrand data={branding} home={details.slug?'/'+details.slug:'/'} slug={details.slug}><MeetingRoom details={details} error={error} onRefresh={()=>setReload(x=>x+1)}/></CandidateBrand>;
+ return <CandidateBrand data={branding} home={details.slug?'/'+details.slug:'/'} slug={details.slug}><MeetingRoom details={details} error={error} initialLogin={initialLogin} onRefresh={()=>setReload(x=>x+1)}/></CandidateBrand>;
 }
-function MeetingRoom({details,error,onRefresh}:{details:MeetingDetails;error:string;onRefresh:()=>void}){
+function MeetingRoom({details,error,onRefresh,initialLogin}:{details:MeetingDetails;error:string;onRefresh:()=>void;initialLogin:boolean}){
  const auth=useCompanyAuthSession(),brand=useCandidateBrand(),[name,setName]=useState(''),[ticket,setTicket]=useState<MeetingTicketResponse|null>(null),[busy,setBusy]=useState(false),[joinError,setJoinError]=useState(''),[left,setLeft]=useState(false),[accountRequest,setAccountRequest]=useState(0);
  const pending=useRef(false),controller=useRef<AbortController|null>(null);
  const leave=useCallback(()=>{setTicket(null);setLeft(true)},[]);
@@ -38,7 +38,7 @@ function MeetingRoom({details,error,onRefresh}:{details:MeetingDetails;error:str
    setTicket(data);setLeft(false);
   }catch(e){if(!request.signal.aborted)setJoinError((e as Error).message)}finally{if(!request.signal.aborted){setBusy(false);pending.current=false}}
  }
- const account=details.slug?<PublicPortalAccount slug={details.slug} showTrigger={false} openRequest={accountRequest} onAuthenticated={onRefresh}/>:null;
+ const account=details.slug?<PublicPortalAccount slug={details.slug} initialLogin={initialLogin} showTrigger={false} openRequest={accountRequest} onAuthenticated={onRefresh}/>:null;
  return <main className="jf-meeting-entry">
   <header className="jf-meeting-entry__header"><CandidateIdentity/><div>{!auth.authenticated&&brand?.data.theme.allowSwitch&&brand.changeTheme&&<ThemeSelector theme={brand.theme} onChange={brand.changeTheme}/>}<a className="jf-action jf-action--quiet" href={details.slug?'/'+details.slug:'/'}>{details.slug?'Página da empresa':'JobForged'}</a>{account?<ActionButton variant="secondary" onClick={()=>setAccountRequest(x=>x+1)}>{auth.authenticated?'Perfil':'Entrar'}</ActionButton>:<a className="jf-action jf-action--secondary" href={auth.authenticated?(auth.platformAdmin?'/backoffice':auth.role==='candidate'?'/candidato':'/app/videochamadas'):'/login?next='+encodeURIComponent(meetingPath(details.room))}>{auth.authenticated?'Meu painel':'Entrar'}</a>}</div></header>
   {account}
