@@ -72,8 +72,9 @@ reset role;
 set local role authenticated;select pg_temp.assume_user('31000000-0000-4000-8000-000000000001');
 do $$declare c jsonb:=current_setting('jbfd.portal_config')::jsonb;v bigint;p jsonb;begin
  c:=jsonb_set(c,'{portal,chrome}','{"light":{"headerBackground":"#FFFFFF","headerText":"#142321","footerBackground":"#F5FAF9","footerText":"#142321"},"dark":{"headerBackground":"#0E2722","headerText":"#EFF8F6","footerBackground":"#071411","footerText":"#EFF8F6"}}');
- c:=jsonb_set(c,'{portal,navigation}','[{"label":"Cultura","href":"https://example.invalid/cultura"},{"label":"Em breve","href":""}]');
+ c:=jsonb_set(c,'{portal,navigation}','[{"label":"Cultura","href":"https://example.invalid/cultura"},{"label":"Oportunidades","href":"#vagas"}]');
  p:=public.read_company_portal();v:=public.write_company_branding('save_public',(p->>'brandingVersion')::bigint,c);
+ begin perform public.write_company_branding('save_public',v,jsonb_set(c,'{portal,navigation,1,href}','""'));raise exception 'empty menu destination accepted';exception when invalid_parameter_value then null;end;
  begin perform public.write_company_branding('save_public',v,jsonb_set(c,'{portal,chrome,light,headerText}','"#FFFFFF"'));raise exception 'chrome contrast bypass';exception when invalid_parameter_value then null;end;
  begin perform public.write_company_branding('save_public',v,jsonb_set(c,'{portal,navigation,0,href}','"javascript:alert(1)"'));raise exception 'navigation script bypass';exception when invalid_parameter_value then null;end;
  begin perform public.write_company_branding('save_public',v,jsonb_set(c,'{portal,navigation,0,label}',to_jsonb(repeat('x',61))));raise exception 'navigation length bypass';exception when invalid_parameter_value then null;end;
@@ -103,7 +104,10 @@ reset role;
 -- Simulate the privileged reconciler result only. DNS and TLS have separate acceptance tests.
 update public.company_domains set status='active',checked_at=now() where hostname='careers.fixture.invalid';
 set local role anon;
-do $$begin if public.resolve_company_domain('careers.fixture.invalid')<>'portal-fixture-published' then raise exception 'verified host missing';end if;end$$;
+do $$begin
+ if public.resolve_company_domain('careers.fixture.invalid')<>'portal-fixture-published' then raise exception 'verified host missing';end if;
+ if public.read_public_company_portal(public.resolve_company_domain('careers.fixture.invalid')) is distinct from public.read_public_company_portal('portal-fixture-published') then raise exception 'custom host and slug documents diverged';end if;
+end$$;
 reset role;update public.company_domains set checked_at=now()-interval '21 minutes';set local role anon;
 do $$begin if public.resolve_company_domain('careers.fixture.invalid')<>'portal-fixture-published' then raise exception 'active domain expired with delayed monitoring';end if;end$$;
 reset role;update public.company_domains set checked_at=now()-interval '30 days';set local role anon;

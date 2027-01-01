@@ -6,6 +6,16 @@ import {fontPairs} from '../app/components/ui/font-pairs.ts';
 import {normalizeBrandingImage} from '../app/lib/branding-image.ts';
 import {publicNavigationHref} from '../app/components/ui/public-navigation.ts';
 import {resolvePortalTheme} from '../app/components/personalization/portal-theme.ts';
+import {menuDestinationError,sectionDestinations} from '../app/components/personalization/menu-destination.ts';
+
+test('menu destinations are required and section choices only contain visible targets',()=>{
+ const visible={culture:true,contact:true},hidden={culture:false,contact:false};
+ assert.deepEqual(sectionDestinations(hidden).map(x=>x.value),['#vagas']);
+ for(const value of ['', ' ', '#', '#culturaa', 'javascript:alert(1)', 'https://', '/app/home'])assert.ok(menuDestinationError(value,visible),value);
+ for(const value of ['#vagas','#cultura','#contato','https://example.com','/termos-servico'])assert.equal(menuDestinationError(value,visible),undefined,value);
+ assert.ok(menuDestinationError('#cultura',hidden));assert.ok(menuDestinationError('#contato',hidden));
+ for(const path of ['navigation','footer']){const data=brandingDefaults('fixture','Fixture');if(path==='navigation')data.portal.navigation=[{label:'Incomplete',href:''}];else data.portal.footer.links=[{label:'Incomplete',href:''}];assert.ok(validateBranding(brandContent(data)));}
+});
 
 test('header and footer accept identical safe destinations and reject unsafe or private links',()=>{
  for(const href of ['#vagas','#cultura','#contato','/politicas-privacidade','https://example.com/ajuda'])assert.equal(publicNavigationHref(href),href);
