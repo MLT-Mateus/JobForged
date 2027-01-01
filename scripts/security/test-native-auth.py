@@ -571,12 +571,34 @@ def main():
         assert request(auth,'/token?grant_type=refresh_token',{'refresh_token':idle['refresh_token']})[0] in (400,401),'Inactive session refreshed'
         status,concurrent_a=request(auth,'/token?grant_type=password',{'email':expiry_email,'password':password});assert status==200
         status,concurrent_b=request(auth,'/token?grant_type=password',{'email':expiry_email,'password':password});assert status==200
-        status,link=request(auth,'/admin/generate_link',{'type':'recovery','email':expiry_email},admin);assert status==200
+        branded_return='http://example.invalid/redefinir-senha?empresa=fixture-company&origem=https%3A%2F%2Fportal.fixture.invalid'
+        status,link=request(auth,'/admin/generate_link?redirect_to='+urllib.parse.quote(branded_return,safe=''),{'type':'recovery','email':expiry_email,'redirect_to':branded_return},admin);assert status==200
+        assert urllib.parse.parse_qs(urllib.parse.urlparse(link['action_link']).query).get('redirect_to')==[branded_return],'Native Auth discarded company context'
         status,password_session=request(auth,'/verify',{'type':'recovery','token_hash':link['hashed_token']});assert status==200
         status,nonce=request(rest,'/rpc/begin_password_recovery',{'purpose':'recovery'},password_session['access_token']);assert status==200
         assert request(rest,'/rpc/consume_password_recovery',{'nonce':nonce},password_session['access_token'])==(200,True)
         changed='Changed9!'+secrets.token_hex(12)
+        password_caps=[]
+        for number,prior in enumerate((concurrent_a,concurrent_b)):
+            cap={'id':str(uuid.uuid4()),'cap_hash':secrets.token_hex(32),'origin':['https://portal.fixture.invalid','https://test.jobforged.com'][number],'encrypted':'isolated-password-ciphertext'*3}
+            assert request(gateways[number][1],endpoint,{'operation':'create','payload':cap},prior['access_token'])[0]==200
+            password_caps.append(cap)
         assert request(auth,'/user',{'password':changed},password_session['access_token'],method='PUT')[0]==200,'Verified password recovery update failed'
+        for cap in password_caps:
+            assert request(gateways[1][1],endpoint,{'operation':'status','payload':cap})==(200,None),'Password recovery retained a browser capability'
+        for prior in (concurrent_a,concurrent_b,password_session):
+            assert request(gateways[0][1],'/auth/v1/user',token=prior['access_token'])[0]==401,'Password recovery retained an old native session'
+            renewed=request(auth,'/token?grant_type=refresh_token',{'refresh_token':prior['refresh_token']})
+            if renewed[0]==200:assert request(gateways[1][1],'/auth/v1/user',token=renewed[1]['access_token'])[0]==401,'Refresh bypassed password revocation'
+        assert request(gateways[0][1],'/auth/v1/user',token=fresh['access_token'])[0]==200,'Password recovery revoked another identity'
+        ordinary_email='ordinary-password-'+suffix;create(ordinary_email)
+        ordinary=request(auth,'/token?grant_type=password',{'email':ordinary_email,'password':password})[1]
+        ordinary_peer=request(auth,'/token?grant_type=password',{'email':ordinary_email,'password':password})[1]
+        ordinary_new='Ordinary9!'+secrets.token_hex(12)
+        assert request(gateways[0][1],'/auth/v1/user',{'password':ordinary_new},ordinary['access_token'],method='PUT')[0]==200,'Ordinary password change failed'
+        for prior in (ordinary,ordinary_peer):assert request(gateways[1][1],'/auth/v1/user',token=prior['access_token'])[0]==401,'Ordinary password change retained a session'
+        assert request(auth,'/token?grant_type=password',{'email':ordinary_email,'password':ordinary_new})[0]==200,'New ordinary password failed'
+
         assert request(auth,'/token?grant_type=password',{'email':expiry_email,'password':password})[0]==400,'Old password remained valid'
         assert request(auth,'/token?grant_type=password',{'email':expiry_email,'password':changed})[0]==200,'New password failed'
         for concurrent in [concurrent_a,concurrent_b]:

@@ -40,7 +40,7 @@ test("password recovery template uses branded typography and a button-style CTA"
   assert.match(html, /font-family:'Open Sans Variable', 'Open Sans', 'Arial', sans-serif;/);
   assert.match(html, /display:inline-block;min-height:40px;box-sizing:border-box;padding:11px 15px/);
   assert.match(html, /border-radius:10px;background-color:#dff5f2;color:#087a76/);
-  assert.match(html, /href="\{\{ \.SiteURL \}\}\/redefinir-senha\?token_hash=\{\{ \.TokenHash \}\}&amp;type=recovery\{\{ if \.Data.candidate_portal_slug \}\}&amp;empresa=\{\{ \.Data.candidate_portal_slug \}\}\{\{ end \}\}"/);
+  assert.match(html, /href="\{\{ \.SiteURL \}\}\/redefinir-senha\?token_hash=\{\{ \.TokenHash \}\}&amp;type=recovery&amp;contexto=\{\{ \.RedirectTo \| urlquery \}\}\{\{ if \.Data.candidate_portal_slug \}\}&amp;empresa=\{\{ \.Data.candidate_portal_slug \}\}\{\{ end \}\}"/);
 });
 
 test("email template previews show inert button controls without navigating", () => {
@@ -55,7 +55,7 @@ test("email template previews show inert button controls without navigating", ()
 test("recovery email export keeps its working Supabase link", () => {
   const html = renderEmailHtml("password-recovery", "light", false);
 
-  assert.match(html, /<a href="\{\{ \.SiteURL \}\}\/redefinir-senha\?token_hash=\{\{ \.TokenHash \}\}&amp;type=recovery\{\{ if \.Data.candidate_portal_slug \}\}&amp;empresa=\{\{ \.Data.candidate_portal_slug \}\}\{\{ end \}\}"/);
+  assert.match(html, /<a href="\{\{ \.SiteURL \}\}\/redefinir-senha\?token_hash=\{\{ \.TokenHash \}\}&amp;type=recovery&amp;contexto=\{\{ \.RedirectTo \| urlquery \}\}\{\{ if \.Data.candidate_portal_slug \}\}&amp;empresa=\{\{ \.Data.candidate_portal_slug \}\}\{\{ end \}\}"/);
 });
 
 test("confirmation and invitation use explicit, complete Test landing links", () => {

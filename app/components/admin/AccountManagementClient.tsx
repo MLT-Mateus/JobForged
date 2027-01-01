@@ -1,4 +1,5 @@
 "use client";
+import {announceCredentialChange} from "../auth/session-lifecycle";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Building2, KeyRound, Mail, LogOut, Save, ShieldCheck } from "lucide-react";
@@ -75,6 +76,7 @@ function AccountEditor({session,embedded}:{session:AuthSessionState;embedded:boo
    const result=await response.json() as {message?:string};
    if(!response.ok)throw new Error(result.message||'Não foi possível salvar.');
    resetCredential(null);
+   void announceCredentialChange();
    leaveAfterSave(()=>location.replace(credential==='password'?'/login':'/login?emailChanged=1'));
   }catch(error){
    setNotice({kind:'danger',title:'Alteração não concluída',text:error instanceof Error?error.message:'Tente novamente.'});
@@ -98,7 +100,7 @@ function AccountEditor({session,embedded}:{session:AuthSessionState;embedded:boo
      </div>
      {credential&&<form key={credential} className="jf-workspace-stack jf-profile-security-form" onSubmit={saveCredential}>
 
-      <TextField type={credential} label={credential==='password'?'Nova senha':'Novo e-mail'} autoComplete={credential==='password'?'new-password':'email'} value={credentialValue} onChange={event=>setCredentialValue(event.target.value)} required disabled={!!busy} maxLength={credential==='password'?72:254} helpText={credential==='password'?'Use pelo menos 8 caracteres, com maiúscula, minúscula, número e símbolo.':'A troca é imediata, sem envio de e-mail. Depois, entre com o novo endereço e sua senha atual.'}/>
+      <TextField type={credential} label={credential==='password'?'Nova senha':'Novo e-mail'} autoComplete={credential==='password'?'new-password':'email'} value={credentialValue} onChange={event=>setCredentialValue(event.target.value)} required disabled={!!busy} maxLength={credential==='password'?72:254} helpText={credential==='password'?'Use pelo menos 8 caracteres, com maiúscula, minúscula, número e símbolo. As sessões anteriores serão encerradas.':'A troca é imediata, sem envio de e-mail. Depois, entre com o novo endereço e sua senha atual.'}/>
       <TextField type={credential} label={credential==='password'?'Confirme a nova senha':'Confirme o novo e-mail'} autoComplete={credential==='password'?'new-password':'off'} value={credentialConfirmation} onChange={event=>setCredentialConfirmation(event.target.value)} required disabled={!!busy} maxLength={credential==='password'?72:254}/>
       {credential==='email'&&<TextField type="password" label="Senha atual" autoComplete="current-password" value={currentPassword} onChange={event=>setCurrentPassword(event.target.value)} required disabled={!!busy} maxLength={72}/>}
       <div className="jf-profile-actions jf-workspace-toolbar">

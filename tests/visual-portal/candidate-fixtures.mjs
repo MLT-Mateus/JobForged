@@ -5,6 +5,14 @@ export async function candidateFixture(req,res){
  const path=new URL(req.url,'http://localhost').pathname;let raw='';for await(const c of req)raw+=c;const b=raw&&path!='/api/portal/resume'?JSON.parse(raw):{};
  const send=(data,status=200)=>{res.statusCode=status;res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data))};
  if(path==='/api/fixture'){if(b.logout)s.session=false;if(b.failAccount)s.failAccount=true;if(b.outage!==undefined)s.outage=b.outage;if(b.alternate!==undefined)s.alternate=b.alternate;return send(s)}
+ if(path==='/api/auth/recover'){s.lastRecovery={slug:b.slug,portalOrigin:b.portalOrigin};return send({ok:true,message:'Se houver uma conta, você receberá as instruções.'})}
+ if(path==='/api/auth/recovery/password'){
+  if(b.tokenHash==='expired-synthetic-token'||(!b.tokenHash&&!s.recoveryBound))return send({code:'invalid_link',message:'Este link de recuperação expirou. Solicite outro.',linkVerified:false},401);
+  if(b.tokenHash)s.recoveryBound=true;
+  if(!b.otp)return send({requiresMfa:true,linkVerified:true,factors:[{id:'19000000-0000-4000-8000-000000000101',name:'Autenticador'}]},202);
+  if(b.otp!=='123456')return send({code:'invalid_code',message:'O código não confere.',linkVerified:true},422);
+  s.session=false;s.recoveryBound=false;return send({ok:true});
+ }
  if(path==='/api/auth/candidate-sign-up'){s.registered=Boolean(b.acceptedTerms&&b.slug==='example'&&b.confirmPassword===b.password);return send({requiresConfirmation:true,message:'Confira seu e-mail para confirmar o cadastro.'},s.registered?200:400)}
  if(path==='/api/auth/confirmation/session'){s.confirmed=true;return send({ok:true})}
  if(path==='/api/auth/sign-in'){s.session=s.confirmed;return send({ok:s.session},s.session?200:403)}
@@ -12,6 +20,7 @@ export async function candidateFixture(req,res){
  if(path==='/api/auth/session/status')return send({active:s.session},s.outage?503:s.session?200:401);
  if(path==='/api/auth/session')return send({authenticated:s.session,id:'19000000-0000-4000-8000-00000000000'+(s.alternate?'2':'1'),role:'candidate',email:s.alternate?'another@example.invalid':'journey@example.invalid',originSlug:'example'},s.outage?503:s.session?200:401);
  if(!s.session)return send({},401);
+ if(path==='/api/account/credentials'&&b.operation==='password'){if(b.password!==b.confirmation)return send({},400);s.session=false;return send({ok:true})}
  if(path==='/api/company/invitations/context')return send({invitation:{company:'Empresa convite sintética',role:'member',status:'pending',expiresAt:new Date(Date.now()+3600000).toISOString()}});
  if(path==='/api/portal/account'){if(s.failAccount){s.failAccount=false;return send({message:'Não foi possível consultar sua conta.'},503)}return send({role:'candidate',fullName:'Pessoa Jornada',items:[],profile:{fullName:'Pessoa Jornada',version:s.resume?1:0},resume:s.resume})}
  if(path==='/api/portal/resume'){if(req.headers['x-profile-version']!=='0')return send({},409);s.resume={name:'curriculo.pdf',id:'fixture',version:1};return send({ok:true})}

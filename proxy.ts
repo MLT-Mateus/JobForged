@@ -6,6 +6,7 @@ import {isCareerPhotoMask} from './app/components/personalization/career-default
 /** Custom hosts can render only their verified tenant, never the business/admin panels. */
 export async function proxy(request:NextRequest){
  const path=request.nextUrl.pathname;const headers=new Headers();
+ if(['/recuperar-senha','/redefinir-senha'].includes(path)){headers.set('Cache-Control','private, no-store');headers.set('Referrer-Policy','no-referrer')}
  if(!searchEnvironment().indexable||!publicSearchPaths.includes(path))headers.set('X-Robots-Tag','noindex, follow');
  // The gateway overwrites this header from the original Host. It is still only
  // a lookup hint: custom names must pass the database proof before routing.
@@ -22,11 +23,11 @@ export async function proxy(request:NextRequest){
    if(!(['GET','HEAD'].includes(request.method)&&isCareerPhotoMask(path)))headers.set('Cache-Control','private, no-store');
    if(path==='/api/domain-ready')return NextResponse.json({ready:true},{headers});
    if(['/api/auth/sso/start','/api/auth/sso/authorize','/api/auth/sso/callback','/acesso-unificado'].includes(path)&&request.method==='GET')return NextResponse.next({headers});
-   if(path==='/recuperar-senha')return NextResponse.redirect(new URL('/recuperar-senha',process.env.APP_PUBLIC_URL||'https://test.jobforged.com'),303);
+   if(['/recuperar-senha','/redefinir-senha'].includes(path)&&request.method==='GET')return NextResponse.next({headers});
    if(path==='/'){const target=new URL(request.url);target.pathname='/'+slug;return NextResponse.rewrite(target,{headers})}
    if(path==='/'+slug)return NextResponse.redirect(new URL('/',request.url));
    const accountRead=['/api/auth/session','/api/auth/session/status','/api/portal/account','/api/portal/resume','/api/portal/applications'].includes(path)&&['GET','HEAD'].includes(request.method);
-   const accountWrite=['/api/account/credentials','/api/auth/sign-in','/api/auth/sign-out','/api/auth/recover','/api/auth/candidate-sign-up','/api/portal/account','/api/portal/resume','/api/portal/applications'].includes(path)&&request.method==='POST';
+   const accountWrite=['/api/account/credentials','/api/auth/sign-in','/api/auth/sign-out','/api/auth/recover','/api/auth/recovery/password','/api/auth/candidate-sign-up','/api/portal/account','/api/portal/resume','/api/portal/applications'].includes(path)&&request.method==='POST';
    const publicJobs=[ '/api/portals/'+slug,'/api/portals/'+slug+'/jobs'].includes(path)&&['GET','HEAD'].includes(request.method);
    const publicJobPage=path.startsWith('/vagas/'+slug+'/')&&path.split('/').length===4&&['GET','HEAD'].includes(request.method);
    const allowed=publicJobPage||(path==="/api/tracking"&&request.method==="GET")||publicJobs||accountRead||accountWrite||['/termos-servico','/politicas-privacidade'].includes(path)||path.startsWith('/api/portals/'+slug+'/assets/')||/^\/(careers|fonts|brand|assets)\//.test(path);

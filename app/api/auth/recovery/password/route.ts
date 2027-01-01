@@ -1,3 +1,4 @@
+import {readBrowserSession,sharedKey} from '../../shared-session';
 import type { NextRequest } from "next/server";
 import { passwordRules } from "@/app/components/auth/auth-validation";
 import {
@@ -77,6 +78,8 @@ export async function POST(request: NextRequest) {
       return reply(503, unavailable);
     }
 
+    const existingKey=sharedKey(request);
+    const existingOwner=existingKey?(await readBrowserSession(request,existingKey))?.userId:null;
     const admin = await requestDatabase("rpc/is_platform_admin", accessToken, {});
     if (!admin?.ok) return reply(503, unavailable);
     const role: unknown = await admin.json();
@@ -138,7 +141,9 @@ export async function POST(request: NextRequest) {
     }
 
     if (!backofficeRecovery) await requestAuth("logout?scope=global", {}, accessToken).catch(() => null);
-    clearSessionCookies(headers);
+    // Never erase a different person's active browser session during mailbox recovery.
+    // Legacy native cookies are checked and cleaned by the ordinary session endpoint.
+    if(existingOwner&&existingOwner===account.payload?.id)clearSessionCookies(headers);
     return Response.json(backofficeRecovery ? { ok: true, backofficeSecurity: true } : { ok: true }, { headers });
   } catch {
     return reply(503, unavailable);

@@ -50,6 +50,7 @@ docker exec -i "$container" psql -h 127.0.0.1 -d postgres -Xq -U supabase_admin 
 { printf 'BEGIN;\n';cat tests/security-session-fixtures.sql;node tests/branding-fixture.mjs;cat tests/company-portals-security.sql; } | sql
 { printf 'BEGIN;\n';cat tests/security-session-fixtures.sql tests/browser-session-security.sql; } | sql
 { printf 'BEGIN;\n';cat tests/security-session-fixtures.sql tests/session-lifecycle-security.sql; } | sql
+{ printf 'BEGIN;\n';cat tests/security-session-fixtures.sql tests/password-session-security.sql; } | sql
 sql <<'SQL'
 set role jbfd_security_gateway;
 do $$begin
