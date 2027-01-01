@@ -17,6 +17,7 @@ data.theme.defaultMode=params.get('theme')==='dark'?'dark':'light';data.theme.al
 data.portal.navigation=[{label:'Contato',href:'#contato'},{label:'Agência',href:'https://example.com'},{label:'Suporte',href:''}];
 data.portal.footer!.links=[{label:'Vagas',href:'#vagas'},{label:'Agência',href:'https://example.com'},{label:'Suporte',href:''}];
 if(params.has('long')){data.portal.navigation[1].label='Conheça nossa agência e as oportunidades de crescimento profissional';data.portal.footer!.links[1].label=data.portal.navigation[1].label;data.portal.headline='Oportunidades para construir um futuro compartilhado com pessoas e ideias diversas';}
+if(params.has('noheader'))data.structure.showHeader=false;
 if(params.has('hidden')){data.structure.showFooter=false;data.portal.presentation={showImage:false,imageAlt:'',showPhotoNotes:false,showHighlights:false,showCulture:false,showInvitation:true,jobsLayout:'cards'}}
 function Example(){const {theme,changeTheme}=usePortalTheme(data);return <div className="company-branding" data-theme={theme} style={brandingStyle(data,theme)}><CareerPortalPreview data={data} theme={theme} onThemeChange={changeTheme} account={<PublicPortalAccount slug="example" demo showDemoBadge={false} demoUnread={3} demoRole={params.get('role')||'candidate'} demoSignedIn={!params.has('guest')}/>}/></div>}
 createRoot(document.getElementById('root')!).render(<Example/>);

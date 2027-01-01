@@ -18,3 +18,8 @@
 
 
 .jf-portal-access-float{position:fixed;z-index:60;inset:auto max(var(--jf-ui-space-4),env(safe-area-inset-right)) max(var(--jf-ui-space-4),env(safe-area-inset-bottom)) auto;max-width:calc(100vw - 32px)}.jf-portal-access-float>.jf-action{box-shadow:var(--jf-ui-shadow)}
+
+.jf-portal-access-region:empty{display:none}
+.jf-portal-access-inline{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--jf-ui-space-3);padding:var(--jf-ui-space-3) max(var(--jf-ui-space-4),env(safe-area-inset-right)) var(--jf-ui-space-3) max(var(--jf-ui-space-4),env(safe-area-inset-left));background:var(--jf-ui-surface);color:var(--jf-ui-text);border-bottom:1px solid var(--jf-ui-border);font:400 var(--jf-ui-font-size-sm)/1.5 var(--jf-ui-font-body)}
+.jf-portal-access-inline>.jf-action{flex-shrink:0;min-height:44px;margin-left:auto}
+@media(max-width:680px),(max-height:500px){.jf-portal-access-float{display:none}}

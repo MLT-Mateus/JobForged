@@ -10,10 +10,10 @@ try{for(const width of [320,390,768,1280])for(const theme of ['light','dark'])fo
  assert.equal(await header.locator('.jf-portal-workspace-link:not(dialog *)').count(),0);
  if(role==='guest'){
   assert.equal(await header.locator('.jf-notification-trigger').count(),0);assert.equal(await header.getByRole('group',{name:'Escolha o tema visual'}).count(),1);
-  const entry=page.locator('body>.jf-portal-access-float');await entry.getByRole('button',{name:'Entrar',exact:true}).waitFor();const rect=await entry.boundingBox();assert.ok(rect&&rect.y>650&&rect.y+rect.height<=900);
+  const entry=page.locator('.jf-portal-access-inline,body>.jf-portal-access-float');await entry.getByRole('button',{name:'Entrar',exact:true}).waitFor();const rect=await entry.boundingBox();assert.ok(rect&&rect.y+rect.height<=900);assert.equal(await entry.evaluate(el=>getComputedStyle(el).position),width<=680?'static':'fixed');
   await entry.getByRole('button',{name:'Entrar',exact:true}).click();await page.locator('dialog[open]').getByRole('heading',{name:'Entre na sua conta'}).waitFor();
  }else{
-  assert.equal(await header.locator('.jf-notification-trigger').count(),1);assert.equal(await header.locator('.jf-theme-selector:not(dialog *)').count(),0);assert.equal(await page.locator('body>.jf-portal-access-float').count(),0);
+  assert.equal(await header.locator('.jf-notification-trigger').count(),1);assert.equal(await header.locator('.jf-theme-selector:not(dialog *)').count(),0);assert.equal(await page.locator('.jf-portal-access-inline,body>.jf-portal-access-float').count(),0);assert.equal(await page.locator('.jf-portal-access-region').evaluate(el=>el.getBoundingClientRect().height),0);
   await header.getByRole('button',{name:/^Perfil/}).click();const drawer=page.locator('dialog[open]');
   const link=drawer.locator('.jf-portal-workspace-link');assert.equal(await link.count(),1);assert.equal(await link.getAttribute('href'),role==='candidate'?'/candidato':role==='platform_admin'?'/backoffice':'/app/home');
   await drawer.getByRole('button',{name:'Notificações',exact:true}).click();await drawer.getByRole('checkbox',{name:'Somente não lidos'}).waitFor();

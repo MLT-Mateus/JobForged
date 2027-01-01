@@ -97,6 +97,7 @@
 .jf-career-portal>header .jf-adaptive-nav nav{align-items:center;gap:var(--jf-ui-space-4);min-width:0}
 .jf-career-portal>header .jf-adaptive-nav nav :is(a,span){max-width:240px;overflow-wrap:anywhere}
 .jf-career-theme-float{position:fixed;top:var(--jf-ui-space-4);right:var(--jf-ui-space-4);z-index:20}
+@media(max-width:680px),(max-height:500px){.jf-career-theme-float{position:static;display:flex;justify-content:flex-end;gap:var(--jf-ui-space-2);padding:var(--jf-ui-space-3) var(--jf-ui-space-4)}}
 @container(max-width:760px){.jf-career-portal>header .jf-theme-selector{margin-left:auto}.jf-career-portal .jf-career-brand img{width:136px;height:40px}}
 
 .jf-career-header-actions{display:flex;align-items:center;gap:var(--jf-ui-space-2);flex-wrap:wrap;margin-left:auto}
