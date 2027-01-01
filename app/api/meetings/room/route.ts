@@ -2,6 +2,7 @@ import type {NextRequest} from 'next/server';
 import {readSession,requireSameOrigin} from '@/app/api/auth/_server';
 import {boundedJSON,meetingConfig,privateMeeting,signMeetingTicket,type MeetingTicket} from '../_server';
 import {isMeetingRoom} from '@/app/components/meetings/meeting-model';
+import {loadPublicPortal} from '@/app/lib/public-portal';
 export const runtime='nodejs';
 async function handle(request:NextRequest,join=false){
  const headers=new Headers({'Cache-Control':'private, no-store',Vary:'Cookie','Referrer-Policy':'no-referrer'});
@@ -12,7 +13,7 @@ async function handle(request:NextRequest,join=false){
   const body=join?await boundedJSON(request,2000):{room:new URL(request.url).searchParams.get('room')};
   if(!isMeetingRoom(body.room))return fail('Reunião indisponível.',404);
   const session=await readSession(request,headers);
-  if(!join){const data=await privateMeeting('public',{room:body.room},session?.accessToken);return data?Response.json(data,{headers}):fail('Reunião indisponível.',404)}
+  if(!join){const data=await privateMeeting<{slug?:string}|null>('public',{room:body.room},session?.accessToken);if(!data)return fail('Reunião indisponível.',404);const configuration=data.slug?await loadPublicPortal(data.slug):null;return Response.json({...data,configuration},{headers})}
   if(typeof body.name!=='string'||body.name.trim().length<2||body.name.trim().length>80)return fail('Informe seu nome, com 2 a 80 caracteres.',422);
   const ticket=await privateMeeting<MeetingTicket|null>('ticket',{room:body.room,name:body.name.trim()},session?.accessToken);
   if(!ticket)return fail('Aguarde o organizador iniciar. Se a sala foi encerrada, peça um novo convite.',409);

@@ -118,10 +118,10 @@ begin
    end if;
    if operation='protect' and (m.revision=0 or document->>'access' is distinct from 'approval') then raise exception 'invalid protection' using errcode='22023';end if;
    if operation='cancel' and m.revision=0 then
-    update app_private.company_meetings set status='cancelled',ended_at=now(),version=version+1,updated_at=now(),command_key=request_key where id=m.id returning * into m;
+    update app_private.company_meetings set status='cancelled',ended_at=now(),version=version+1,updated_at=now(),command_key=company_meetings_v1.request_key where id=m.id returning * into m;
    else
     if operation='end' and m.revision=0 then raise exception 'meeting not opened' using errcode='PT409';end if;
-    update app_private.company_meetings set command=case when operation='start' then 'open' else operation end,command_key=request_key,
+    update app_private.company_meetings set command=case when operation='start' then 'open' else operation end,command_key=company_meetings_v1.request_key,
      revision=revision+case when operation='protect' then 0 else 1 end,version=version+1,updated_at=now(),provider_error=false,
      status=case when operation='start' then 'waiting' else status end,
      access=case when operation='protect' then 'approval' else access end where id=m.id returning * into m;
@@ -171,7 +171,7 @@ begin
   select * into t from app_private.meeting_tickets where id=(payload->>'ticketId')::uuid for update;
   if not found then return 'false';end if;
   select * into m from app_private.company_meetings where id=t.meeting_id;
-  allowed:=m.deleted_at is null and m.status in ('waiting','active') and (m.command is null or m.command='protect' and payload->>'phase'='heartbeat') and m.revision=t.revision and m.room=room_name;
+  allowed:=m.deleted_at is null and exists(select 1 from public.companies where id=m.company_id and operational_status='active') and m.status in ('waiting','active') and (m.command is null or m.command='protect' and payload->>'phase'='heartbeat') and m.revision=t.revision and m.room=room_name;
   if payload->>'phase'='join' then allowed:=allowed and (t.expires_at>now() or payload->>'continuation'='true' and t.admitted_at is not null and t.last_seen_at>now()-interval '60 seconds');
   elsif payload->>'phase'='heartbeat' then allowed:=allowed and t.admitted_at is not null and t.last_seen_at>now()-interval '60 seconds';
   else allowed:=false;end if;
@@ -207,13 +207,16 @@ begin
   if changed then perform app_private.meeting_event(m,'state_changed');end if;
   return app_private.meeting_document(m);
  elsif operation='public' then
+  if not exists(select 1 from public.companies where id=m.company_id and operational_status='active') then return null;end if;
   if person is not null and app_private.gateway_session_active(person,native_sid,'aal1',false,'GET /auth/v1/user') then
    staff:=coalesce(app_private.current_company_id()=m.company_id and app_private.company_can('meetings.view'),false);
   end if;
   return jsonb_build_object('name',case when staff or m.access='approval' then m.name else 'Videochamada da equipe' end,'companyName',(select name from public.companies where id=m.company_id),'companyId',m.company_id,
    'room',m.room,'status',m.status,'access',m.access,'ready',m.revision>0 and m.command is null and m.status in ('waiting','active') and (staff or m.access='approval'),
-   'scheduledAt',case when staff or m.access='approval' then m.scheduled_at end,'duration',case when staff or m.access='approval' then m.duration_minutes end);
+   'scheduledAt',case when staff or m.access='approval' then m.scheduled_at end,'duration',case when staff or m.access='approval' then m.duration_minutes end,
+   'slug',(select slug from public.company_portals where company_id=m.company_id and is_public));
  elsif operation='ticket' then
+  if not exists(select 1 from public.companies where id=m.company_id and operational_status='active') then return null;end if;
   if m.command is not null or m.status not in ('waiting','active') or m.revision=0 then return null;end if;
   if person is not null then
    if not app_private.gateway_session_active(person,native_sid,'aal1',false,'GET /auth/v1/user') then raise exception 'session inactive' using errcode='42501';end if;

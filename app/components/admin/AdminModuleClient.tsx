@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 
 
 import { useEffect, useState, type ReactNode } from "react";
-import { BriefcaseBusiness, CalendarDays, House, LayoutDashboard, Palette, Settings2, ShieldCheck, UsersRound, WalletCards } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, House, LayoutDashboard, Palette, Settings2, ShieldCheck, UsersRound, WalletCards, Video } from "lucide-react";
 import { useThemePreference, WorkspacePageHeader, WorkspaceState } from "@/app/components/ui";
 import { BrandAsset } from "@/app/components/BrandAsset";
 import { useCompanyAuthSession } from "@/app/components/auth/auth-service";
@@ -30,7 +30,7 @@ import { CompanyBrandingProvider } from '../personalization/CompanyBranding';
 import '../personalization/company-branding.css';
 
 const nav = [
-  ["Home","/app/home",House],["Dashboards","/app/dashboards",LayoutDashboard],["Vagas","/app/vagas",BriefcaseBusiness],["Filiais","/app/filiais",House],["Candidaturas","/app/candidaturas",UsersRound],["Agenda","/app/agenda",CalendarDays],["Personalização","/app/personalizacao",Palette],["Administradores","/app/administradores",ShieldCheck],["Financeiro","/app/financeiro",WalletCards],["Configurações","/app/configuracoes",Settings2],
+  ["Home","/app/home",House],["Dashboards","/app/dashboards",LayoutDashboard],["Vagas","/app/vagas",BriefcaseBusiness],["Filiais","/app/filiais",House],["Candidaturas","/app/candidaturas",UsersRound],["Agenda","/app/agenda",CalendarDays],["Videochamadas","/app/videochamadas",Video],["Personalização","/app/personalizacao",Palette],["Administradores","/app/administradores",ShieldCheck],["Financeiro","/app/financeiro",WalletCards],["Configurações","/app/configuracoes",Settings2],
 ] as const;
 
 export function AdminShell(props:Parameters<typeof AdminShellContent>[0]){return <SessionPrivacyBoundary><AdminShellContent {...props}/></SessionPrivacyBoundary>}
