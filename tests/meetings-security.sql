@@ -17,10 +17,10 @@ do $$declare a jsonb;b jsonb;draft jsonb:='{"name":"Private interview","descript
  perform set_config('jbfd.meeting_id',a->>'id',true);perform set_config('jbfd.meeting_room',a->>'room',true);
  b:=public.company_meetings_v1('create',document=>draft,request_key=>'85000000-0000-4000-8000-000000000031');
  if a<>b or a->>'room' !~ '^jf[a-f0-9]{64}$' then raise exception 'idempotency/room contract';end if;
- begin perform public.company_meetings_v1('create',document=>draft||'{"name":"Other"}',request_key=>'85000000-0000-4000-8000-000000000031');raise exception 'idempotency mismatch accepted';exception when serialization_failure then null;end;
+ begin perform public.company_meetings_v1('create',document=>draft||'{"name":"Other"}',request_key=>'85000000-0000-4000-8000-000000000031');raise exception 'idempotency mismatch accepted';exception when sqlstate 'PT409' then null;end;
  a:=public.company_meetings_v1('update',(a->>'id')::uuid,draft||jsonb_build_object('scheduledAt',now()+interval '1 day'),1);
  if a->>'room'<>current_setting('jbfd.meeting_room') or a->>'status'<>'scheduled' then raise exception 'reschedule changed room';end if;
- begin perform public.company_meetings_v1('update',(a->>'id')::uuid,draft,1);raise exception 'stale version';exception when serialization_failure then null;end;
+ begin perform public.company_meetings_v1('update',(a->>'id')::uuid,draft,1);raise exception 'stale version';exception when sqlstate 'PT409' then null;end;
  begin perform public.company_meetings_v1('archive',(a->>'id')::uuid,expected_version=>2);raise exception 'unclosed archive';exception when sqlstate 'PT409' then null;end;
  begin perform app_private.meeting_runtime_v1('observe','{}');raise exception 'forged provider observation';exception when insufficient_privilege then null;end;
  begin perform * from app_private.company_meetings;raise exception 'direct private table read';exception when insufficient_privilege then null;end;

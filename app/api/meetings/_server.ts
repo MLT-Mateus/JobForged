@@ -27,7 +27,7 @@ type ProviderState={room:string;known:boolean;revision:number;closed:boolean;pro
 export async function provider(operation:'health'|'status'|'open'|'end',payload:Record<string,unknown>={}){
  const config=meetingConfig();if(!config)throw Error('Videochamadas indisponíveis.');
  const body=JSON.stringify({operation,...payload,timestamp:Math.floor(Date.now()/1000),nonce:Buffer.from(randomBytes(16)).toString('hex')});
- const response=await fetch(config.control,{method:'POST',headers:{'Content-Type':'application/json','x-jbfd-signature':createHmac('sha256',config.controlKey).update(body).digest('hex'),host:'muc.'+config.host},body,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});
+ const response=await fetch(config.control,{method:'POST',headers:{'Content-Type':'application/json','x-jbfd-signature':createHmac('sha256',config.controlKey).update(body).digest('hex')},body,cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});
  if(!response.ok)throw Error('Não foi possível confirmar o estado da sala.');
  const data=await response.json() as Record<string,unknown>;
  if(operation==='health'){if(data.ok!==true||data.protocol!==1)throw Error('Controle indisponível.');return data as {ok:true;protocol:1}}

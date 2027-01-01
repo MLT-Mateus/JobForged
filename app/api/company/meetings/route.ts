@@ -12,9 +12,9 @@ async function handle(request:NextRequest,mutate=false){
  if(!session?.company||session.platformAdmin)return fail('Acesso negado.',403);
  const config=meetingConfig();
  async function rpc(payload:Record<string,unknown>){
-  const response=await requestDatabase('rpc/company_meetings_v1',session!.accessToken,payload);
+  const response=await requestDatabase('rpc/company_meetings_v1',session!.accessToken,payload,undefined,AbortSignal.timeout(10000));
   if(!response)throw {status:503,message:'Serviço indisponível.'};
-  if(!response.ok){const {code}=await response.json().catch(()=>({})) as {code?:string};throw {status:code==='42501'?403:code==='P0002'?404:code==='40001'||code==='PT409'?409:code==='54000'?429:422,message:code==='40001'?'Esta videochamada mudou. Atualize a lista antes de tentar novamente.':code==='PT409'?'Esta ação não está disponível no estado atual. Encerre antes de arquivar.':code==='42501'?'Você não tem permissão para esta operação.':code==='54000'?'O limite de Test foi atingido: até 2 salas abertas e 500 reuniões por empresa. Encerre uma sala ou arquive reuniões antigas.':'Confira os campos e o agendamento.'}}
+  if(!response.ok){const {code,message}=await response.json().catch(()=>({})) as {code?:string;message?:string};throw {status:code==='42501'?403:code==='P0002'?404:code==='40001'||code==='PT409'?409:code==='54000'?429:422,message:code==='40001'||code==='PT409'&&['concurrent change','idempotency conflict'].includes(message||'')?'Esta videochamada mudou. Atualize a lista antes de tentar novamente.':code==='PT409'?'Esta ação não está disponível no estado atual. Confira a situação da reunião.':code==='42501'?'Você não tem permissão para esta operação.':code==='54000'?'O limite de Test foi atingido: até 2 salas abertas e 500 reuniões por empresa. Encerre uma sala ou arquive reuniões antigas.':'Confira os campos e o agendamento.'}}
   return response.json();
  }
  try{
@@ -35,7 +35,7 @@ async function handle(request:NextRequest,mutate=false){
   let available=false;
   if(config){available=await provider('health').then(()=>true,()=>false);if(available)directory.items=await Promise.all(directory.items.map(meeting=>reconcileMeeting(meeting)))}
   return Response.json({...directory,enabled:!!config,providerAvailable:available,automationEnabled:!!config?.webhook},{headers});
- }catch(error){const e=error as {message?:string;status?:number};return fail(e.message||'Não foi possível concluir a operação.',e.status??400)}
+ }catch(error){const e=error as {name?:string;message?:string;status?:number};if(e.name==='TimeoutError'||e.name==='AbortError')return fail('O serviço demorou para responder. Atualize a lista e tente novamente.',503);return fail(e.message||'Não foi possível concluir a operação.',e.status??400)}
 }
 export const GET=(request:NextRequest)=>handle(request);
 export const POST=(request:NextRequest)=>handle(request,true);

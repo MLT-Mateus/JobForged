@@ -16,6 +16,8 @@ local store = assert(module:open_store('jbfd_rooms', 'keyval'));
 local nonces = {};
 local connections = {};
 local admission_url = assert(module:get_option_string('jbfd_admission_url'), 'Missing admission endpoint');
+local application_host = assert(module:get_option_string('jbfd_application_host'), 'Missing application hostname');
+assert(application_host == 'test.jobforged.com' or application_host == 'jobforged.com', 'Unexpected application hostname');
 
 local function admission(user, room, phase, continuation, callback)
     local body = json.encode({ticketId=user.ticketId; room=room; phase=phase;
@@ -26,7 +28,8 @@ local function admission(user, room, phase, continuation, callback)
         finished = true; callback(allowed);
     end
     http.request(admission_url, {method='POST'; body=body;
-        headers={['Content-Type']='application/json'; ['x-jbfd-signature']=hashes.hmac_sha256(key,body,true);};},
+        headers={['Content-Type']='application/json'; ['x-jbfd-signature']=hashes.hmac_sha256(key,body,true);
+            ['x-forwarded-host']=application_host; ['x-forwarded-proto']='https';};},
         function(data, code)
             local value = code == 200 and json.decode(data);
             finish(value and value.allowed == true or false);

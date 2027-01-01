@@ -17,7 +17,7 @@ test('meeting APIs bind company, session, room credentials and provider-confirme
   if(address.endsWith('/rpc/session_context_v1'))return Response.json({company_id:cid,role:restricted?'admin':'owner',full_name:'Fixture owner',companies:{id:cid,name:'Fixture company'}});
   if(address.endsWith('/rpc/resolve_company_domain'))return Response.json(null);
   if(address.endsWith('/rpc/company_meetings_v1')){
-   calls.push(body);if(code||restricted&&body.operation!=='list')return Response.json({code:code||'42501'},{status:400});
+   calls.push(body);if(code==='timeout')throw new DOMException('private transport timeout','TimeoutError');if(code||restricted&&body.operation!=='list')return Response.json({code:code||'42501'},{status:400});
    if(body.operation==='list')return Response.json({items:meeting?[meeting]:[],integration:{pending:0,failed:0}});
    if(body.operation==='create'){meeting??={...base};return Response.json(meeting)}
    if(body.operation==='start'){if(!meeting.revision)meeting={...meeting,version:2,revision:1,pending:'open'};return Response.json(meeting)}
@@ -58,6 +58,8 @@ test('meeting APIs bind company, session, room credentials and provider-confirme
   assert.equal((await request('/api/company/meetings',{...create,companyId:randomUUID()})).status,409);
   assert.equal((await request('/api/company/meetings',{...create,document:{...create.document,status:'ended'}})).status,400);
   restricted=true;assert.equal((await request('/api/company/meetings',create)).status,403);restricted=false;
+  code='timeout';const timedOut=await request('/api/company/meetings',create);assert.equal(timedOut.status,503);assert.ok(!(await timedOut.text()).includes('private transport'));
+  code='PT409';assert.equal((await request('/api/company/meetings',create)).status,409);code=null;
   const created=await request('/api/company/meetings',create);assert.equal(created.status,200);const result=await created.json();assert.equal(result.meeting.status,'waiting');assert.equal(result.meeting.pending,null);
   assert.equal(calls.find(x=>x.operation==='create').request_key,create.key);
   const ticketResponse=await request('/api/meetings/room',{room,name:'Fixture owner'});assert.equal(ticketResponse.status,200);

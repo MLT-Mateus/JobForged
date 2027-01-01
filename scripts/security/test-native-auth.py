@@ -203,6 +203,17 @@ def main():
         assert sql("select raw_user_meta_data ? 'company_signup_nonce' from auth.users where id='"+first+"';")=='f','Raw signup capability persisted'
         assert request(rest,'/company_members?select=*',token=token)[0] in (401,403),'Direct roster SELECT exposed'
         assert request(rest,'/rpc/write_company_branding',{'operation':'save','expected_version':0,'configuration':{}},token)[0]==409,'Old draft editor unexpectedly published'
+        # Actual PostgREST must return business conflicts, never retry SQLSTATE 40001.
+        meeting_key=str(uuid.uuid4())
+        meeting_draft={'name':'Native meeting fixture','description':'Isolated acceptance','scheduledAt':None,'duration':30,'access':'company'}
+        meeting_create={'operation':'create','request_key':meeting_key,'document':meeting_draft}
+        status,meeting=request(rest,'/rpc/company_meetings_v1',meeting_create,token)
+        assert status==200 and meeting['revision']==0,'Meeting creation via real REST failed'
+        assert request(rest,'/rpc/company_meetings_v1',meeting_create,token)[1]['id']==meeting['id'],'Meeting creation replay duplicated the record'
+        started=time.monotonic()
+        assert request(rest,'/rpc/company_meetings_v1',{**meeting_create,'document':{**meeting_draft,'name':'Conflicting content'}},token)[0]==409,'Meeting idempotency conflict was not returned'
+        assert request(rest,'/rpc/company_meetings_v1',{'operation':'update','record_id':meeting['id'],'document':meeting_draft,'expected_version':0},token)[0]==409,'Meeting version conflict was not returned'
+        assert time.monotonic()-started<5,'Meeting conflicts retried or stalled in real PostgREST'
         # Real Auth + PostgREST candidate identities. No SMTP or real recipients.
         anonymous=jwt(signing,'anon')
         status,address=request(rest,'/rpc/read_company_portal',{},token)

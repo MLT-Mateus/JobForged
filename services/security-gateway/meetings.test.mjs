@@ -30,10 +30,10 @@ test('guest ticket coordination does not invent an authenticated user or return 
  assert.equal(denied.status,403);assert.ok(!JSON.stringify(denied).includes('credential'));
 });
 test('worker remains idle without meetings schema and stops cleanly',async()=>{
- let calls=0;const stop=startMeetingTicker({pool:{query:async()=>{calls++;return {rows:[{available:false}]}}},applicationUpstream:new URL('http://app.fixture.invalid'),interval:10,fetcher:()=>{throw Error('Unexpected worker')}});
+ let calls=0;const stop=startMeetingTicker({pool:{query:async()=>{calls++;return {rows:[{available:false}]}}},applicationUpstream:new URL('http://app.fixture.invalid'),applicationHost:'test.jobforged.com',interval:10,fetcher:()=>{throw Error('Unexpected worker')}});
  await new Promise(r=>setTimeout(r,45));stop();const snapshot=calls;await new Promise(r=>setTimeout(r,25));assert.ok(snapshot>0);assert.equal(calls,snapshot);
 });
 test('worker only sends a transient capability whose digest was leased in the database',async()=>{
- let leasedHash,seen=false;const stop=startMeetingTicker({pool:{query:async(sql,args)=>{if(sql.includes('to_regprocedure'))return {rows:[{available:true}]};leasedHash=JSON.parse(args[0]).hash;return {rows:[{outcome:true}]}}},applicationUpstream:new URL('http://app.fixture.invalid'),interval:10,fetcher:async(url,init)=>{assert.equal(String(url),'http://app.fixture.invalid/api/internal/meetings/tick');const {token}=JSON.parse(init.body);assert.equal(createHash('sha256').update(token).digest('hex'),leasedHash);seen=true;return Response.json({ok:true})}});
+ let leasedHash,seen=false;const stop=startMeetingTicker({pool:{query:async(sql,args)=>{if(sql.includes('to_regprocedure'))return {rows:[{available:true}]};leasedHash=JSON.parse(args[0]).hash;return {rows:[{outcome:true}]}}},applicationUpstream:new URL('http://app.fixture.invalid'),applicationHost:'test.jobforged.com',interval:10,fetcher:async(url,init)=>{assert.equal(String(url),'http://app.fixture.invalid/api/internal/meetings/tick');assert.equal(init.headers['x-forwarded-host'],'test.jobforged.com');assert.equal(init.headers['x-forwarded-proto'],'https');const {token}=JSON.parse(init.body);assert.equal(createHash('sha256').update(token).digest('hex'),leasedHash);seen=true;return Response.json({ok:true})}});
  await new Promise(r=>setTimeout(r,35));stop();assert.equal(seen,true);
 });

@@ -202,6 +202,6 @@ server.on('upgrade',async(req,socket,head)=>{
  }catch{socket.destroy();if(counted&&!socket.destroyed)sockets--;}
 });
 server.listen(Number(process.env.PORT||8080),'0.0.0.0');
-const stopMeetingTicker=startMeetingTicker({pool,applicationUpstream});
+const stopMeetingTicker=startMeetingTicker({pool,applicationUpstream,applicationHost:environment==='test'?'test.jobforged.com':'jobforged.com'});
 async function shutdown(){stopMeetingTicker();server.close();await pool.end();process.exit(0);}
 process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);

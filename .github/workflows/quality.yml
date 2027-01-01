@@ -258,12 +258,23 @@ jobs:
           chmod 600 "$HOME/.ssh/jbfd_deploy" "$HOME/.ssh/known_hosts"
           ssh_args=(-i "$HOME/.ssh/jbfd_deploy" -o IdentitiesOnly=yes \
             -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=15 -o ConnectionAttempts=2 \
+            -o ServerAliveInterval=15 -o ServerAliveCountMax=2 \
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts")
           target="$VPS_DEPLOY_USER@$VPS_DEPLOY_HOST"
-          protocol="$(ssh "${ssh_args[@]}" "$target" "probe brevo test" 2>/dev/null)" || {
-            echo "O gateway restrito da VPS ainda não aceita a configuração segura do secret Brevo. Atualize os scripts de deploy Test conforme docs/BREVO-EMAIL.md." >&2
+          probe_ok=false
+          for attempt in 1 2 3; do
+            if protocol="$(ssh "${ssh_args[@]}" "$target" "probe brevo test" 2>"$RUNNER_TEMP/jbfd-test-ssh-error.log")"; then
+              probe_ok=true
+              break
+            fi
+            [[ "$attempt" == 3 ]] || sleep 5
+          done
+          if [[ "$probe_ok" != true ]]; then
+            grep -E 'Connection timed out|Connection refused|Permission denied|Host key verification failed|REMOTE HOST IDENTIFICATION HAS CHANGED|Could not resolve hostname|error in libcrypto|invalid format|Connection closed|Connection reset|no matching' "$RUNNER_TEMP/jbfd-test-ssh-error.log" || true
+            echo "Não foi possível conectar/autenticar no gateway Test e consultar o protocolo Brevo. Confira a conectividade SSH e os acessos antes de atualizar scripts. Nenhuma imagem foi substituída." >&2
             exit 78
-          }
+          fi
           if [[ "$protocol" != "brevo-test-protocol-v1" ]]; then
             echo "O gateway da VPS respondeu com uma versão incompatível para a integração Brevo." >&2
             exit 78
