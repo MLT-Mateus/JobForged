@@ -19,9 +19,9 @@ local admission_url = assert(module:get_option_string('jbfd_admission_url'), 'Mi
 local application_host = assert(module:get_option_string('jbfd_application_host'), 'Missing application hostname');
 assert(application_host == 'test.jobforged.com' or application_host == 'jobforged.com', 'Unexpected application hostname');
 
-local function admission(user, room, phase, continuation, callback)
+local function admission(user, room, phase, continuation, protected, callback)
     local body = json.encode({ticketId=user.ticketId; room=room; phase=phase;
-        continuation=continuation or false; timestamp=os.time();});
+        continuation=continuation or false; protected=protected == true; timestamp=os.time();});
     local finished = false;
     local function finish(allowed)
         if finished then return; end
@@ -62,6 +62,7 @@ local function protect(room, enabled)
         room:set_members_only(false);
         prosody.events.fire_event('destroy-lobby-room', {room=room;});
     end
+    return not enabled or room:get_members_only();
 end
 
 local function count(room)
@@ -75,8 +76,9 @@ end
 local function state(name)
     local record = read(name);
     if not record then return {room=name; known=false;}; end
+    local room = room_for(name);
     return {room=name; known=true; revision=record.revision; closed=record.closed;
-        protected=record.protected; participants=count(room_for(name));
+        protected=record.protected and (not room or room:get_members_only()) or false; participants=count(room);
         startedAt=record.startedAt; endedAt=record.endedAt;};
 end
 
@@ -87,7 +89,7 @@ local function reject(event)
     return true;
 end
 
-local function guard(event)
+local function guard(event, creating)
     if util.is_admin(event.stanza.attr.from) then return; end
     local name = jid.node(event.room.jid);
     local record = read(name);
@@ -95,7 +97,7 @@ local function guard(event)
     local user_revision = user and type(user.meetingRevision) == 'number' and user.meetingRevision or nil;
     local previous = connections[event.stanza.attr.from];
     local continuation = previous and previous.origin == event.origin and previous.user.ticketId == (user and user.ticketId);
-    if not record or record.closed or not event.origin.auth_token or not user
+    if not record or record.closed or not (event.origin and event.origin.auth_token) or not user
         or user_revision ~= record.revision
         or user.companyId ~= record.companyId
         or type(user.expiresAt) ~= 'number' or (user.expiresAt < os.time() and not continuation)
@@ -106,26 +108,27 @@ local function guard(event)
             tostring(user and type(user.expiresAt) == 'number' and (user.expiresAt >= os.time() or continuation)), tostring(user and type(user.ticketId) == 'string'));
         return reject(event);
     end
+    local moderator = user.moderator == true or user.moderator == 'true';
+    if creating and not moderator then return reject(event); end
     local wait, done = async.waiter(); local allowed = false;
-    admission(user,name,'join',continuation,function(value) allowed=value; done(); end); wait();
+    admission(user,name,'join',continuation,record.protected,function(value) allowed=value; done(); end); wait();
     -- The room may have been ended while the admission request was in flight.
     record = read(name);
     if not allowed or not record or record.closed or record.revision ~= user_revision then
         module:log('warn', 'JBFD admission denied after backend check: allowed=%s current=%s', tostring(allowed), tostring(record and not record.closed and record.revision == user_revision));
         return reject(event);
     end
-    connections[event.stanza.attr.from] = {origin=event.origin; user=user; room=name; created=os.time();};
     if event.occupant and event.is_first_session ~= false then
-        local moderator = user.moderator == true or user.moderator == 'true';
         if moderator then
             event.room:set_affiliation(true, event.occupant.bare_jid, 'owner');
         elseif not record.protected then
             event.room:set_affiliation(true, event.occupant.bare_jid, 'member');
         end
-        protect(event.room, record.protected);
     end
+    if event.occupant and not protect(event.room, record.protected) then return reject(event); end
+    connections[event.stanza.attr.from] = {origin=event.origin; user=user; room=name; created=os.time();};
 end
-module:hook('muc-room-pre-create', guard, 100);
+module:hook('muc-room-pre-create', function(event) return guard(event, true); end, 100);
 module:hook('muc-occupant-pre-join', guard, 100);
 
 module:hook('muc-occupant-joined', function(event)
@@ -147,7 +150,8 @@ module:add_timer(15, function()
             or (not connection.entered and os.time()-connection.created>900) then
             connections[real_jid] = nil;
         else
-            admission(connection.user,connection.room,'heartbeat',true,function(allowed)
+            local current = read(connection.room);
+            admission(connection.user,connection.room,'heartbeat',true,current and current.protected,function(allowed)
                 if not allowed then
                     connections[real_jid] = nil;
                     if occupant then room:set_role(true,occupant.nick,nil,'Acesso encerrado'); end
@@ -200,10 +204,10 @@ local function handle(event)
             if record and (record.companyId ~= payload.companyId
                 or (record.closed and payload.revision <= record.revision)) then return 409; end
             local previous = record;
-            record = {companyId=payload.companyId; revision=payload.revision; protected=payload.protected;
+            record = {companyId=payload.companyId; revision=payload.revision; protected=payload.protected or previous and previous.protected or false;
                 closed=false; startedAt=previous and previous.startedAt;};
             save(name, record);
-            local room = room_for(name); if room then protect(room, record.protected); end
+            local room = room_for(name); if room and not protect(room, record.protected) then return 503; end
         else
             record = record or {};
             record.revision = payload.revision; record.closed = true; record.endedAt = os.time();

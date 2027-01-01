@@ -49,10 +49,11 @@ def main():
     opened = dict(operation='open', room=room, revision=1, companyId='85000000-0000-4000-8000-000000000011', protected=True)
     status, result = send(opened)
     assert status == 200 and result['known'] and not result['closed'] and result['participants'] == 0
+    assert send(dict(opened, protected=False))[1]['protected'], 'Late open disabled approval'
     assert send(dict(operation='end', room=room, revision=2))[1]['closed']
     assert send(opened)[0] == 409
     assert send(dict(opened, revision=2))[0] == 409
-    print(json.dumps(dict(hmac=True, replayDenied=True, staleDenied=True, scopedControl=True, oldOpenDenied=True)))
+    print(json.dumps(dict(hmac=True, replayDenied=True, staleDenied=True, scopedControl=True, oldOpenDenied=True, protectionMonotonic=True)))
     if args.restart:
         _, health = send({'operation':'health'})
         if health.get('activeConnections') != 0:

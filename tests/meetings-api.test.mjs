@@ -68,7 +68,7 @@ test('meeting APIs bind company, session, room credentials and provider-confirme
   assert.equal(claims.room,room);assert.equal(claims.sub,'meet.test.jobforged.com');assert.equal(claims.context.user.companyId,cid);assert.equal(claims.context.user.moderator,true);assert.ok(claims.exp<=Date.now()/1000+121);assert.ok(!JSON.stringify(credentials).includes('fixture-public'));
   const guest=await request('/api/meetings/room',{room,name:'Convidado'},{cookie:''});assert.equal(guest.status,200);const gc=JSON.parse(Buffer.from((await guest.json()).jwt.split('.')[1],'base64url'));assert.equal(gc.context.user.moderator,false);
   assert.equal((await request('/api/meetings/room',{room:'*',name:'Convidado'})).status,404);
-  const callback={room,ticketId:ticket.ticketId,phase:'heartbeat',timestamp:Math.floor(Date.now()/1000)};
+  const callback={room,ticketId:ticket.ticketId,phase:'heartbeat',protected:false,timestamp:Math.floor(Date.now()/1000)};
   assert.equal((await request('/api/meetings/provider/admit',callback)).status,403);
   const signed=value=>({'x-jbfd-signature':createHmac('sha256','b'.repeat(64)).update(JSON.stringify(value)).digest('hex')});
   assert.equal((await (await request('/api/meetings/provider/admit',callback,{headers:signed(callback)})).json()).allowed,true);
