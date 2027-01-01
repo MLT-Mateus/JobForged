@@ -1,5 +1,6 @@
 import {upstreamLifetime} from './upstream-lifetime.mjs';
 import {probeServices} from './service-status.mjs';
+import {meetingRuntime,startMeetingTicker} from './meetings.mjs';
 import http from 'node:http';
 import {validResume} from '../../shared/resume-policy.mjs';
 import { lookup } from 'node:dns/promises';
@@ -34,6 +35,10 @@ let active=0,activeApplication=0,applicationUploads=0,nativeUploads=0;
 const clientRequests=new Map();
 const reply=(res,status,message,error_code)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...(status===429?{'Retry-After':'60'}:status===503?{'Retry-After':'1'}:{})});res.end(JSON.stringify({message,error_code}));};
 const server=http.createServer(async(req,res)=>{
+ if(req.url==='/internal/meetings'){
+  if(!bffPeers.has(req.socket.remoteAddress?.replace(/^::ffff:/,''))&&Date.now()-lastBffCheck>1000){lastBffCheck=Date.now();await refreshTrustedPeers().catch(()=>{});}
+  await meetingRuntime(req,res,{allowed:bffPeers.has(req.socket.remoteAddress?.replace(/^::ffff:/,'')),upstream,pool});return;
+ }
  if(req.url==='/internal/browser-session'){
   const peer=req.socket.remoteAddress?.replace(/^::ffff:/,'');if(!bffPeers.has(peer)&&Date.now()-lastBffCheck>1000){lastBffCheck=Date.now();await refreshTrustedPeers().catch(()=>{});}
   // This endpoint is never a public native RPC. A browser capability also has
@@ -197,5 +202,6 @@ server.on('upgrade',async(req,socket,head)=>{
  }catch{socket.destroy();if(counted&&!socket.destroyed)sockets--;}
 });
 server.listen(Number(process.env.PORT||8080),'0.0.0.0');
-async function shutdown(){server.close();await pool.end();process.exit(0);}
+const stopMeetingTicker=startMeetingTicker({pool,applicationUpstream});
+async function shutdown(){stopMeetingTicker();server.close();await pool.end();process.exit(0);}
 process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);
