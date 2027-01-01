@@ -15,13 +15,15 @@ Use [Videochamadas em Test](https://test.jobforged.com/app/videochamadas). Separ
 | Passo | Resultado esperado |
 | --- | --- |
 | Abrir no celular antes de o organizador entrar | Identidade publicada da empresa e orientação para aguardar; convidado não cria a sala |
-| Organizador entrar pelo computador | Câmera/microfone podem ser revisados; moderação confirmada para o organizador |
+| Criar uma reunião imediata ou selecionar Iniciar no computador | Organizador segue diretamente à sala, sem solicitar aprovação ou passar por outra pré-entrada; navegador solicita mídia quando necessário e os controles permitem ajustá-la |
 | No celular, informar nome e continuar | Teclado não encobre o campo nem impede rolar até o botão |
 | Permitir câmera e microfone, solicitar entrada | Celular permanece na sala de espera até aprovação |
 | No computador, selecionar Aceitar | Celular entra como participante; não recebe controles de moderação |
-| Conferir o cabeçalho e Perfil | Empresa correta e acesso ao painel correspondente à conta, quando autenticada |
+| Conferir a entrada e o cabeçalho da chamada | Entrada identifica a empresa; chamada apresenta JobForged e retorno Meu painel correspondente à conta autenticada |
 
 Repita a entrada uma vez com as permissões de câmera/microfone negadas. Confira se a mensagem permite entender a causa e se é possível sair. Depois autorize **somente este site** pelas permissões do navegador e tente novamente. A forma de abrir essa configuração varia por aparelho; não altere as permissões de outros sites.
+
+Durante outra chamada, revogue a câmera nas permissões de `meet.test.jobforged.com`. Confira a orientação exibida e restaure a permissão para esse site. Se o sistema operacional bloquear o navegador, a orientação deve indicar os ajustes de privacidade do sistema. A autorização não é permanente nem copiada de outra origem.
 
 ## Áudio, vídeo e usabilidade
 
