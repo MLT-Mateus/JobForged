@@ -2,6 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {isMeetingRoom,meetingIsFinal,meetingIsFresh,validateMeetingDraft} from '../app/components/meetings/meeting-model.ts';
 import {safeReturnPath} from '../app/components/system/safe-return.ts';
+import {meetingConnectionMessage} from '../app/components/meetings/meeting-media.ts';
+
+test('native connection failures have safe actionable copy for nested and flat events',()=>{
+ for(const value of [{error:{name:'conference.iceFailed',message:'private token'}},{name:'connection.iceFailed',credentials:'private token'}]){
+  assert.match(meetingConnectionMessage(value),/áudio e vídeo nesta rede/);
+  assert.doesNotMatch(meetingConnectionMessage(value),/private token/);
+ }
+ assert.match(meetingConnectionMessage({error:{name:'connection.passwordRequired',credentials:'private token'}}),/renovada/);
+ for(const value of [undefined,null,{},'unsafe raw error'])assert.match(meetingConnectionMessage(value),/Tente reconectar/);
+});
 
 test('meeting editor validates explicit access, optional duration and scheduling without accepting server fields',()=>{
  const draft={name:'  Reunião técnica  ',description:'Contexto',scheduledAt:null,duration:null,access:'company'};

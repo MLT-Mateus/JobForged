@@ -124,6 +124,8 @@ def main():
         env.chmod(0o600)
     command = ['docker', 'compose', '-p', 'jbfd-meet-test', '--env-file', str(env),
                '-f', str(compose), '-f', str(ROOT / 'test.override.yml')]
+    if (ROOT/'turn.override.yml').exists():
+        command += ['-f', str(ROOT/'turn.override.yml')]
     subprocess.run(command + ['config', '--quiet'], check=True, cwd=ROOT)
     subprocess.run(command + ['pull'], check=True, cwd=ROOT)
     subprocess.run(command + ['up', '-d'], check=True, cwd=ROOT)

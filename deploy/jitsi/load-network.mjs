@@ -3,6 +3,7 @@
  * Synthetic devices must be selected on the dedicated browser at launch.
  */
 import assert from 'node:assert/strict';
+import {meetingMediaPolicy} from '../../app/components/meetings/meeting-media.ts';
 const TEST_HOST='meet.test.jobforged.com';
 export async function openParticipant({browser,ticket,network='normal',height=360,fps=15}){
  assert.equal(ticket.host,TEST_HOST);assert.match(ticket.room,/^jf[a-f0-9]{64}$/);
@@ -22,10 +23,10 @@ export async function openParticipant({browser,ticket,network='normal',height=36
   const page=await context.newPage(),harness='https://test.jobforged.com/__jbfd_load_probe';
   await page.route(harness,r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html lang="pt-BR"><title>QA sintético isolado</title><body><main></main></body></html>'}));
   await page.goto(harness);await page.addScriptTag({url:'https://'+TEST_HOST+'/external_api.js'});
-  await page.evaluate(({ticket,height,fps})=>{
-   window.__events=[];window.__api=new window.JitsiMeetExternalAPI(ticket.host,{roomName:ticket.room,jwt:ticket.jwt,parentNode:document.querySelector('main'),width:'100%',height:560,lang:'pt-BR',userInfo:{displayName:ticket.name},configOverwrite:{prejoinConfig:{enabled:false,showAudioTest:false},p2p:{enabled:false},startWithAudioMuted:false,startWithVideoMuted:false,startAudioMuted:99,startVideoMuted:99,disableDeepLinking:true,disableThirdPartyRequests:true,resolution:height,constraints:{video:{height:{ideal:height,max:height},frameRate:{ideal:fps,max:fps}}}}});
+  await page.evaluate(({ticket,height,fps,policy})=>{
+   window.__events=[];window.__api=new window.JitsiMeetExternalAPI(ticket.host,{roomName:ticket.room,jwt:ticket.jwt,parentNode:document.querySelector('main'),width:'100%',height:560,lang:'pt-BR',userInfo:{displayName:ticket.name},configOverwrite:{...policy,prejoinConfig:{enabled:false,showAudioTest:false},p2p:{enabled:false},startWithAudioMuted:false,startWithVideoMuted:false,startAudioMuted:99,startVideoMuted:99,disableDeepLinking:true,disableThirdPartyRequests:true,resolution:height,constraints:{video:{height:{ideal:height,max:height},frameRate:{ideal:fps,max:fps}}}}});
    for(const event of ['videoConferenceJoined','videoConferenceLeft','participantRoleChanged','errorOccurred'])window.__api.addListener(event,data=>window.__events.push({event,...data}));
-  },{ticket,height,fps});
+  },{ticket,height,fps,policy:meetingMediaPolicy});
   return {page,context,room:ticket.room,network,close:()=>context.close()};
  }catch{await context.close();throw Error('Synthetic participant could not be prepared; raw details suppressed')}
 }
@@ -46,7 +47,7 @@ export async function participantStats(client){
   }
   return out;
  });
- const events=await client.page.evaluate(()=>{const joined=window.__events.find(e=>e.event==='videoConferenceJoined');return {joined:Boolean(joined),left:window.__events.some(e=>e.event==='videoConferenceLeft'),role:window.__events.filter(e=>e.event==='participantRoleChanged'&&e.id===joined?.id).at(-1)?.role??null,errors:window.__events.filter(e=>e.event==='errorOccurred').map(e=>String(e.name??e.type??'connection-error'))}});
+ const events=await client.page.evaluate(()=>{const joined=window.__events.find(e=>e.event==='videoConferenceJoined');return {joined:Boolean(joined),left:window.__events.some(e=>e.event==='videoConferenceLeft'),role:window.__events.filter(e=>e.event==='participantRoleChanged'&&e.id===joined?.id).at(-1)?.role??null,errors:window.__events.filter(e=>e.event==='errorOccurred').map(e=>String(e.error?.name??e.name??e.type??'connection-error'))}});
  return {...stats,...events};
 }
 export function hasMedia(s){return Boolean(s?.connected&&s.audioIn>0&&s.videoIn>0&&s.audioOut>0&&s.videoOut>0)}
