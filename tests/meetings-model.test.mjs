@@ -8,12 +8,25 @@ import {createKnockNotifier,createPermissionObserver,meetingDeviceMessage,meetin
 test('media permission changes distinguish initial prompt, revocation, OS and page policy',()=>{
  const messages=[],observe=createPermissionObserver(text=>messages.push(text));
  observe({permissions:{video:{state:'prompt'}}});assert.equal(messages.at(-1),'');
- observe({permissions:{video:{state:'granted'}}});observe({permissions:{video:{state:'prompt'}}});assert.match(messages.at(-1),/bloqueado ou revogado/);
+ observe({permissions:{video:{state:'granted'}}});observe({permissions:{video:{state:'prompt'}}});assert.match(messages.at(-1),/redefiniu a permissão/);assert.doesNotMatch(messages.at(-1),/bloqueado ou revogado/);
  observe({permissions:{video:{state:'granted'},audio:{state:'denied',reason:'os'}}});assert.match(messages.at(-1),/ajustes de privacidade/);
  observe({permissions:{audio:{state:'denied',reason:'policy'}}});assert.match(messages.at(-1),/política da página/);
  observe({permissions:{audio:{state:'granted'}}});assert.equal(messages.at(-1),'');
  for(const event of [null,{}, {permissions:{video:{state:'private raw error'}}}])observe(event);
  assert.doesNotMatch(messages.join(' '),/private raw error/);
+});
+
+test('a permission reset can coexist with current media and never claims a denial',()=>{
+ const messages=[],observe=createPermissionObserver(text=>messages.push(text));
+ observe({permissions:{video:{state:'granted'},audio:{state:'granted'}}});
+ observe({permissions:{video:{state:'prompt'},audio:{state:'prompt'}}});
+ assert.match(messages.at(-1),/redefiniu a permissão/);assert.match(messages.at(-1),/câmera/);assert.match(messages.at(-1),/microfone/);
+ assert.match(messages.at(-1),/pode continuar com a mídia atual/);
+ assert.doesNotMatch(messages.at(-1),/bloqueado|revogado/);
+ observe({permissions:{video:{state:'prompt'}}});assert.match(messages.at(-1),/redefiniu/);
+ observe({permissions:{video:{state:'granted'},audio:{state:'denied',reason:'os'}}});
+ assert.match(messages.at(-1),/bloqueado no sistema/);assert.doesNotMatch(messages.at(-1),/redefiniu/);
+ observe({permissions:{audio:{state:'granted'}}});assert.equal(messages.at(-1),'');
 });
 
 test('native lobby attention is deduplicated and device errors never expose raw details',()=>{

@@ -22,12 +22,14 @@ export function createPermissionObserver(notify:(message:string)=>void){
    const previous=states.get(kind);
    states.set(kind,{state:next.state!,reason:next.state==='prompt'&&(previous?.state==='granted'||previous?.reason==='reset')?'reset':next.reason});
   }
-  const messages:string[]=[];
+  const messages:string[]=[],resetDevices:string[]=[];
   for(const [kind,value] of states){
-   if(value.state!=='denied'&&value.reason!=='reset')continue;
+   if(value.state==='prompt'&&value.reason==='reset'){resetDevices.push(kind==='audio'?'microfone':'câmera');continue;}
+   if(value.state!=='denied')continue;
    const device=kind==='audio'?'microphone':'camera',access=kind==='audio'?'ao microfone':'à câmera';
    messages.push(value.reason==='os'?`O acesso ${access} está bloqueado no sistema. Confira os ajustes de privacidade do dispositivo para este navegador.`:value.reason==='policy'?`O acesso ${access} foi bloqueado pela política da página. Abra a sala em um navegador atualizado ou contate o suporte da empresa.`:meetingDeviceMessage(device,{type:'NotAllowedError'}));
   }
+  if(resetDevices.length)messages.push(`O navegador redefiniu a permissão de ${resetDevices.join(' e ')}. A chamada pode continuar com a mídia atual. Se um dispositivo parar, permita o acesso novamente ou reconecte os dispositivos.`);
   notify(messages.join(' '));
  };
 }
