@@ -11,7 +11,7 @@ try{
  await page.setViewportSize({width:320,height:844});await page.locator('body>.jf-portal-access-float').getByRole('button',{name:'Entrar',exact:true}).tap();
  const dialog=page.getByRole('dialog').filter({has:page.getByRole('heading',{name:'Entre na sua conta'})});await dialog.waitFor({state:'visible'});
  await dialog.getByRole('button',{name:'Cadastre-se'}).tap();await page.getByRole('heading',{name:'Crie sua conta'}).waitFor();
- await page.getByRole('button',{name:'Entrar',exact:true}).last().tap();await page.getByRole('button',{name:'Esqueci minha senha'}).tap();await page.getByRole('heading',{name:'Recupere sua senha'}).waitFor();
+ await page.locator('dialog[open]').getByRole('button',{name:'Entrar',exact:true}).last().tap();await page.getByRole('button',{name:'Esqueci minha senha'}).tap();await page.getByRole('heading',{name:'Recupere sua senha'}).waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await page.goto(base+'?hidden&guest');await page.locator('.jf-career-portal').waitFor();assert.equal(await page.locator('footer.site-footer').count(),0);assert.equal(await page.locator('a[href="#contato"]').count(),0);assert.equal(await page.locator('a[href="#cultura"]').count(),0);
  console.log(JSON.stringify({touch:true,search:true,details:true,themePersistence:true,guestAccess:true,hiddenSections:true,passed:true}));

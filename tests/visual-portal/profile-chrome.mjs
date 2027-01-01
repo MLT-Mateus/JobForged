@@ -6,6 +6,7 @@ try{for(const width of [320,390,768,1280])for(const theme of ['light','dark'])fo
  const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(`http://127.0.0.1:5186/portal-test?theme=${theme}&role=${role}${role==='guest'?'&guest=1':''}`);await page.locator('.jf-career-portal').waitFor();await page.evaluate(()=>document.fonts.ready);
  const header=page.locator('.jf-career-portal>header');
+ const geometry=await header.locator('.jf-public-header-inner').evaluate(el=>[...el.children].map(child=>{const r=child.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width}}));assert.ok(geometry.every(r=>r.left>=0&&r.right<=width),JSON.stringify(geometry));
  assert.equal(await header.locator('.jf-portal-workspace-link:not(dialog *)').count(),0);
  if(role==='guest'){
   assert.equal(await header.locator('.jf-notification-trigger').count(),0);assert.equal(await header.getByRole('group',{name:'Escolha o tema visual'}).count(),1);

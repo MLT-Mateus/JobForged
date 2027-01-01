@@ -4,7 +4,7 @@
 .jf-career-portal *{box-sizing:border-box}
 .jf-career-portal>header{padding:var(--jf-ui-space-5) clamp(20px,4cqi,56px);gap:var(--jf-ui-space-5);flex-wrap:wrap}
 .jf-career-brand{display:flex;align-items:center;gap:var(--jf-ui-space-2);font-family:var(--jf-ui-font-heading);font-size:18px}
-.jf-career-portal>header .jf-adaptive-nav{display:flex;gap:var(--jf-ui-space-5);margin-left:auto;flex-wrap:wrap}
+.jf-career-portal>header .jf-adaptive-nav nav{display:flex;gap:var(--jf-ui-space-5);margin-left:auto;flex-wrap:wrap}
 .jf-career-portal a:not(.jf-action,.jf-nav-link){color:var(--cp-link);text-decoration:none}
 .jf-career-portal a:focus-visible{outline:3px solid var(--jf-ui-focus-ring);outline-offset:3px}
 .jf-career-portal>main{padding:0}
@@ -81,7 +81,7 @@
 @container(max-width:680px){.jf-career-jobs>article{padding:var(--jf-ui-space-4)}}
 .jf-career-portal .jf-career-culture{background:var(--cp-section-accent,var(--cp-bg));border-block:1px solid var(--jf-ui-border)}
 .jf-career-portal[data-layout="vagas"] .jf-career-hero,.jf-career-portal[data-layout="essencial"] .jf-career-hero{grid-template-columns:1fr;min-height:0}
-@container(max-width:760px){.jf-career-portal .jf-career-hero{grid-template-columns:1fr;gap:32px;padding-block:36px;min-height:0}.jf-career-portal .mock-hero__copy,.jf-career-portal .mock-hero__visual{grid-column:1;grid-row:auto}.jf-career-portal .mock-hero__visual{min-height:240px;max-width:520px;width:100%;justify-self:center}.jf-career-portal .mock-hero__visual img{height:280px}.jf-career-highlights{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.jf-career-highlights>div{padding-inline:0;border:0}.jf-career-section-head{display:block}.jf-career-section-head>p{max-width:none}.jf-career-portal>header .jf-adaptive-nav{order:3;width:100%;margin-left:0;gap:20px}.jf-career-portal>header>.jf-status{margin-left:auto}.jf-career-search,.jf-career-jobs{grid-template-columns:1fr}.jf-career-portal .jf-career-opportunities,.jf-career-portal .jf-career-culture,.jf-career-invitation{padding-block:36px}.jf-career-culture-link{margin-left:0}.jf-career-photo-chip{right:0;font-size:var(--jf-ui-text-xs,12px)}.jf-career-photo-note{left:0}}
+@container(max-width:760px){.jf-career-portal .jf-career-hero{grid-template-columns:1fr;gap:32px;padding-block:36px;min-height:0}.jf-career-portal .mock-hero__copy,.jf-career-portal .mock-hero__visual{grid-column:1;grid-row:auto}.jf-career-portal .mock-hero__visual{min-height:240px;max-width:520px;width:100%;justify-self:center}.jf-career-portal .mock-hero__visual img{height:280px}.jf-career-highlights{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.jf-career-highlights>div{padding-inline:0;border:0}.jf-career-section-head{display:block}.jf-career-section-head>p{max-width:none}.jf-career-portal>header .jf-adaptive-nav nav{order:3;width:100%;margin-left:0;gap:20px}.jf-career-portal>header>.jf-status{margin-left:auto}.jf-career-search,.jf-career-jobs{grid-template-columns:1fr}.jf-career-portal .jf-career-opportunities,.jf-career-portal .jf-career-culture,.jf-career-invitation{padding-block:36px}.jf-career-culture-link{margin-left:0}.jf-career-photo-chip{right:0;font-size:var(--jf-ui-text-xs,12px)}.jf-career-photo-note{left:0}}
 
 .jf-career-portal .jf-career-photo-chip>svg,.jf-career-portal .jf-career-photo-note>svg{width:20px;height:20px;flex-shrink:0}
 
@@ -94,7 +94,7 @@
 
 .jf-career-brand{max-width:100%;flex-wrap:wrap;column-gap:var(--jf-ui-space-4)}
 .jf-career-brand strong{font-size:var(--jf-ui-font-size-sm)}
-.jf-career-portal>header .jf-adaptive-nav{align-items:center;gap:var(--jf-ui-space-4);min-width:0}
+.jf-career-portal>header .jf-adaptive-nav nav{align-items:center;gap:var(--jf-ui-space-4);min-width:0}
 .jf-career-portal>header .jf-adaptive-nav nav :is(a,span){max-width:240px;overflow-wrap:anywhere}
 .jf-career-theme-float{position:fixed;top:var(--jf-ui-space-4);right:var(--jf-ui-space-4);z-index:20}
 @container(max-width:760px){.jf-career-portal>header .jf-theme-selector{margin-left:auto}.jf-career-portal .jf-career-brand img{width:136px;height:40px}}
