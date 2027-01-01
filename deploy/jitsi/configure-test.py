@@ -61,6 +61,8 @@ def main():
                     '/prosody-plugins-custom/mod_jbfd_control.lua'], check=True)
     command = ['docker', 'compose', '-p', 'jbfd-meet-test', '--env-file', str(env),
                '-f', str(ROOT/'docker-compose.yml'), '-f', str(ROOT/'test.override.yml')]
+    if (ROOT/'turn.override.yml').exists():
+        command += ['-f', str(ROOT/'turn.override.yml')]
     subprocess.run(command+['config', '--quiet'], check=True, cwd=ROOT)
     subprocess.run(command+['up', '-d', 'prosody', 'jicofo', 'jvb'], check=True, cwd=ROOT)
     if args.configure_app:

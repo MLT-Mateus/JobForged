@@ -7,6 +7,7 @@ import {useCompanyAccess} from '../operations/access';
 import {ActionButton,DisplayValue,EmptyState,FormActions,InlineNotice,MetricCard,Panel,SelectField,showAppToast,StatusBadge,TextField,WidgetDialog,WorkspacePageHeader,WorkspacePagination,WorkspaceState} from '../ui';
 import {MeetingEditorDialog} from './MeetingEditorDialog';
 import {meetingIsFinal,meetingIsFresh,meetingLabels,meetingPath,type Meeting,type MeetingDirectory,type MeetingDraft} from './meeting-model';
+import {meetingCapacity} from './meeting-media';
 import './meetings.css';
 
 type Operation='start'|'end'|'cancel'|'protect'|'archive';
@@ -48,7 +49,7 @@ export function MeetingsWorkspace({companyId,manage}:{companyId:string;manage:bo
   {!data&&!error?<WorkspaceState title="Carregando videochamadas..."/>:data&&<>
    {!data.enabled?<InlineNotice>As videochamadas ainda não estão habilitadas neste ambiente. Seus registros permanecem preservados.</InlineNotice>:!data.providerAvailable&&<InlineNotice tone="danger">Não foi possível confirmar a disponibilidade das salas. Os estados anteriores são mantidos até a reconexão.</InlineNotice>}
    <div className="jf-metric-grid jf-metric-grid--balanced"><MetricCard label="Agendadas" value={items.filter(m=>m.status==='scheduled').length}/><MetricCard label="Em andamento" value={items.filter(m=>m.status==='active'&&meetingIsFresh(m)).length} detail="Confirmadas pelo servidor nos últimos 45 segundos"/><MetricCard label="Encerradas" value={items.filter(m=>m.status==='ended').length}/></div>
-   <p className="jf-field__help">Capacidade inicial: até 2 salas abertas no ambiente, com até 12 pessoas por sala. A duração prevista não encerra a reunião.</p>
+   <p className="jf-field__help">Capacidade atual: até {meetingCapacity.rooms} salas abertas e {meetingCapacity.participants} pessoas no total, somando as salas do ambiente. A duração prevista não encerra a reunião.</p>
    {data.integration.pending>0&&<InlineNotice>{data.automationEnabled?`${data.integration.pending} evento(s) aguardando confirmação da integração. As reuniões continuam funcionando.`:'Os eventos ficam registrados enquanto a integração de automações é configurada.'}</InlineNotice>}
    <Panel className="jf-meetings-directory"><div className="jf-meetings-filters"><TextField type="search" label="Buscar videochamadas" placeholder="Busque uma reunião..." value={query} onChange={e=>{setQuery(e.target.value);setPage(1)}}/><SelectField label="Status" value={filter} onValueChange={v=>{setFilter(v);setPage(1)}} options={[{value:'',label:'Todos os status'},...Object.entries(meetingLabels).map(([value,label])=>({value,label}))]}/></div>
     <p className="jf-field__help" role="status">{filtered.length} {filtered.length===1?'reunião encontrada':'reuniões encontradas'}</p>

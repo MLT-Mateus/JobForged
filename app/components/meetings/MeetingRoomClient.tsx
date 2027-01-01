@@ -26,7 +26,7 @@ export default function MeetingRoomClient({room,initialLogin=false}:{room:string
 function MeetingRoom({details,error,onRefresh,initialLogin}:{details:MeetingDetails;error:string;onRefresh:()=>void;initialLogin:boolean}){
  const auth=useCompanyAuthSession(),brand=useCandidateBrand(),[name,setName]=useState(''),[ticket,setTicket]=useState<MeetingTicketResponse|null>(null),[busy,setBusy]=useState(false),[joinError,setJoinError]=useState(''),[left,setLeft]=useState(false),[accountRequest,setAccountRequest]=useState(0);
  const pending=useRef(false),controller=useRef<AbortController|null>(null);
- const leave=useCallback(()=>{setTicket(null);setLeft(true)},[]);
+ const leave=useCallback((reason?:string)=>{setTicket(null);setLeft(true);setJoinError(reason??'')},[]);
  useEffect(()=>()=>controller.current?.abort(),[]);
  const closed=meetingIsFinal(details);
  async function join(){
