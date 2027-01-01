@@ -9,7 +9,7 @@ try{for(const width of [390,1280]){
  await context.request.post(base+'/api/auth/confirmation/session',{data:{}});await context.request.post(base+'/api/auth/sign-in',{data:{}});
  await page.goto(base+'/candidate-test');await peer.goto(base+'/candidate-test');
  const header=p=>p.locator('[data-testid=candidate-session-header]');
- await header(page).getByRole('button',{name:/Meu espaço/}).click();
+ await header(page).getByRole('button',{name:/Perfil/}).click();
  const label=await page.locator('dialog[open]').getAttribute('aria-labelledby'),dialog=page.locator('dialog[aria-labelledby="'+label+'"]'),name=dialog.getByLabel(/^Nome completo/);await name.fill('Rascunho privado');
  await context.request.post(base+'/api/fixture',{data:{outage:true}});await page.clock.fastForward(16000);
  await page.waitForFunction(()=>document.documentElement.dataset.sessionPrivacy==='blocked');assert.equal(await name.inputValue(),'Rascunho privado');assert.equal(await name.isVisible(),false);
