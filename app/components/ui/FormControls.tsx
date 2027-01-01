@@ -699,6 +699,7 @@ export function SelectField({
           id={buttonId}
           type="button"
           className="jf-control jf-select__control"
+          aria-label={`${label}: ${selectedOption?.label?.trim() || "Selecione uma opção"}`}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={menuId}
