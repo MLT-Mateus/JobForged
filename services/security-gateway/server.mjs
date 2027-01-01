@@ -42,7 +42,7 @@ const server=http.createServer(async(req,res)=>{
   try{
    const chunks=[];let bytes=0;for await(const chunk of req){bytes+=chunk.length;if(bytes>24576){reply(res,413,'Request too large');return;}chunks.push(chunk);}
    const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-   if(!['create','read','lock','save','release','revoke','issue','consume'].includes(input.operation)||!input.payload||typeof input.payload!=='object'){reply(res,400,'Invalid operation');return;}
+   if(!['create','read','lock','save','release','revoke','issue','consume','status','logout_all','logout_receipt'].includes(input.operation)||!input.payload||typeof input.payload!=='object'){reply(res,400,'Invalid operation');return;}
    let person=null,session=null;
    if(['create','issue'].includes(input.operation)){
     const hint=sessionClaimHints(req.headers.authorization);if(!hint){reply(res,401,'Session required');return;}

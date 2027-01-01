@@ -1,7 +1,7 @@
 "use client";
 import {publicError} from '@/app/lib/api-response';
 
-import { useEffect, useState } from "react";
+import {logoutEverywhere,useSessionLifecycle} from './session-lifecycle';
 import type { LoginValues, SignupValues } from "./auth-validation";
 
 type RecoveryFactor = { id: string; name: string };
@@ -59,43 +59,8 @@ export function updateRecoveredPassword(password: string, confirmPassword: strin
   return postAuth("recovery/password", { password, confirmPassword, tokenHash, type, factorId, otp });
 }
 
-export async function signOutCompany() {
-  return postAuth("sign-out");
-}
-
-const initialState: AuthSessionState = { authenticated: false, checking: true, demo: false };
-
+export async function signOutCompany() { return logoutEverywhere(); }
 export function useCompanyAuthSession(): AuthSessionState {
-  const [state, setState] = useState<AuthSessionState>(initialState);
-
-  useEffect(() => {
-    let active = true;
-    const refresh = async () => {
-      try {
-        const response = await fetch("/api/auth/session", { cache: "no-store", credentials: "same-origin" });
-        const session = response.ok ? (await response.json()) as { email?: string; company?: { id: string; name: string } | null; role?: string; platformAdmin?: boolean; fullName?: string } : null;
-        if (!active) return;
-        setState({
-          authenticated: Boolean(session),
-          checking: false,
-          demo: false,
-          email: session?.email,
-          company: session?.company,
-          role: session?.role,
-          platformAdmin: session?.platformAdmin,
-          fullName: session?.fullName,
-        });
-      } catch {
-        if (active) setState({ authenticated: false, checking: false, demo: false });
-      }
-    };
-
-    void refresh();
-    window.addEventListener('focus',refresh);
-    window.addEventListener('pageshow',refresh);
-    window.addEventListener('jobforged-profile-updated',refresh);
-    return () => { active = false; window.removeEventListener('focus',refresh); window.removeEventListener('pageshow',refresh); window.removeEventListener('jobforged-profile-updated',refresh); };
-  }, []);
-
-  return state;
+ const state=useSessionLifecycle();
+ return {...state.identity,authenticated:!!state.identity,checking:!state.identity&&state.phase!=='guest',demo:false};
 }

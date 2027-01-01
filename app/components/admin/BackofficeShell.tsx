@@ -1,4 +1,5 @@
 "use client";
+import {SessionPrivacyBoundary} from "../auth/SessionPrivacyBoundary";
 
 import type { ReactNode } from 'react';
 import { Building2, History, LayoutDashboard, Mail, Megaphone, Settings, ShieldCheck, Users } from 'lucide-react';
@@ -12,7 +13,7 @@ export function BackofficeShell({ section, brand = defaultPlatformSettings.platf
   section: BackofficeSection; brand?: string; actions?: ReactNode; children: ReactNode;
 }) {
   const active = section === 'company' ? 'companies' : section;
-  return <WorkspaceShell
+  return <SessionPrivacyBoundary platformAdmin><WorkspaceShell
     className="backoffice-workspace"
     items={backofficeSections.map((item, index) => ({ label: item.label, href: `/backoffice${item.path}`, icon: icons[index], active: item.id === active }))}
     logo="/brand/jobforged-symbol.svg"
@@ -20,5 +21,5 @@ export function BackofficeShell({ section, brand = defaultPlatformSettings.platf
     title={brand}
     subtitle="Administração interna"
     actions={<>{actions}<BackofficeLogout /></>}
-  >{children}</WorkspaceShell>;
+  >{children}</WorkspaceShell></SessionPrivacyBoundary>;
 }

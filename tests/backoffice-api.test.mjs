@@ -163,14 +163,15 @@ test('logout works without MFA and deletion forwards only confirmed administrato
   if(path==='/auth/v1/user')return Response.json({id:'26000000-0000-0000-0000-000000000001',email:'fixture@example.invalid',email_confirmed_at:'2026-10-19T00:00:00Z'});
   if(path.endsWith('/rpc/is_platform_admin'))return Response.json(platform);
   if(path.endsWith('/rpc/session_context_v1'))return Response.json(null);
-  if(path.endsWith('/rpc/revoke_current_session')){calls.push('revoke');return new Response(null,{status:204})}
+  if(path==='/internal/browser-session')return Response.json(null);
+  if(path.endsWith('/rpc/revoke_all_my_sessions')){calls.push('revoke');return new Response(null,{status:204})}
   if(path==='/auth/v1/logout'){calls.push('logout');return new Response(null,{status:204})}
   if(path.endsWith('/rpc/company_deletion')){calls.push(JSON.parse(init.body));return deny?Response.json({message:'recent MFA required'},{status:403}):Response.json({id:'fixture-job',state:'queued'})}
   throw Error('Unexpected deletion fixture request');
  };
  try{
  const {default:worker}=await import('../dist/server/index.js');
- const send=(path,body,origin='http://localhost',cookie='jf_auth_access=fixture')=>worker.fetch(new Request('http://localhost'+path,{method:body?'POST':'GET',headers:{host:'localhost',origin,cookie,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})}),{ASSETS:{fetch:()=>new Response('',{status:404})}},{waitUntil(){},passThroughOnException(){}});
+ const send=(path,body,origin='https://localhost',cookie='jf_auth_access=fixture')=>worker.fetch(new Request('https://localhost'+path,{method:body?'POST':'GET',headers:{host:'localhost',origin,cookie,'content-type':'application/json'},...(body?{body:JSON.stringify(body)}:{})}),{ASSETS:{fetch:()=>new Response('',{status:404})}},{waitUntil(){},passThroughOnException(){}});
  assert.equal((await send('/api/auth/sign-out',{},'https://foreign.invalid')).status,403);
  const logout=await send('/api/auth/sign-out',{});assert.equal(logout.status,200);assert.match(logout.headers.get('set-cookie'),/jf_auth_access=;.*Max-Age=0/);assert.ok(calls.includes('revoke'));assert.ok(calls.includes('logout'));
  const body={company:'26000000-0000-0000-0000-000000000011',confirmation:'Fixture',reason:'Acceptance fixture',removeAccounts:true,operation:'force',mfa:true};

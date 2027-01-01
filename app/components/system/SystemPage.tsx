@@ -1,4 +1,5 @@
 "use client";
+import {logoutEverywhere} from "../auth/session-lifecycle";
 import {usePublicStatus} from './usePublicStatus';
 import {WindowControls} from '../ui/WindowControls';
 import Link from "next/link";
@@ -44,7 +45,7 @@ export function SystemPage({ code, reset }: { code: SystemPageCode; reset?: () =
   async function switchAccount() {
     setBusy(true); setNotice("");
     try {
-      const response = await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin" });
+      const response = await logoutEverywhere();
       if (!response.ok) { setNotice("Não foi possível confirmar o encerramento da sessão. Tente novamente."); return; }
       router.replace(login);
     } catch { setNotice("Sem conexão. Tente novamente."); }

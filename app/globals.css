@@ -5902,3 +5902,8 @@ html[data-theme="dark"] .jf-brand-asset--dark,
 
 .system-page__support-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .tracking-consent{position:fixed;bottom:20px;left:20px;z-index:9998;padding:20px;max-width:min(440px,calc(100vw - 40px));background:var(--jf-ui-surface);color:var(--jf-ui-text);border:1px solid var(--jf-ui-border);border-radius:16px;box-shadow:0 12px 40px #0003}.tracking-consent>div{display:flex;gap:12px}.tracking-preferences{position:fixed;bottom:8px;left:8px;z-index:9000;font-size:11px;background:var(--jf-ui-surface);color:var(--jf-ui-text);border:1px solid var(--jf-ui-border);border-radius:6px;padding:6px}
+
+/* Hide private surfaces synchronously before BFCache snapshots and during revalidation. */
+html[data-session-privacy="blocked"] [data-session-private],
+html[data-session-privacy="blocked"] [data-session-private] * { display: none !important; pointer-events: none !important; }
+html[data-session-privacy="blocked"] dialog[data-session-private]::backdrop { background: transparent; }

@@ -6,7 +6,7 @@ export const central='https://central.fixture.invalid',portal='https://portal.fi
 export async function ssoFixture(){
  const keys=['APP_PUBLIC_URL','SUPABASE_INTERNAL_URL','SUPABASE_ANON_KEY','AUTH_SESSION_ENCRYPTION_KEY','NODE_ENV'];const previous=Object.fromEntries(keys.map(k=>[k,process.env[k]])),original=globalThis.fetch;
  Object.assign(process.env,{APP_PUBLIC_URL:central,SUPABASE_INTERNAL_URL:'https://sso-backend.fixture.invalid',SUPABASE_ANON_KEY:'synthetic-anonymous-key',AUTH_SESSION_ENCRYPTION_KEY:'a'.repeat(64),NODE_ENV:'production'});
- const people=new Map(),tokens=new Map(),refreshes=new Map(),sessions=new Map(),caps=new Map(),grants=new Map(),calls=[];let refreshCount=0,unavailable=false;
+ const people=new Map(),tokens=new Map(),refreshes=new Map(),sessions=new Map(),caps=new Map(),grants=new Map(),calls=[],receipts=new Map();let refreshCount=0,unavailable=false;
  function user(role='owner',id=randomUUID()){
   const person={id,role,company:!['candidate','platform_admin'].includes(role)?{id:randomUUID(),name:'Empresa sintética'}:null,email:'fixture@example.invalid',fullName:'Pessoa sintética'};people.set(id,person);
   const access='fixture-access-'+randomUUID(),refresh='fixture-refresh-'+randomUUID();tokens.set(access,person);refreshes.set(refresh,person);return {person,access,refresh};
@@ -23,6 +23,14 @@ export async function ssoFixture(){
   if(url.pathname==='/auth/v1/logout')return send({});
   if(url.pathname==='/internal/browser-session'){
    if(unavailable)return send({},503);const {operation,payload:p}=body;let row=privateRow(p);
+   if(operation==='logout_receipt')return send(receipts.get(p.receipt_hash+':'+p.origin)||null);
+   if(operation==='status')return send(row?{active:true,expiresAt:new Date(row.expiresAt).toISOString()}:null);
+   if(operation==='logout_all'){
+    if(!row)return send(null);if(p.expected_user&&p.expected_user!==row.userId)return send({conflict:true});
+    const userId=row.userId;for(const [id,value] of sessions)if(value.userId===userId)sessions.delete(id);
+    for(const [key,value] of tokens)if(value.id===userId)tokens.delete(key);for(const [key,value] of refreshes)if(value.id===userId)refreshes.delete(key);
+    receipts.set(p.receipt_hash+':'+p.origin,{userId,credentialHash:p.cap_hash});return send({revoked:true,scope:'account'});
+   }
    if(operation==='create'){
     if(!person)return send({},401);row={id:p.id,userId:person.id,nativeSessionId:randomUUID(),encrypted:p.encrypted,version:1,expiresAt:Date.now()+2592000000};sessions.set(row.id,row);caps.set(p.cap_hash,{id:row.id,origin:p.origin});
    }else if(operation==='consume'){

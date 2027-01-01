@@ -21,7 +21,7 @@ Credenciais do provedor ficam cifradas com AES-256-GCM, chave exclusiva do servi
 
 Um lease transacional de 20 segundos e controle de versão serializam a rotação do refresh token entre processos e domínios. MFA usa o mesmo lease para não perder uma atualização de credenciais. O novo JWT mantém as verificações nativas de pessoa, empresa, revogação, duração e MFA. A funcionalidade não promove candidatos a membros nem dispensa o segundo fator do BackOffice.
 
-Falha temporária de consulta mantém os cookies e responde indisponibilidade. Expiração real, suspensão ou revogação continuam impedindo acesso. Sair revoga a sessão compartilhada e a sessão nativa pelos contratos existentes; outros domínios deixam de aceitar suas capacidades. Senha, recuperação e alteração de identidade mantêm os controles existentes de revogação.
+Falha temporária de consulta mantém os cookies e responde indisponibilidade. Expiração real, suspensão ou revogação continuam impedindo acesso. Sair revoga, em uma transação, todas as sessões nativas existentes e grupos de acesso da mesma conta neste ambiente. Isso inclui logins independentes da mesma pessoa em outros portais. O gateway e os RPCs negam imediatamente JWTs revogados; uma falha do provedor não desfaz essa autoridade. Outras pessoas e o outro ambiente permanecem independentes. Senha, recuperação e alteração de identidade mantêm os controles existentes de revogação.
 
 ## Infraestrutura e publicação
 
@@ -32,3 +32,17 @@ O deploy de Test provisiona `AUTH_SESSION_ENCRYPTION_KEY` apenas em `/opt/jbfd/t
 Test e Live não compartilham chave, banco ou códigos. O provisionador só aceita o arquivo e a identidade de Test. Sem chave válida, o login existente continua disponível e a passagem de sessão fica indisponível. Live só recebe qualquer mudança após promoção explicitamente autorizada, com o mesmo SHA aceito e provisionamento próprio.
 
 As validações incluem testes do BFF, banco descartável, gateway e GoTrue reais isolados, concorrência entre duas réplicas e navegação com cookies em origens HTTPS sintéticas. Nenhuma credencial de cliente é utilizada nesses testes.
+
+## Saída global, validade e abas abertas
+
+A migration aditiva `0083_global_logout_lifecycle.sql` mantém recibos privados de conclusão por até 24 horas, vinculados à origem, pessoa e hash da credencial. A interface guarda somente um identificador aleatório de solicitação e a identidade esperada em sessionStorage; nenhum token é exposto. Uma resposta perdida pode ser repetida sem revogar um login novo. Se a conta mudou, é exigida nova leitura da página antes de continuar. Cookies são apagados após confirmação da revogação; indisponibilidade não é tratada como saída concluída.
+
+`GET /api/auth/session/status` consulta apenas a validade: não consulta refresh tokens, não gira credenciais e não atualiza os prazos. O contrato conserva o limite absoluto nativo de 30 dias, inatividade de 24 horas, `not_after`, situação da pessoa e revogações. Uma leitura explícita da identidade continua podendo renovar um acesso válido, como antes. Sessões legadas são convertidas ao coordenador na leitura completa de sessão.
+
+O ciclo compartilhado de frontend deduplica leituras, verifica presença a cada 15 segundos em abas visíveis e valida ao retornar à aba, recuperar a conexão ou restaurar uma página. Não há dependência de cookies de terceiros, iframes ou permissões de armazenamento entre sites. O servidor nega o acesso imediatamente após a transação; a tela remota conectada percebe a mudança na próxima checagem (até 15 segundos, mais latência). Abas ocultas são verificadas ao retornar. Um navegador fechado ou sem rede não pode receber notificações instantâneas.
+
+Antes de um snapshot de navegação e durante indisponibilidade, os componentes privados ficam ocultos e sem interação; formulários são preservados apenas enquanto a validade está incerta. Logout/expiração confirmados desmontam conta, currículo, candidatura e conteúdo dos painéis, descartando os dados antigos. Uma saída pendente é repetida ao reconectar, inclusive após recarregar a página. O BackOffice continua exigindo o perfil da plataforma e MFA nos contratos protegidos.
+
+Os estados reutilizam `WorkspaceState`, `ActionButton`, `WidgetDialog` e os tokens compartilhados. `WidgetDialog.sessionPrivate` e a marca `data-session-private` centralizam o bloqueio de privacidade; prévias demonstrativas não consultam nem alteram uma sessão real.
+
+Validação: BFF compilado (origens, revogação independente, reenvio e conta diferente), PostgreSQL descartável (prazos, grants, revogação e concorrência de refresh), dois gateways com GoTrue real isolado, HTTPS com três origens e controles React reais em 390/1280 px (`tests/visual-portal/session-lifecycle.mjs`).
