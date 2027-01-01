@@ -18,7 +18,7 @@ const original=window.fetch.bind(window);
 window.fetch=async(input,init)=>{
  const url=String(input);if(!url.startsWith('/api/'))return original(input,init);
  if(url.startsWith('/api/auth/session'))return Response.json({authenticated:false},{status:401});
- if(url.startsWith('/api/meetings/room')&&init?.method==='POST'){window.__meetingTickets=(window.__meetingTickets??0)+1;return Response.json({host:'meet.test.jobforged.com',room,jwt:'isolated-fixture',name:'Organizador de teste',moderator:params.get('surface')==='call',expiresAt:Date.now()/1000+120})}
+ if(url.startsWith('/api/meetings/room')&&init?.method==='POST'){window.__meetingTickets=(window.__meetingTickets??0)+1;return Response.json({host:'meet.test.jobforged.com',room,jwt:'isolated-fixture-'+window.__meetingTickets,name:'Organizador de teste',moderator:params.get('surface')==='call',expiresAt:Date.now()/1000+120})}
  if(url.startsWith('/api/meetings/room'))return Response.json({name:window.__meetingTitle??'Entrevista com a equipe de tecnologia e experiência do candidato',companyName:brand.displayName,companyId:'fixture',room,canModerate:params.get('surface')==='call',organizer:params.get('surface')==='call',status:params.has('closed')?'ended':'waiting',access:'approval',ready:!params.has('closed'),scheduledAt:null,duration:45,configuration:brand});
  if(url.startsWith('/api/company/meetings')){
   if(init?.method==='POST'){const body=JSON.parse(String(init.body));return Response.json({meeting:{...rows[1],...body.document,name:body.document?.name??rows[1].name}})}

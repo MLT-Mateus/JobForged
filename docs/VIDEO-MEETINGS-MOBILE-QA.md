@@ -25,6 +25,8 @@ Repita a entrada uma vez com as permissões de câmera/microfone negadas. Confir
 
 Durante outra chamada, revogue a câmera nas permissões de `meet.test.jobforged.com`. Confira a orientação exibida e restaure a permissão para esse site. Se o sistema operacional bloquear o navegador, a orientação deve indicar os ajustes de privacidade do sistema. A autorização não é permanente nem copiada de outra origem.
 
+Se o vídeo não retornar após restaurar a permissão, use **Reconectar dispositivos**. A entrada é renovada e os dispositivos são inicializados novamente. No celular convidado, confirme uma nova solicitação de aprovação no computador; a recuperação não dispensa o controle de acesso. Verifique vídeo real no outro aparelho.
+
 ## Áudio, vídeo e usabilidade
 
 1. Cada pessoa fala uma frase diferente. Confirme compreensão nos dois sentidos e ausência de cortes persistentes.
