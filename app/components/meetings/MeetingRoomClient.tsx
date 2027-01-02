@@ -9,6 +9,7 @@ import type {Customization} from '../personalization/personalization-types';
 import {VideoConferenceFrame} from './VideoConferenceFrame';
 import {meetingLabels,meetingIsFinal,meetingPath,type PublicMeeting} from './meeting-model';
 import './meetings.css';
+import type {MeetingMediaState} from './meeting-media';
 export type MeetingTicketResponse={host:string;room:string;jwt:string;name:string;moderator:boolean;expiresAt:number};
 type MeetingDetails=PublicMeeting&{slug?:string;configuration:Customization|null};
 export default function MeetingRoomClient({room,initialLogin=false,autoJoin=false}:{room:string;initialLogin?:boolean;autoJoin?:boolean}){
@@ -24,14 +25,14 @@ export default function MeetingRoomClient({room,initialLogin=false,autoJoin=fals
  return <CandidateBrand data={branding} home={details.slug?'/'+details.slug:'/'} slug={details.slug}><MeetingRoom details={details} error={error} initialLogin={initialLogin} autoJoin={autoJoin} onRefresh={()=>setReload(x=>x+1)}/></CandidateBrand>;
 }
 function MeetingRoom({details,error,onRefresh,initialLogin,autoJoin}:{details:MeetingDetails;error:string;onRefresh:()=>void;initialLogin:boolean;autoJoin:boolean}){
- const auth=useCompanyAuthSession(),brand=useCandidateBrand(),[name,setName]=useState(''),[ticket,setTicket]=useState<MeetingTicketResponse|null>(null),[busy,setBusy]=useState(false),[joinError,setJoinError]=useState(''),[left,setLeft]=useState(false),[accountRequest,setAccountRequest]=useState(0);
+ const auth=useCompanyAuthSession(),brand=useCandidateBrand(),[name,setName]=useState(''),[initialMedia,setInitialMedia]=useState<MeetingMediaState>({audioMuted:false,videoMuted:false}),[ticket,setTicket]=useState<MeetingTicketResponse|null>(null),[busy,setBusy]=useState(false),[joinError,setJoinError]=useState(''),[left,setLeft]=useState(false),[accountRequest,setAccountRequest]=useState(0);
  const pending=useRef(false),attempted=useRef(false),controller=useRef<AbortController|null>(null);
  const leave=useCallback((reason?:string)=>{setTicket(null);setLeft(true);setJoinError(reason??'')},[]);
  useEffect(()=>()=>controller.current?.abort(),[]);
  useEffect(()=>{const previous=document.title;document.title=details.name+' | '+details.companyName;return()=>{document.title=previous}},[details.name,details.companyName]);
  const closed=meetingIsFinal(details);
- const join=useCallback(async()=>{
-  if(pending.current)return;pending.current=true;setBusy(true);setJoinError('');setTicket(null);controller.current?.abort();const request=new AbortController();controller.current=request;
+ const join=useCallback(async(media?:MeetingMediaState)=>{
+  if(pending.current)return;pending.current=true;setInitialMedia(media??{audioMuted:false,videoMuted:false});setBusy(true);setJoinError('');setTicket(null);controller.current?.abort();const request=new AbortController();controller.current=request;
   try{
    const response=await fetch('/api/meetings/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({room:details.room,name:name.trim()||auth.fullName||'Participante'}),signal:request.signal});
    const data=await response.json() as MeetingTicketResponse&{message?:string};if(!response.ok)throw Error(data.message||'Não foi possível entrar na reunião.');
@@ -45,7 +46,7 @@ function MeetingRoom({details,error,onRefresh,initialLogin,autoJoin}:{details:Me
   {(!ticket||closed)&&<header className="jf-meeting-entry__header"><><CandidateIdentity/><div>{!auth.authenticated&&brand?.data.theme.allowSwitch&&brand.changeTheme&&<ThemeSelector theme={brand.theme} onChange={brand.changeTheme}/>}<a className="jf-action jf-action--quiet" href={details.slug?'/'+details.slug:'/'}>{details.slug?'Página da empresa':'JobForged'}</a>{account?<ActionButton variant="secondary" onClick={()=>setAccountRequest(x=>x+1)}>{auth.authenticated?'Perfil':'Entrar'}</ActionButton>:<a className="jf-action jf-action--secondary" href={new URL(auth.authenticated?(auth.platformAdmin?'/backoffice':auth.role==='candidate'?'/candidato':'/app/videochamadas'):'/login?next='+encodeURIComponent(meetingPath(details.room)),details.nativeUrl??location.origin).href}>{auth.authenticated?'Meu painel':'Entrar'}</a>}</div></></header>}
   {account}
   {error&&(!ticket||closed)&&<InlineNotice tone="danger">Não foi possível atualizar a reunião. {error}</InlineNotice>}
-  {ticket&&!closed?<VideoConferenceFrame key={ticket.jwt} ticket={ticket} title={details.name} brandName={details.companyName} onLeft={leave} onRetry={()=>void join()}/>:<Panel className="jf-meeting-entry__content"><StatusBadge tone={closed?'neutral':details.ready?'positive':'info'}>{meetingLabels[details.status]}</StatusBadge><h1>{details.name}</h1>
+  {ticket&&!closed?<VideoConferenceFrame key={ticket.jwt} ticket={ticket} title={details.name} brandName={details.companyName} initialMedia={initialMedia} onLeft={leave} onRetry={media=>void join(media)}/>:<Panel className="jf-meeting-entry__content"><StatusBadge tone={closed?'neutral':details.ready?'positive':'info'}>{meetingLabels[details.status]}</StatusBadge><h1>{details.name}</h1>
    {closed?<p>Esta reunião foi {details.status==='cancelled'?'cancelada':'encerrada'}. O acesso à sala está bloqueado. Entre em contato com o organizador para uma nova reunião.</p>:<>
     {left&&<InlineNotice>Você saiu da chamada. A reunião pode continuar para os demais participantes.</InlineNotice>}
     {details.scheduledAt&&<p>Agendada para {new Date(details.scheduledAt).toLocaleString('pt-BR',{dateStyle:'long',timeStyle:'short'})}.</p>}
