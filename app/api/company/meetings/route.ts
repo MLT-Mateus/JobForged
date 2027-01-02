@@ -2,6 +2,7 @@ import type {NextRequest} from 'next/server';
 import {readSession,requestDatabase,requireSameOrigin} from '@/app/api/auth/_server';
 import {boundedJSON,meetingConfig,provider,reconcileMeeting} from '@/app/api/meetings/_server';
 import {validateMeetingDraft,meetingIsFinal,type Meeting,type MeetingDirectory} from '@/app/components/meetings/meeting-model';
+import {meetingLinks} from '@/app/api/meetings/presentation';
 export const runtime='nodejs';
 const uuid=(value:unknown)=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 async function handle(request:NextRequest,mutate=false){
@@ -29,11 +30,13 @@ async function handle(request:NextRequest,mutate=false){
    let meeting=await rpc({operation:body.operation,record_id:body.id??null,expected_version:body.version??null,request_key:body.key,document}) as Meeting;
    if(body.operation==='create'&&meeting.scheduledAt===null&&!meetingIsFinal(meeting))meeting=await rpc({operation:'start',record_id:meeting.id,expected_version:meeting.version,request_key:body.key}) as Meeting;
    meeting=await reconcileMeeting(meeting);
-   return Response.json({meeting},{headers});
+   return Response.json({meeting:{...meeting,...await meetingLinks(meeting)}},{headers});
   }
   const directory=await rpc({operation:'list'}) as Pick<MeetingDirectory,'items'|'integration'>;
   let available=false;
   if(config){available=await provider('health').then(()=>true,()=>false);if(available)directory.items=await Promise.all(directory.items.map(meeting=>reconcileMeeting(meeting)))}
+  directory.items=await Promise.all(directory.items.map(async meeting=>({...meeting,...await meetingLinks(meeting)})));
+  const history=(directory as MeetingDirectory).history;if(history)(directory as MeetingDirectory).history=await Promise.all(history.map(async meeting=>({...meeting,...await meetingLinks(meeting)})));
   return Response.json({...directory,enabled:!!config,providerAvailable:available,automationEnabled:!!config?.webhook},{headers});
  }catch(error){const e=error as {name?:string;message?:string;status?:number};if(e.name==='TimeoutError'||e.name==='AbortError')return fail('O serviço demorou para responder. Atualize a lista e tente novamente.',503);return fail(e.message||'Não foi possível concluir a operação.',e.status??400)}
 }

@@ -22,22 +22,14 @@
 .jf-meeting-call{min-width:0;display:grid;gap:var(--jf-ui-space-3)}
 .jf-meeting-call__frame{height:max(18rem,calc(var(--jf-call-viewport,100dvh) - 13rem));min-width:0;border-radius:var(--jf-ui-radius-card);overflow:hidden;border:1px solid var(--jf-ui-border);background:var(--jf-ui-surface)}
 .jf-meeting-call__frame>iframe{width:100%;height:100%;border:0;display:block}
-.jf-meeting-call__bar{display:flex;flex-wrap:wrap;gap:var(--jf-ui-space-3);align-items:center;justify-content:space-between}
-.jf-meeting-call__bar p{margin:0;color:var(--jf-ui-text-muted);font-size:var(--jf-ui-font-size-sm)}
-@media(max-width:600px){.jf-meetings-filters,.jf-meeting-form__pair{grid-template-columns:minmax(0,1fr)}.jf-meeting-entry{padding:var(--jf-ui-space-3)}.jf-meeting-entry__content{padding:var(--jf-ui-space-4)}.jf-meetings-directory,.jf-meeting-card{padding:var(--jf-ui-space-4)}.jf-meeting-card__actions>.jf-action{flex:1 1 8rem}.jf-meeting-call__bar>.jf-action{flex:1 1 auto}}
+@media(max-width:600px){.jf-meetings-filters,.jf-meeting-form__pair{grid-template-columns:minmax(0,1fr)}.jf-meeting-entry{padding:var(--jf-ui-space-3)}.jf-meeting-entry__content{padding:var(--jf-ui-space-4)}.jf-meetings-directory,.jf-meeting-card{padding:var(--jf-ui-space-4)}.jf-meeting-card__actions>.jf-action{flex:1 1 8rem}}
 @media(max-height:500px){.jf-meeting-entry{gap:var(--jf-ui-space-3)}.jf-meeting-call__frame{height:max(15rem,calc(var(--jf-call-viewport,100dvh) - 9rem))}}
-/* The call owns the viewport. Controls remain in the flow, including short landscapes. */
-.jf-meeting-entry--immersive{width:100%;max-width:none;margin:0;padding:0;gap:0;position:fixed;left:0;right:0;top:var(--jf-call-top,0px);height:var(--jf-call-height,100dvh);grid-template-rows:auto minmax(0,1fr);background:var(--jf-ui-surface);overflow:hidden}
-.jf-meeting-entry--immersive>.jf-meeting-entry__header{min-height:3.5rem;padding:env(safe-area-inset-top) max(var(--jf-ui-space-3),env(safe-area-inset-right)) 0 max(var(--jf-ui-space-3),env(safe-area-inset-left));gap:var(--jf-ui-space-3);flex-wrap:nowrap}
-.jf-meeting-platform{display:flex;align-items:center;gap:var(--jf-ui-space-2);color:var(--jf-ui-text);text-decoration:none;min-height:44px;flex:none}
-.jf-meeting-title{font:600 var(--jf-ui-font-size-sm)/1.4 var(--jf-ui-font-heading);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
-.jf-meeting-entry--immersive .jf-meeting-call{position:relative;min-height:0;gap:0;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%;overflow:hidden}
-.jf-meeting-call__preparing{position:absolute;z-index:1;top:var(--jf-ui-space-3);left:50%;transform:translateX(-50%);width:min(30rem,90%);background:var(--jf-ui-surface);border-radius:var(--jf-ui-radius-card);pointer-events:none}
-.jf-meeting-entry--immersive .jf-meeting-call__frame{grid-row:3;height:100%;min-height:0;border:0;border-radius:0}
-.jf-meeting-call__bar{grid-row:4;padding:var(--jf-ui-space-2) max(var(--jf-ui-space-3),env(safe-area-inset-right)) max(var(--jf-ui-space-2),env(safe-area-inset-bottom)) max(var(--jf-ui-space-3),env(safe-area-inset-left));font-size:var(--jf-ui-font-size-xs)}
-.jf-meeting-call__device{display:grid;gap:var(--jf-ui-space-2);padding:var(--jf-ui-space-2) var(--jf-ui-space-3);max-height:calc(var(--jf-call-height,100dvh) * .4);overflow:auto}
-.jf-meeting-call__device>.jf-inline-notice{margin:0;max-height:calc(var(--jf-call-height,100dvh) * .15);overflow:auto}
+/* A healthy call has one viewport-filling native frame, without external strips. */
+.jf-meeting-entry--immersive{width:100%;max-width:none;margin:0;padding:0;gap:0;position:fixed;left:0;right:0;top:var(--jf-call-top,0px);height:var(--jf-call-height,100dvh);grid-template-rows:minmax(0,1fr);background:var(--jf-ui-surface);overflow:hidden}
+.jf-meeting-entry--immersive .jf-meeting-call{position:relative;min-height:0;gap:0;grid-template-rows:minmax(0,1fr);height:100%;overflow:hidden}
+.jf-meeting-call__preparing{position:absolute;z-index:1;top:max(var(--jf-ui-space-3),env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(30rem,90%);max-height:45%;overflow:hidden;background:var(--jf-ui-surface);border-radius:var(--jf-ui-radius-card);pointer-events:none}
+.jf-meeting-entry--immersive .jf-meeting-call__frame{grid-row:1;height:100%;min-height:0;border:0;border-radius:0}
+.jf-meeting-call__device{position:absolute;z-index:2;top:max(var(--jf-ui-space-3),env(safe-area-inset-top));left:max(var(--jf-ui-space-3),env(safe-area-inset-left));right:max(var(--jf-ui-space-3),env(safe-area-inset-right));display:grid;gap:var(--jf-ui-space-2);padding:var(--jf-ui-space-2) var(--jf-ui-space-3);max-height:40%;overflow:auto;background:var(--jf-ui-surface);border-radius:var(--jf-ui-radius-card);box-shadow:var(--jf-ui-shadow)}
+.jf-meeting-call__device>.jf-inline-notice{margin:0}
 .jf-meeting-call__device-actions{display:flex;gap:var(--jf-ui-space-2);justify-content:flex-end;flex-wrap:wrap}
 .jf-meeting-call__device-actions>.jf-action{max-width:100%;white-space:normal;text-align:center}
-.jf-meeting-call>.jf-inline-notice{margin:0;padding:var(--jf-ui-space-2) var(--jf-ui-space-3);max-height:calc(var(--jf-call-height,100dvh) * .2);overflow:auto}
-@media(max-width:600px){.jf-meeting-platform strong{display:none}.jf-meeting-call__bar p{display:none}.jf-meeting-call__bar{justify-content:flex-end}.jf-meeting-entry--immersive>.jf-meeting-entry__header{min-height:3rem}}

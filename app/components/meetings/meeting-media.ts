@@ -3,6 +3,7 @@
  */
 export const meetingMediaPolicy={channelLastN:4,maxFullResolutionParticipants:2,videoQuality:{codecPreferenceOrder:['VP8','H264','VP9','AV1']}};
 export const meetingCapacity={rooms:2,participants:6};
+export type MeetingMediaState={audioMuted:boolean;videoMuted:boolean};
 export function meetingConnectionMessage(event:unknown){
  const outer=event&&typeof event==='object'?event as Record<string,unknown>:{};
  const data=outer.error&&typeof outer.error==='object'?outer.error as Record<string,unknown>:outer;

@@ -1,3 +1,5 @@
+import {EventEmitter} from 'node:events';
+import {meetingHostReady} from '../app/lib/company-domain-readiness.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {isMeetingRoom,meetingIsFinal,meetingIsFresh,validateMeetingDraft} from '../app/components/meetings/meeting-model.ts';
@@ -70,4 +72,18 @@ test('unconfirmed or stale provider state never counts as confirmed active media
  assert.equal(meetingIsFresh({revision:1,providerError:true,providerCheckedAt:new Date(now).toISOString()},now),false);
  assert.equal(meetingIsFresh({revision:1,providerError:false,providerCheckedAt:new Date(now-1000).toISOString()},now),true);
  assert.equal(meetingIsFinal({status:'waiting'}),false);assert.equal(meetingIsFinal({status:'ended'}),true);
+});
+
+test('meeting domains require valid TLS at the pinned ingress and the exact tenant routing protocol',async()=>{
+ let index=0;
+ for(const fixture of [{status:200,body:{protocol:1,slug:'fixture'},ok:true},{status:200,body:{protocol:1,slug:'other'},ok:false},{status:200,body:{ready:true},ok:false},{status:302,body:{protocol:1,slug:'fixture'},ok:false},{status:200,raw:'not json',ok:false},{status:200,raw:'x'.repeat(1025),ok:false},{error:true,ok:false}]){
+  const hostname='job'+index+++'.fixture.agency';let options;
+  const transport=(opts,callback)=>{options=opts;const req=new EventEmitter();req.destroy=()=>{};req.end=()=>{if(fixture.error){req.emit('error',Error('synthetic TLS failure'));return}const response=new EventEmitter();response.statusCode=fixture.status;response.resume=()=>{};callback(response);response.emit('data',Buffer.from(fixture.raw??JSON.stringify(fixture.body)));response.emit('end')};return req};
+  assert.equal(await meetingHostReady(hostname,'fixture',transport),fixture.ok);
+  assert.equal(options.hostname,'187.77.229.27');assert.equal(options.servername,hostname);assert.equal(options.headers.Host,hostname);assert.equal(options.rejectUnauthorized,true);assert.equal(options.path,'/api/meetings/domain-ready');
+ }
+ let called=false;assert.equal(await meetingHostReady('127.0.0.1','fixture',()=>{called=true}),false);assert.equal(called,false);
+ for(const key of ['startWithAudioMuted','startWithVideoMuted','startSilent','startLowBandwidthMode'])assert.equal(meetingExperienceConfig[key],false);
+ assert.equal(meetingExperienceConfig.startAudioMuted,0);assert.equal(meetingExperienceConfig.startVideoMuted,0);
+ assert.match(meetingDeviceMessage('camera',{type:'gum.timeout'}),/não significa.*recusado/);
 });

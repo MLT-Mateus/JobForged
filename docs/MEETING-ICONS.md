@@ -1,0 +1,92 @@
+# Mapeamento de ícones — videochamadas
+
+Fonte única: `app/components/ui/MeetingIcons.ts`. Gerado pelo gerador de build para o campo oficial `customIcons`, sem botões sobrepostos. ViewBox 24, stroke 2, cor herdada, estados/nome acessível nativos preservados. 84 nomes upstream mapeados.
+
+Biblioteca reutilizada: Lucide já instalada. Adição central: `NoiseSuppressionOff`, waveform riscada. Marcas externas e ícones de funcionalidades não habilitadas (IA, gravação/transcrição, streaming, whiteboard e provedores) permanecem upstream e não são declarados substituídos. O mapeamento inclui estados auxiliares que podem aparecer em menus/avisos, sem habilitar essas funcionalidades.
+
+| Jitsi | Biblioteca JobForged | Origem |
+|---|---|---|
+| IconAddUser | UserPlus | Lucide reutilizado |
+| IconArrowBack | ArrowLeft | Lucide reutilizado |
+| IconArrowDown | ArrowDown | Lucide reutilizado |
+| IconArrowDownLarge | ArrowDown | Lucide reutilizado |
+| IconArrowLeft | ArrowLeft | Lucide reutilizado |
+| IconArrowRight | ArrowRight | Lucide reutilizado |
+| IconArrowUp | ArrowUp | Lucide reutilizado |
+| IconArrowUpLarge | ArrowUp | Lucide reutilizado |
+| IconLowBandwidthMode | WifiOff | Lucide reutilizado |
+| IconLowBandwidthModeOff | Wifi | Lucide reutilizado |
+| IconBluetooth | Bluetooth | Lucide reutilizado |
+| IconBell | Bell | Lucide reutilizado |
+| IconCalendar | Calendar | Lucide reutilizado |
+| IconCameraRefresh | SwitchCamera | Lucide reutilizado |
+| IconChatUnread | MessageCircle | Lucide reutilizado |
+| IconCheck | Check | Lucide reutilizado |
+| IconCloseCircle | CircleX | Lucide reutilizado |
+| IconCloseLarge | X | Lucide reutilizado |
+| IconCloudUpload | Upload | Lucide reutilizado |
+| IconCode | Code | Lucide reutilizado |
+| IconConnection | Wifi | Lucide reutilizado |
+| IconConnectionInactive | WifiOff | Lucide reutilizado |
+| IconCopy | Copy | Lucide reutilizado |
+| IconDeviceHeadphone | Headphones | Lucide reutilizado |
+| IconDotsHorizontal | Ellipsis | Lucide reutilizado |
+| IconDownload | Download | Lucide reutilizado |
+| IconE2EE | Lock | Lucide reutilizado |
+| IconEdit | Pen | Lucide reutilizado |
+| IconEnlarge | Maximize | Lucide reutilizado |
+| IconEnterFullscreen | Maximize | Lucide reutilizado |
+| IconExitFullscreen | Minimize | Lucide reutilizado |
+| IconEnvelope | Mail | Lucide reutilizado |
+| IconExclamationSolid | TriangleAlert | Lucide reutilizado |
+| IconExclamationTriangle | TriangleAlert | Lucide reutilizado |
+| IconFavorite | Heart | Lucide reutilizado |
+| IconFavoriteSolid | Heart | Lucide reutilizado |
+| IconFeedback | MessageSquare | Lucide reutilizado |
+| IconGear | Settings | Lucide reutilizado |
+| IconHangup | PhoneOff | Lucide reutilizado |
+| IconHelp | HelpCircle | Lucide reutilizado |
+| IconImage | Image | Lucide reutilizado |
+| IconInfo | Info | Lucide reutilizado |
+| IconInfoCircle | Info | Lucide reutilizado |
+| IconMessage | MessageSquare | Lucide reutilizado |
+| IconMic | Mic | Lucide reutilizado |
+| IconMicSlash | MicOff | Lucide reutilizado |
+| IconModerator | ShieldCheck | Lucide reutilizado |
+| IconNoiseSuppressionOn | AudioLines | Lucide reutilizado |
+| IconNoiseSuppressionOff | NoiseSuppressionOff | Adicionado na biblioteca central |
+| IconPin | Pin | Lucide reutilizado |
+| IconPinned | Pin | Lucide reutilizado |
+| IconPip | PictureInPicture | Lucide reutilizado |
+| IconPlay | Play | Lucide reutilizado |
+| IconPlus | Plus | Lucide reutilizado |
+| IconRaiseHand | Hand | Lucide reutilizado |
+| IconRemoteControlStart | MousePointer2 | Lucide reutilizado |
+| IconRemoteControlStop | MousePointerBan | Lucide reutilizado |
+| IconReplay | RotateCcw | Lucide reutilizado |
+| IconReply | Reply | Lucide reutilizado |
+| IconRestore | RefreshCw | Lucide reutilizado |
+| IconRingGroup | Users | Lucide reutilizado |
+| IconScreenshare | MonitorUp | Lucide reutilizado |
+| IconSearch | Search | Lucide reutilizado |
+| IconSecurityOff | ShieldOff | Lucide reutilizado |
+| IconSecurityOn | ShieldCheck | Lucide reutilizado |
+| IconSend | Send | Lucide reutilizado |
+| IconShare | Share2 | Lucide reutilizado |
+| IconShortcuts | Keyboard | Lucide reutilizado |
+| IconSliders | SlidersHorizontal | Lucide reutilizado |
+| IconStop | Square | Lucide reutilizado |
+| IconMeter | Gauge | Lucide reutilizado |
+| IconPerformance | Gauge | Lucide reutilizado |
+| IconFaceSmile | Smile | Lucide reutilizado |
+| IconTileView | LayoutGrid | Lucide reutilizado |
+| IconTrash | Trash | Lucide reutilizado |
+| IconUserDeleted | UserX | Lucide reutilizado |
+| IconUsers | Users | Lucide reutilizado |
+| IconUser | User | Lucide reutilizado |
+| IconVideo | Video | Lucide reutilizado |
+| IconVideoOff | VideoOff | Lucide reutilizado |
+| IconVolumeOff | VolumeX | Lucide reutilizado |
+| IconVolumeUp | Volume2 | Lucide reutilizado |
+| IconWarning | TriangleAlert | Lucide reutilizado |
+| IconWarningCircle | CircleAlert | Lucide reutilizado |

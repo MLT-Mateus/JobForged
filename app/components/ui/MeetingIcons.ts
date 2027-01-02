@@ -1,0 +1,16 @@
+/** Official Jitsi dynamic-branding names mapped to the same Lucide library used by JobForged. */
+import {UserPlus,ArrowLeft,ArrowDown,ArrowUp,ArrowRight,Wifi,WifiOff,Bluetooth,Bell,Calendar,SwitchCamera,MessageCircle,Check,X,CircleX,Upload,Code,Copy,Headphones,Ellipsis,Download,Lock,Pen,Maximize,Minimize,Mail,TriangleAlert,Heart,MessageSquare,Settings,PhoneOff,HelpCircle,Image,Info,Mic,MicOff,ShieldCheck,ShieldOff,VolumeX,Volume2,Pin,PictureInPicture,Play,Plus,Hand,Reply,RotateCcw,MonitorUp,Search,Send,Share2,SlidersHorizontal,Square,LayoutGrid,Trash,UserX,Users,User,Video,VideoOff,Keyboard,RefreshCw,CircleAlert,AudioLines,MousePointer2,MousePointerBan,Gauge,Smile,type LucideIcon} from 'lucide-react';
+import {forwardRef,createElement} from 'react';
+const NoiseSuppressionOff:LucideIcon=forwardRef(function NoiseSuppressionOff({size=24,color='currentColor',strokeWidth=2,...props},ref){return createElement('svg',{...props,ref,className:'lucide lucide-audio-lines-off',width:size,height:size,viewBox:'0 0 24 24',fill:'none',stroke:color,strokeWidth,strokeLinecap:'round',strokeLinejoin:'round'},...[['2','2','22','22'],['4','10','4','14'],['8','14','8','18'],['12','17','12','21'],['12','3','12','7'],['16','6','16','10'],['20','10','20','14']].map(([x1,y1,x2,y2],index)=>createElement('line',{key:index,x1,y1,x2,y2})))});
+export const meetingIcons:Record<string,LucideIcon>={
+ IconAddUser:UserPlus,IconArrowBack:ArrowLeft,IconArrowDown:ArrowDown,IconArrowDownLarge:ArrowDown,IconArrowLeft:ArrowLeft,IconArrowRight:ArrowRight,IconArrowUp:ArrowUp,IconArrowUpLarge:ArrowUp,
+ IconLowBandwidthMode:WifiOff,IconLowBandwidthModeOff:Wifi,IconBluetooth:Bluetooth,IconBell:Bell,IconCalendar:Calendar,IconCameraRefresh:SwitchCamera,
+ IconChatUnread:MessageCircle,IconCheck:Check,IconCloseCircle:CircleX,IconCloseLarge:X,IconCloudUpload:Upload,IconCode:Code,IconConnection:Wifi,IconConnectionInactive:WifiOff,
+ IconCopy:Copy,IconDeviceHeadphone:Headphones,IconDotsHorizontal:Ellipsis,IconDownload:Download,IconE2EE:Lock,IconEdit:Pen,IconEnlarge:Maximize,IconEnterFullscreen:Maximize,IconExitFullscreen:Minimize,IconEnvelope:Mail,
+ IconExclamationSolid:TriangleAlert,IconExclamationTriangle:TriangleAlert,IconFavorite:Heart,IconFavoriteSolid:Heart,IconFeedback:MessageSquare,IconGear:Settings,IconHangup:PhoneOff,IconHelp:HelpCircle,
+ IconImage:Image,IconInfo:Info,IconInfoCircle:Info,IconMessage:MessageSquare,IconMic:Mic,IconMicSlash:MicOff,IconModerator:ShieldCheck,
+ IconNoiseSuppressionOn:AudioLines,IconNoiseSuppressionOff:NoiseSuppressionOff,IconPin:Pin,IconPinned:Pin,IconPip:PictureInPicture,IconPlay:Play,IconPlus:Plus,IconRaiseHand:Hand,
+ IconRemoteControlStart:MousePointer2,IconRemoteControlStop:MousePointerBan,IconReplay:RotateCcw,IconReply:Reply,IconRestore:RefreshCw,IconRingGroup:Users,
+ IconScreenshare:MonitorUp,IconSearch:Search,IconSecurityOff:ShieldOff,IconSecurityOn:ShieldCheck,IconSend:Send,IconShare:Share2,IconShortcuts:Keyboard,IconSliders:SlidersHorizontal,IconStop:Square,IconMeter:Gauge,IconPerformance:Gauge,IconFaceSmile:Smile,
+ IconTileView:LayoutGrid,IconTrash:Trash,IconUserDeleted:UserX,IconUsers:Users,IconUser:User,IconVideo:Video,IconVideoOff:VideoOff,IconVolumeOff:VolumeX,IconVolumeUp:Volume2,IconWarning:TriangleAlert,IconWarningCircle:CircleAlert
+};

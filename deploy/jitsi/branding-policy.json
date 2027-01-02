@@ -16,7 +16,7 @@
     "JITSI_WATERMARK_LINK": "",
     "PROVIDER_NAME": "JobForged",
     "DISPLAY_WELCOME_FOOTER": false,
-    "SHOW_JITSI_WATERMARK": false,
+    "SHOW_JITSI_WATERMARK": true,
     "SUPPORT_URL": "https://jobforged.com",
     "BRAND_WATERMARK_LINK": ""
   },
@@ -49,6 +49,14 @@
     "enableClosePage": false,
     "p2p": {
       "enabled": false
-    }
+    },
+    "startWithAudioMuted": false,
+    "startWithVideoMuted": false,
+    "startAudioMuted": 0,
+    "startVideoMuted": 0,
+    "startSilent": false,
+    "startAudioOnly": false,
+    "startLowBandwidthMode": false,
+    "disableInitialGUM": false
   }
 }

@@ -1,5 +1,6 @@
-declare global{interface Window{__meetingTickets?:number;__meetingTitle?:string}}
+declare global{interface Window{__meetingTickets?:number;__meetingTitle?:string;__meetingMutations?:number;__meetingFail?:boolean}}
 import React from 'react';
+import PreparingMeeting from '../../app/reuniao/preparar/page';
 import {createRoot} from 'react-dom/client';
 import '../../app/globals.css';
 import '../../app/components/ui/ui.css';
@@ -21,9 +22,9 @@ window.fetch=async(input,init)=>{
  if(url.startsWith('/api/meetings/room')&&init?.method==='POST'){window.__meetingTickets=(window.__meetingTickets??0)+1;return Response.json({host:'meet.test.jobforged.com',room,jwt:'isolated-fixture-'+window.__meetingTickets,name:'Organizador de teste',moderator:params.get('surface')==='call',expiresAt:Date.now()/1000+120})}
  if(url.startsWith('/api/meetings/room'))return Response.json({name:window.__meetingTitle??'Entrevista com a equipe de tecnologia e experiência do candidato',companyName:brand.displayName,companyId:'fixture',room,canModerate:params.get('surface')==='call',organizer:params.get('surface')==='call',status:params.has('closed')?'ended':'waiting',access:'approval',ready:!params.has('closed'),scheduledAt:null,duration:45,configuration:brand});
  if(url.startsWith('/api/company/meetings')){
-  if(init?.method==='POST'){const body=JSON.parse(String(init.body));return Response.json({meeting:{...rows[1],...body.document,name:body.document?.name??rows[1].name}})}
+  if(init?.method==='POST'){window.__meetingMutations=(window.__meetingMutations??0)+1;if(window.__meetingFail)return Response.json({message:'Falha sintética ao criar.'},{status:503});const body=JSON.parse(String(init.body));return Response.json({meeting:{...rows[1],...body.document,name:body.document?.name??rows[1].name}})}
   return Response.json({items:rows,history:rows.filter(r=>['ended','cancelled'].includes(r.status)),integration:{pending:0,failed:0},enabled:true,providerAvailable:true,automationEnabled:true});
  }
  return Response.json({message:'Only isolated UI fixture endpoints are available.'},{status:404});
 };
-createRoot(document.getElementById('root')!).render(<><AppToastHost/>{['room','call'].includes(params.get('surface')??'')?<MeetingRoomClient room={room} autoJoin={params.get('surface')==='call'||params.has('forceJoin')}/>:<CandidateBrand data={brand} home="/meeting-test"><div className="jf-meeting-entry">{params.get('surface')==='editor'?<MeetingEditorPreview/>:<MeetingsWorkspace companyId="fixture" manage/>}</div></CandidateBrand>}</>);
+createRoot(document.getElementById('root')!).render(<><AppToastHost/>{location.pathname==='/reuniao/preparar'?<PreparingMeeting/>:['room','call'].includes(params.get('surface')??'')?<MeetingRoomClient room={room} autoJoin={params.get('surface')==='call'||params.has('forceJoin')}/>:<CandidateBrand data={brand} home="/meeting-test"><div className="jf-meeting-entry">{params.get('surface')==='editor'?<MeetingEditorPreview/>:<MeetingsWorkspace companyId="fixture" manage/>}</div></CandidateBrand>}</>);
