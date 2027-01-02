@@ -55,6 +55,6 @@ export {PostalCodeField,type PostalAddress} from './PostalCodeField';
 
 export {ItemListField} from './ItemListField';
 
-export {ChatBubble,ChatProcessing,ChatComposer} from './ChatPrimitives';
+export {ChatBubble,ChatProcessing,ChatComposer,ChatInput} from './ChatPrimitives';
 export {FormActions} from './FormActions';
 export {useCollectionPreference} from './useCollectionPreference';
