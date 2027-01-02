@@ -13,6 +13,8 @@ const nativeCss=`/* Generated from the JobForged Design System and the existing 
 html,body,#react,button,input,select,textarea{font-family:JobForgedMeeting,system-ui,sans-serif!important}
 .jitsi-icon svg.lucide,.jitsi-icon svg.lucide *{fill:none!important}
 .watermark.leftwatermark,.watermark.leftwatermark.no-margin{left:max(${tokens['space-4']},env(safe-area-inset-left));top:max(${tokens['space-4']},env(safe-area-inset-top));width:calc(2 * ${tokens['control-height']});max-width:calc(2 * ${tokens['control-height']});height:${tokens['control-height']};max-height:${tokens['control-height']};padding:${tokens['space-2']};box-sizing:border-box;background-color:${tokens.surface};background-origin:content-box;background-position:center;background-size:contain;border-radius:${tokens['control-radius']}}
+.watermark.leftwatermark .watermark.leftwatermark{position:static;inset:auto;width:100%;max-width:100%;height:100%;max-height:100%;padding:0;background-color:transparent;border-radius:0}
+#notifications-container{box-sizing:border-box;left:max(${tokens['space-4']},env(safe-area-inset-left));max-width:calc(100% - max(${tokens['space-4']},env(safe-area-inset-left)) - max(${tokens['space-4']},env(safe-area-inset-right)))}
 button,input,textarea,select{border-radius:${tokens['control-radius']}}
 #new-toolbox{box-sizing:border-box;padding-bottom:max(${tokens['space-3']},env(safe-area-inset-bottom));padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 `;
