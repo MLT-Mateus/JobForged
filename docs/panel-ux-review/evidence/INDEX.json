@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "currentProductFingerprint": "c44940867a6a17b3f28ff151195ac5992eed8f895e5f9193b76ec9f2d5c19568",
+  "comparisonClock": "2027-01-02T15:00:00Z",
+  "comparisonDataset": "43 notifications, 29 unread; identical inbox payload, synthetic candidate/member fixtures",
+  "baselineCommit": "5a5406cee72cbf83227369c1e00fd4cfbfc97da7",
+  "comparisonFingerprint": "7409085c6d8205d18f54af72add4a16e87135089de8b11ee751448345bc0f4f2",
+  "compatibility": "Only JobWizardClient/JobBranchesField changed after the comparison; other compositions retained under cohort proof.",
+  "images": [
+    {"file":"backoffice-antes.png","sha256":"edb4a14fadc66bc5244d6c7e1ed71409db9f8c9b944ecb796173905daf1740ed","bytes":36406,"width":390,"height":900,"source":"baseline-5a5406","method":"synthetic-isolated-capture-and-technical-visual-inspection"},
+    {"file":"backoffice-depois.png","sha256":"5d96f0f995688c538ba8b95bd0ccf3c4bcd88caba982f3bc4a2126237809a7bd","bytes":52507,"width":390,"height":900,"source":"comparison-final-7409085","method":"synthetic-isolated-capture-and-technical-visual-inspection"},
+    {"file":"candidatura-antes.png","sha256":"3c7c41f94fde1f1827c5b13a183429509012ac49e21f68b5e5ad24db88e7fe3d","bytes":102006,"width":1280,"height":900,"source":"baseline-5a5406","method":"synthetic-isolated-capture-and-technical-visual-inspection"},
+    {"file":"candidatura-depois.png","sha256":"35c750e3e5b5c5aea3db97869c860032ae91b1ee84b5d57d1476b83860fb0815","bytes":128619,"width":1280,"height":900,"source":"comparison-final-7409085","method":"synthetic-isolated-capture-and-technical-visual-inspection"},
+    {"file":"empresa-antes.png","sha256":"7d797c013babc003d2a417cfe25ac07b9c65ceac9b836c53259afddf65d6bbc9","bytes":97419,"width":1280,"height":900,"source":"baseline-5a5406","method":"synthetic-isolated-capture-and-technical-visual-inspection"},
+    {"file":"empresa-depois.png","sha256":"6ad51df6e01bc087c2c993355550b763dc9f2e639ce4a6165da092630d9fba6a","bytes":137960,"width":1280,"height":900,"source":"comparison-final-7409085","method":"synthetic-isolated-capture-and-technical-visual-inspection"},
+    {"file":"filiais-vazio-mobile.png","sha256":"99626d7f8c1603008ec5f1cceeb1be52170f0ffec31291228e390f5995ba897d","bytes":46185,"width":390,"height":844,"source":"current-c449408","method":"synthetic-isolated-capture-and-technical-visual-inspection"},
+    {"file":"membro-antes.png","sha256":"6400adb71f2cdd91ac450428a7a5ca403f9968d9551e6ca9a2c1e6f17dabca11","bytes":29793,"width":390,"height":900,"source":"baseline-5a5406","method":"synthetic-isolated-capture-and-technical-visual-inspection"},
+    {"file":"membro-depois.png","sha256":"d338cc8a383704d28dacaeee9e21c9362c597e7e110d398a4fffa4cc56189fb0","bytes":38626,"width":390,"height":900,"source":"comparison-final-7409085","method":"synthetic-isolated-capture-and-technical-visual-inspection"},
+    {"file":"retorno-erro-vaga-mobile.png","sha256":"a22b5efec14ecb899ac4daa5d8000443845a71b48d25aa6e737bec27e89b42d1","bytes":23513,"width":390,"height":844,"source":"current-c449408","method":"synthetic-isolated-capture-and-technical-visual-inspection"}
+  ]
+}

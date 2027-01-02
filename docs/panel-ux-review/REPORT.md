@@ -26,6 +26,8 @@ Esta entrega melhora os padrões compartilhados e os percursos representados na 
 
 Não foram adicionados kits visuais, serviços de autenticação, dependências de produto, migrations ou alterações de infraestrutura. O inventário de inputs foi regenerado; diferenças de linhas e correções históricas do inventário não representam novos campos de produto.
 
+O fechamento de erro/vazio encontrou duas ações locais adicionais: retorno após falha de consulta da vaga e acesso a Filiais sem unidades cadastradas. Ambas adotam o botão existente, com identificação de nova aba e sem acesso duplicado no vazio. Os cinco consumidores de Vagas foram reabertos; o snapshot completo comprova que os demais contextos não mudaram nessa etapa.
+
 ## Comparativo com os mesmos dados
 
 O ensaio técnico usa 43 notificações, 29 não lidas e relógio fixo em `2027-01-02T15:00:00Z`. Comparações em 390 e 1280 px, claro/escuro, nas caixas da Empresa/BackOffice e nas fichas de candidatura/membro. Dados integralmente sintéticos.
@@ -65,6 +67,8 @@ Ajuda local, associação de erros e acesso às pendências seguem a tarefa desc
 Contraste, tamanho de alvo e foco foram avaliados com [WCAG 2.2](https://www.w3.org/TR/WCAG22/), [contraste de texto](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), [contraste não textual](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) e o padrão de [diálogo modal da APG](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/). Axe e automação não substituem avaliação com leitor de tela e dispositivos reais.
 
 ## Limites e continuidade
+
+Três tentativas tiveram exceção intermitente de DOM. As repetições passaram, mas a causa não foi estabelecida; continuam abertas em [DIAGNOSTICS.md](DIAGNOSTICS.md). O [índice visual](visual-review.json) identifica as 27 capturas representativas efetivamente inspecionadas, sem aprovar automaticamente todos os estados da rota.
 
 Os totais finais e pendências estão em [VALIDATION.md](VALIDATION.md). A bancada bloqueia mutações do BackOffice não modeladas com 503; isso permite verificar erro e preservação dos dados, sem simular sucesso administrativo real. Sessões reais disponíveis só são usadas com seus próprios papéis. Não foram criadas contas nem concedidas permissões para preencher a matriz.
 

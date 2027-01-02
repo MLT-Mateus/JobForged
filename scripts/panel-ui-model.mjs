@@ -4,11 +4,12 @@ import fs from 'node:fs';
 export const panelDigest=value=>crypto.createHash('sha256').update(value).digest('hex');
 /** One array record per line keeps large, machine-readable ledgers reviewable. */
 export function writePanelLedger(file,data){fs.writeFileSync(file,'{\n'+Object.entries(data).map(([key,value])=>'  '+JSON.stringify(key)+': '+(Array.isArray(value)?'[\n'+value.map(item=>'    '+JSON.stringify(item)).join(',\n')+'\n  ]':JSON.stringify(value))).join(',\n')+'\n}\n')}
-export function panelSourceFingerprint(){
+export function panelSourceSnapshot(){
  const walk=folder=>fs.readdirSync(folder,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?walk(folder+'/'+entry.name):[folder+'/'+entry.name]);
  const files=[...walk('app'),...walk('shared'),...walk('public/brand'),'package.json','package-lock.json'].filter(file=>/\.(?:tsx?|mjs|css|svg|json)$/.test(file)).sort();
- return panelDigest(files.map(file=>file+':'+panelDigest(fs.readFileSync(file))).join('\n'));
+ return Object.fromEntries(files.map(file=>[file,panelDigest(fs.readFileSync(file))]));
 }
+export function panelSourceFingerprint(){return panelDigest(Object.entries(panelSourceSnapshot()).map(([file,digest])=>file+':'+digest).join('\n'))}
 /** Shared IDs for source reconciliation and local-only rendered evidence. */
 export function panelJsxDefinitions(file,code){
  const source=ts.createSourceFile(file,code,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX),ordinals=new Map(),definitions=[];

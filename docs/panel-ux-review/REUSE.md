@@ -24,6 +24,8 @@ A biblioteca em `app/components/ui` e o catálogo `/design-system` continuam sen
 
 ## Atualizações futuras
 
+Uma correção local só preserva evidências fora do seu alcance com prova: `cohort-baseline.json` contém o snapshot completo, `cohort-transition.json` lista a mudança exata e `panel-evidence-cohort.mjs` confere digests e grafo. As duas ações locais de Vagas reabrem E03–E07 e A03. CSS, ativos ou lógica não JSX reabrem conservadoramente todas as rotas. Registros substituídos continuam no índice; combinações sem nova evidência permanecem no denominador.
+
 Rode `node scripts/audit-panel-ui.mjs` para redescobrir rotas, definições e consumidores potenciais. O inventário é conservador: importação não prova renderização, e renderização isolada não prova autenticação nem gravação no servidor. Não transforme uma ocorrência não observada em “não aplicável” sem justificativa.
 
 Depois de mudar um componente, reabra a validação de seus consumidores, incluindo prévias e páginas públicas afetadas. As bancadas só escutam em localhost e usam dados sintéticos; não retire o bloqueio de gravação do BackOffice para produzir um falso sucesso. Consulte `VALIDATION.md` e a matriz para o estado real da entrega.
