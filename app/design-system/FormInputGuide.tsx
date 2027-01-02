@@ -1,7 +1,7 @@
 "use client";
 import {useState} from 'react';
 import {Mic,Paperclip,Send} from 'lucide-react';
-import {ActionButton,ChatComposer,DisplayValue,TextField} from '../components/ui';
+import {ActionButton,ChatComposer,ChatInput,DisplayValue,TextField} from '../components/ui';
 import {fieldPlaceholder} from '../components/ui/field-copy';
 import {AddressLookupExample} from '../components/ui/AddressLookupExample';
 import {ValidationDemo} from './ValidationDemo';
@@ -23,8 +23,8 @@ export function FormInputGuide(){
     <h3 id="ds-composer-title">Input de chat</h3>
     <p>Campo de mensagem com ações agrupadas, sem a área da conversa.</p>
     <label className="jf-field__label" htmlFor="ds-composer-message">Mensagem</label>
-    <ChatComposer><textarea id="ds-composer-message" aria-describedby="ds-composer-help" rows={3} value={message} onChange={e=>setMessage(e.target.value)} placeholder={fieldPlaceholder({label:'Mensagem',placeholder:'Escreva sua mensagem'})}/><footer><div><ActionButton type="button" variant="quiet" disabled aria-label="Anexar arquivo (demonstração)"><Paperclip size={18}/></ActionButton><ActionButton type="button" variant="quiet" disabled aria-label="Gravar áudio (demonstração)"><Mic size={18}/></ActionButton></div><ActionButton type="button" disabled aria-label="Enviar mensagem (demonstração)"><Send size={18}/></ActionButton></footer></ChatComposer>
-    <p id="ds-composer-help">Digite para testar o campo. Anexo, áudio e envio são apenas exemplos visuais.</p>
+    <ChatComposer><ChatInput id="ds-composer-message" aria-describedby="ds-composer-help" rows={2} value={message} onChange={e=>setMessage(e.target.value)} placeholder={fieldPlaceholder({label:'Mensagem',placeholder:'Escreva sua mensagem'})}/><footer><div><ActionButton type="button" variant="quiet" disabled aria-label="Anexar arquivo (demonstração)"><Paperclip size={18}/></ActionButton><ActionButton type="button" variant="quiet" disabled aria-label="Gravar áudio (demonstração)"><Mic size={18}/></ActionButton></div><ActionButton type="button" disabled aria-label="Enviar mensagem (demonstração)"><Send size={18}/></ActionButton></footer></ChatComposer>
+    <p id="ds-composer-help">O campo cresce com o texto até o limite da área visível; depois, a rolagem acontece dentro dele. Anexo, áudio e envio são exemplos visuais.</p>
     <p>Placeholder curto, ações com nome acessível e mensagem preservada durante a edição.</p>
    </section>
   </div>
