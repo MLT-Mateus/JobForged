@@ -59,6 +59,29 @@ def verify_branding():
     raise SystemExit('Test branding did not become publicly readable; inspect Test web configuration')
 
 
+def apply_managed(command, files, changes):
+    # Compose validation must precede even the first public file change.
+    subprocess.run(command+['config','--quiet'],check=True,cwd=ROOT)
+    previous = {p: p.read_bytes() if p.exists() else None for p, _ in files+changes}
+    try:
+        for path, data in files:
+            path.write_bytes(data)
+            path.chmod(0o644)
+        for path, content in changes:
+            write_managed(path, content)
+        subprocess.run(command+['up','-d','--no-deps','--force-recreate','web'],check=True,cwd=ROOT)
+        verify_branding()
+    except (Exception, SystemExit):
+        for path, data in previous.items():
+            if data is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_bytes(data)
+                path.chmod(0o644)
+        subprocess.run(command+['up','-d','--no-deps','--force-recreate','web'],check=True,cwd=ROOT)
+        raise
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--if-present', action='store_true')
@@ -105,28 +128,10 @@ def main():
     control['require_idle']((ROOT/'config/prosody/config/jbfd-control.key').read_text().strip())
     assets.mkdir(exist_ok=True, mode=0o755)
     assets.chmod(0o755)
-    previous = {p: p.read_bytes() if p.exists() else None for p, _ in files+changes}
-    for path, data in files:
-        path.write_bytes(data)
-        path.chmod(0o644)
-    for path, content in changes:
-        write_managed(path, content)
     command = ['docker','compose','-p','jbfd-meet-test','--env-file',str(ROOT/'.env'),'-f',str(ROOT/'docker-compose.yml'),'-f',str(ROOT/'test.override.yml')]
     if (ROOT/'turn.override.yml').exists():
         command += ['-f',str(ROOT/'turn.override.yml')]
-    subprocess.run(command+['config','--quiet'],check=True,cwd=ROOT)
-    try:
-        subprocess.run(command+['up','-d','--no-deps','--force-recreate','web'],check=True,cwd=ROOT)
-        verify_branding()
-    except Exception:
-        for path, data in previous.items():
-            if data is None:
-                path.unlink(missing_ok=True)
-            else:
-                path.write_bytes(data)
-                path.chmod(0o644)
-        subprocess.run(command+['up','-d','--no-deps','--force-recreate','web'],check=True,cwd=ROOT)
-        raise
+    apply_managed(command, files, changes)
     print('Official persistent branding installed on Test web only; validate UI, lobby and assets.')
 
 

@@ -21,6 +21,32 @@ brand_setup = importlib.util.module_from_spec(brand_spec)
 brand_spec.loader.exec_module(brand_setup)
 
 
+class BrandingTransactionTests(unittest.TestCase):
+    def test_failed_public_verification_restores_old_hooks_and_removes_new_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            old, new, hook = base/'old', base/'new', base/'hook.js'
+            old.write_bytes(b'previous logo')
+            hook.write_text('previous hook')
+            with patch.object(brand_setup.subprocess, 'run') as run, patch.object(brand_setup, 'verify_branding', side_effect=SystemExit('synthetic verification failure')):
+                with self.assertRaises(SystemExit):
+                    brand_setup.apply_managed(['docker','compose'], [(old,b'new logo'),(new,b'new file')], [(hook,'new hook')])
+                self.assertEqual(run.call_count,3)
+                self.assertEqual(run.call_args_list[0].args[0],['docker','compose','config','--quiet'])
+            self.assertEqual(old.read_bytes(),b'previous logo')
+            self.assertEqual(hook.read_text(),'previous hook')
+            self.assertFalse(new.exists())
+
+    def test_failed_compose_preflight_never_changes_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            old = Path(folder)/'old'
+            old.write_bytes(b'preserved')
+            with patch.object(brand_setup.subprocess, 'run', side_effect=subprocess.CalledProcessError(1,['synthetic'])):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    brand_setup.apply_managed(['docker','compose'],[(old,b'wrong')],[])
+            self.assertEqual(old.read_bytes(),b'preserved')
+
+
 class ControlUpdateTests(unittest.TestCase):
     def test_branding_hook_survives_restrictive_installer_umask(self):
         with tempfile.TemporaryDirectory() as folder:
