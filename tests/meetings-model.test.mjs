@@ -84,6 +84,12 @@ test('meeting domains require valid TLS at the pinned ingress and the exact tena
  }
  let called=false;assert.equal(await meetingHostReady('127.0.0.1','fixture',()=>{called=true}),false);assert.equal(called,false);
  for(const key of ['startWithAudioMuted','startWithVideoMuted','startSilent','startLowBandwidthMode'])assert.equal(meetingExperienceConfig[key],false);
- assert.equal(meetingExperienceConfig.startAudioMuted,0);assert.equal(meetingExperienceConfig.startVideoMuted,0);
+ assert.equal(meetingExperienceConfig.startAudioMuted,-1);assert.equal(meetingExperienceConfig.startVideoMuted,-1);
  assert.match(meetingDeviceMessage('camera',{type:'gum.timeout'}),/não significa.*recusado/);
+});
+
+test('native lobby approval is a recoverable waiting state, while real connection errors remain visible',()=>{
+ for(const name of ['conference.connectionError.membersOnly','conference.membersOnlyError','conference.membersOnly'])assert.equal(meetingConnectionMessage({error:{name}}),'');
+ assert.match(meetingConnectionMessage({error:{name:'conference.iceFailed'}}),/rede/);
+ assert.notEqual(meetingConnectionMessage({error:{name:'conference.connectionError.other'}}),'');
 });

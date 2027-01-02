@@ -14,7 +14,7 @@ function pendingName(state:string){return '__Host-jf_sso_pending_'+state.slice(0
 function portalPath(slug:string,path:string,custom=false){if(/^\/reuniao\/jf[a-f0-9]{64}(?:\?join=1)?$/.test(path))return path;if(path==='/')return '/';if(path==='/'+slug)return custom?'/':path;return new RegExp('^/vagas/'+slug+'/[a-z0-9-]{1,180}$').test(path)?path:custom?'/':'/'+slug}
 function portalLanding(p:Pending){return p.returnPath+(p.returnPath.includes('?')?'&':'?')+'acesso=entrar'}
 export function workspaceLanding(session:{role:string}){return session.role==='platform_admin'?'/backoffice':session.role==='candidate'?'/candidato':'/app/home'}
-function landing(p:Pending,session:{role:string}){return p.intent==='workspace'?workspaceLanding(session):portalLanding(p)}
+function landing(p:Pending,session:{role:string}){return p.intent==='workspace'?workspaceLanding(session):/^\/reuniao\/jf[a-f0-9]{64}(?:\?join=1)?$/.test(p.returnPath)?p.returnPath:portalLanding(p)}
 function fallback(p:Pending){return p.intent==='workspace'?'/login?next=%2Fapp%2Fhome':portalLanding(p)}
 function failure(headers:Headers,origin:string,status:string,slug=''){return redirect(headers,origin,'/acesso-unificado?status='+status+(slug?'&slug='+encodeURIComponent(slug):''))}
 export async function startSso(request:NextRequest){
