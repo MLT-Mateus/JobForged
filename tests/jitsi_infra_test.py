@@ -41,8 +41,9 @@ class ControlUpdateTests(unittest.TestCase):
         self.assertEqual(policy['config']['disabledSounds'], ['KNOCKING_PARTICIPANT_SOUND'])
         self.assertFalse(policy['config']['prejoinConfig']['enabled'])
         self.assertEqual(policy['interface']['APP_NAME'], 'JobForged')
-        self.assertFalse(policy['interface']['SHOW_JITSI_WATERMARK'])
-        self.assertIn('dynamicBrandingUrl', config)
+        self.assertTrue(policy['interface']['SHOW_JITSI_WATERMARK'])  # Required by upstream to render the dynamic organizer logo.
+        self.assertIn('brandingDataUrl', config)
+        self.assertIn('delete config.dynamicBrandingUrl', config)
         self.assertIn('Object.assign(interfaceConfig,', interface)
         self.assertIn('location = /title.html', nginx)
         self.assertIn('/run/web/config/jbfd-assets/', nginx)

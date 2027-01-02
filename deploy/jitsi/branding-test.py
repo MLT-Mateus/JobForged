@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Persistent official branding hooks; Test web only, no bundle/translation patches."""
+import argparse
 import json
 import os
 import re
@@ -15,10 +16,10 @@ MARKER = '// JobForged managed meeting experience\n'
 
 def generated(policy):
     config = MARKER+'Object.assign(config,'+json.dumps(policy['config'])+');\n'
-    config += "config.dynamicBrandingUrl='/jbfd-branding.json';\n"
+    config += "delete config.dynamicBrandingUrl; config.brandingDataUrl='https://test.jobforged.com/api/meetings/branding';\n"
     interface = MARKER+'Object.assign(interfaceConfig,'+json.dumps(policy['interface'])+');\n'
     nginx = '# JobForged managed meeting experience\n'
-    for url, name in [('/jbfd-branding.json', 'branding.json'), ('/images/jbfd-symbol.svg', 'logo.svg'), ('/images/favicon.ico', 'favicon.ico'), ('/images/favicon.svg', 'logo.svg'), ('/images/apple-touch-icon.png', 'touch.png'), ('/title.html', 'title.html')]:
+    for url, name in [('/jbfd-branding.json', 'branding.json'), ('/images/jbfd-symbol.svg', 'logo.svg'), ('/images/favicon.ico', 'favicon.ico'), ('/images/favicon.svg', 'logo.svg'), ('/images/apple-touch-icon.png', 'touch.png'), ('/title.html', 'title.html'), ('/plugin.head.html', 'head.html'), ('/jbfd-style.css', 'meeting.css'), ('/jbfd-font-OFL.txt', 'font-OFL.txt')]:
         nginx += 'location = '+url+' { alias /run/web/config/jbfd-assets/'+name+'; add_header Cache-Control "no-cache"; }\n'
     return config, interface, nginx
 
@@ -49,7 +50,7 @@ def verify_branding():
                 html = response.read().decode()
             with urllib.request.urlopen('https://meet.test.jobforged.com/jbfd-branding.json', timeout=5) as response:
                 branding = json.load(response)
-            if '<title>JobForged' in html and '<title>Jitsi Meet' not in html and MARKER.strip() in html and branding.get('logoImageUrl') == 'https://meet.test.jobforged.com/images/jbfd-symbol.svg':
+            if '<title>JobForged' in html and '<title>Jitsi Meet' not in html and MARKER.strip() in html and '/jbfd-style.css' in html and branding.get('logoImageUrl') == 'https://meet.test.jobforged.com/images/jbfd-symbol.svg':
                 return
         except Exception:
             pass
@@ -59,13 +60,18 @@ def verify_branding():
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--if-present', action='store_true')
+    args = parser.parse_args()
     assert os.geteuid() == 0, 'Root required'
+    if args.if_present and not (ROOT/'.env').exists():
+        print('Jitsi Test is not installed; native configuration unchanged')
+        return
     os.umask(0o077)
     source = Path(__file__).resolve().parents[2]
     control = runpy.run_path(str(Path(__file__).with_name('configure-test.py')))
     settings = control['values'](ROOT/'.env')
     assert settings.get('PUBLIC_URL') == 'https://meet.test.jobforged.com', 'Test only'
-    control['require_idle']((ROOT/'config/prosody/config/jbfd-control.key').read_text().strip())
     policy = json.loads(Path(__file__).with_name('branding-policy.json').read_text())
     config, interface, nginx = generated(policy)
     web = ROOT/'config/web'
@@ -79,10 +85,28 @@ def main():
     touch = (source/'public/favicon-96x96.png').read_bytes()
     title = '<title>JobForged | Videochamada</title><meta property="og:title" content="JobForged"/><meta property="og:description" content="Videochamadas JobForged"/><meta name="description" content="Videochamadas JobForged"/><meta itemprop="name" content="JobForged"/><link rel="icon" href="images/jbfd-symbol.svg"/>'
     assets = web/'jbfd-assets'
+    branding = {'logoImageUrl':'https://meet.test.jobforged.com/images/jbfd-symbol.svg', 'logoClickUrl':'https://test.jobforged.com', 'inviteDomain':'test.jobforged.com', 'customTheme': native_theme((source/'app/components/ui/ui.css').read_text())}
+    original_head = subprocess.check_output(['docker','exec','jbfd-meet-test-web-1','cat','/usr/share/jitsi-meet/plugin.head.html'])
+    head = original_head+b'\n<link rel="stylesheet" href="/jbfd-style.css"/>\n'
+    css = (source/'public/brand/meeting-native.css').read_bytes()
+    license_text = (source/'public/brand/meeting-font-OFL.txt').read_bytes()
+    files = [(assets/'head.html', head), (assets/'meeting.css', css), (assets/'font-OFL.txt', license_text), (assets/'branding.json', json.dumps(branding).encode()), (assets/'logo.svg', logo), (assets/'favicon.ico', favicon), (assets/'touch.png', touch), (assets/'title.html', title.encode())]
+    images = {}
+    for service in ['web', 'prosody', 'jicofo', 'jvb']:
+        image = subprocess.check_output(['docker','inspect','--format','{{.Config.Image}}','jbfd-meet-test-'+service+'-1'],text=True).strip()
+        assert image.split('@')[0] == 'ghcr.io/jitsi/'+service+':stable-11653', 'Unexpected native release; inspect compatibility before applying'
+        images[service] = image
+    print(json.dumps({'native_images': images}))
+    changed = any(not p.exists() or p.read_text() != content for p, content in changes) or any(not p.exists() or p.read_bytes() != data for p, data in files)
+    if not changed:
+        verify_branding()
+        print('Official Test branding already aligned; no native restart')
+        return
+    control['require_idle']((ROOT/'config/prosody/config/jbfd-control.key').read_text().strip())
     assets.mkdir(exist_ok=True, mode=0o755)
     assets.chmod(0o755)
-    branding = {'logoImageUrl':'https://meet.test.jobforged.com/images/jbfd-symbol.svg', 'logoClickUrl':'https://test.jobforged.com', 'inviteDomain':'test.jobforged.com', 'customTheme': native_theme((source/'app/components/ui/ui.css').read_text())}
-    for path, data in [(assets/'branding.json', json.dumps(branding).encode()), (assets/'logo.svg', logo), (assets/'favicon.ico', favicon), (assets/'touch.png', touch), (assets/'title.html', title.encode())]:
+    previous = {p: p.read_bytes() if p.exists() else None for p, _ in files+changes}
+    for path, data in files:
         path.write_bytes(data)
         path.chmod(0o644)
     for path, content in changes:
@@ -91,8 +115,18 @@ def main():
     if (ROOT/'turn.override.yml').exists():
         command += ['-f',str(ROOT/'turn.override.yml')]
     subprocess.run(command+['config','--quiet'],check=True,cwd=ROOT)
-    subprocess.run(command+['up','-d','--no-deps','--force-recreate','web'],check=True,cwd=ROOT)
-    verify_branding()
+    try:
+        subprocess.run(command+['up','-d','--no-deps','--force-recreate','web'],check=True,cwd=ROOT)
+        verify_branding()
+    except Exception:
+        for path, data in previous.items():
+            if data is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_bytes(data)
+                path.chmod(0o644)
+        subprocess.run(command+['up','-d','--no-deps','--force-recreate','web'],check=True,cwd=ROOT)
+        raise
     print('Official persistent branding installed on Test web only; validate UI, lobby and assets.')
 
 

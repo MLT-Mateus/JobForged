@@ -6,6 +6,7 @@ import {isCareerPhotoMask} from './app/components/personalization/career-default
 /** Custom hosts can render only their verified tenant, never the business/admin panels. */
 export async function proxy(request:NextRequest){
  const path=request.nextUrl.pathname;const headers=new Headers();
+ if(path.startsWith('/reuniao/'))headers.set('Referrer-Policy','no-referrer');
  if(['/recuperar-senha','/redefinir-senha'].includes(path)){headers.set('Cache-Control','private, no-store');headers.set('Referrer-Policy','no-referrer')}
  if(!searchEnvironment().indexable||!publicSearchPaths.includes(path))headers.set('X-Robots-Tag','noindex, follow');
  // The gateway overwrites this header from the original Host. It is still only
@@ -30,7 +31,9 @@ export async function proxy(request:NextRequest){
    const accountWrite=['/api/account/credentials','/api/auth/sign-in','/api/auth/sign-out','/api/auth/recover','/api/auth/recovery/password','/api/auth/candidate-sign-up','/api/portal/account','/api/portal/resume','/api/portal/applications'].includes(path)&&request.method==='POST';
    const publicJobs=[ '/api/portals/'+slug,'/api/portals/'+slug+'/jobs'].includes(path)&&['GET','HEAD'].includes(request.method);
    const publicJobPage=path.startsWith('/vagas/'+slug+'/')&&path.split('/').length===4&&['GET','HEAD'].includes(request.method);
-   const allowed=publicJobPage||(path==="/api/tracking"&&request.method==="GET")||publicJobs||accountRead||accountWrite||['/termos-servico','/politicas-privacidade'].includes(path)||path.startsWith('/api/portals/'+slug+'/assets/')||/^\/(careers|fonts|brand|assets)\//.test(path);
+   const meetingRoute=(/^\/reuniao\/jf[a-f0-9]{64}$/.test(path)&&['GET','HEAD'].includes(request.method))||(path==='/api/meetings/room'&&['GET','POST'].includes(request.method))||(path==='/api/meetings/domain-ready'&&['GET','HEAD'].includes(request.method));
+   if(meetingRoute)headers.set('Referrer-Policy','no-referrer');
+   const allowed=meetingRoute||publicJobPage||(path==="/api/tracking"&&request.method==="GET")||publicJobs||accountRead||accountWrite||['/termos-servico','/politicas-privacidade'].includes(path)||path.startsWith('/api/portals/'+slug+'/assets/')||/^\/(careers|fonts|brand|assets)\//.test(path);
    if(!allowed)return new NextResponse('Página não encontrada.',{status:404,headers});
   }catch{return new NextResponse('Serviço temporariamente indisponível.',{status:503,headers})}
  }

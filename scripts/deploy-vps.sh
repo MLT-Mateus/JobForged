@@ -120,6 +120,11 @@ case "$command" in
     if [[ "$environment" == test && -f "$root/scripts/security/report-test-domains.py" ]]; then
       python3 "$root/scripts/security/report-test-domains.py"
     fi
+    # Official native branding is versioned with the app, never applied to Live.
+    # The installer is idempotent and refuses changes while Test rooms are in use.
+    if [[ "$environment" == test && -f "$root/deploy/jitsi/branding-test.py" ]]; then
+      python3 "$root/deploy/jitsi/branding-test.py" --if-present || fail_deploy
+    fi
     printf 'Deploy concluído: ambiente=%s commit=%s\n' "$environment" "$revision"
     ;;
 esac

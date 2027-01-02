@@ -1,4 +1,5 @@
-const EXPECTED_IPV4 = '187.77.229.27';
+export const COMPANY_DOMAIN_IPV4 = '187.77.229.27';
+const EXPECTED_IPV4 = COMPANY_DOMAIN_IPV4;
 const DNS_JSON = 'https://cloudflare-dns.com/dns-query';
 
 type DnsAnswer = { type: number; data: string };

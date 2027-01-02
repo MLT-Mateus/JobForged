@@ -16,8 +16,8 @@ function loadJitsi(doc:Document,host:string){
  scripts.set(doc,promise);return promise;
 }
 /** Credentials stay in component memory. Leaving disposes tracks; it never claims global end. */
-export function VideoConferenceFrame({ticket,title,onLeft,onRetry}:{ticket:MeetingTicketResponse;title:string;onLeft:(reason?:string)=>void;onRetry:()=>void}){
- const container=useRef<HTMLDivElement>(null),api=useRef<JitsiInstance|null>(null),initialTitle=useRef(title),[joined,setJoined]=useState(false),[error,setError]=useState(''),[deviceError,setDeviceError]=useState(''),[permissionError,setPermissionError]=useState(''),[deviceRecovery,setDeviceRecovery]=useState(false),[moderator,setModerator]=useState(false);
+export function VideoConferenceFrame({ticket,title,brandName='JobForged',onLeft,onRetry}:{ticket:MeetingTicketResponse;title:string;brandName?:string;onLeft:(reason?:string)=>void;onRetry:()=>void}){
+ const container=useRef<HTMLDivElement>(null),api=useRef<JitsiInstance|null>(null),initialTitle=useRef(title),initialBrand=useRef(brandName),[joined,setJoined]=useState(false),[error,setError]=useState(''),[deviceErrors,setDeviceErrors]=useState<Record<string,string>>({}),deviceError=Object.values(deviceErrors).join(' '),[permissionError,setPermissionError]=useState(''),[deviceRecovery,setDeviceRecovery]=useState(false),[moderator,setModerator]=useState(false);
  useEffect(()=>{
   const node=container.current;if(!node)return;let disposed=false,finished=false,localId:string|undefined,lastError='',confirmedModerator=false;const roles=new Map<string,string>();const doc=node.ownerDocument,view=doc.defaultView,surface=node.closest('main');
   const finish=()=>{if(disposed||finished)return;finished=true;onLeft(lastError||undefined)};
@@ -28,15 +28,15 @@ export function VideoConferenceFrame({ticket,title,onLeft,onRetry}:{ticket:Meeti
    if(disposed||!view?.JitsiMeetExternalAPI)return;
    const instance=new view.JitsiMeetExternalAPI(ticket.host,{roomName:ticket.room,jwt:ticket.jwt,parentNode:node,width:'100%',height:'100%',userInfo:{displayName:ticket.name},lang:'pt-BR',
     configOverwrite:{...meetingMediaPolicy,...meetingExperienceConfig,subject:initialTitle.current,hideConferenceSubject:false},
-    interfaceConfigOverwrite:meetingInterfaceConfig});
-   api.current=instance;const frame=instance.getIFrame();frame.title='Videochamada: '+initialTitle.current;frame.referrerPolicy='no-referrer';
+    interfaceConfigOverwrite:{...meetingInterfaceConfig,APP_NAME:initialBrand.current,NATIVE_APP_NAME:initialBrand.current}});
+   api.current=instance;const frame=instance.getIFrame();frame.title='Videochamada: '+initialTitle.current;frame.referrerPolicy='no-referrer';frame.allow=`camera https://${ticket.host}; microphone https://${ticket.host}; display-capture https://${ticket.host}; autoplay https://${ticket.host}; fullscreen https://${ticket.host}; clipboard-write https://${ticket.host}`;
    instance.addListener('videoConferenceJoined',data=>{localId=data.id;lastError='';if(!disposed){confirmedModerator=!!ticket.moderator&&roles.get(localId??'')==='moderator';setModerator(confirmedModerator);setJoined(true);setError('')}});
    instance.addListener('participantRoleChanged',data=>{if(data.id&&data.role)roles.set(data.id,data.role);if(!disposed&&ticket.moderator&&localId&&data.id===localId){confirmedModerator=data.role==='moderator';setModerator(confirmedModerator)}});
    instance.addListener('videoConferenceLeft',finish);
    instance.addListener('readyToClose',finish);
    instance.addListener('knockingParticipant',data=>{if(ticket.moderator&&confirmedModerator)knock(data)});
-   instance.addListener('cameraError',data=>{if(!disposed){setDeviceError(meetingDeviceMessage('camera',data));setDeviceRecovery(true)}});
-   instance.addListener('micError',data=>{if(!disposed){setDeviceError(meetingDeviceMessage('microphone',data));setDeviceRecovery(true)}});
+   instance.addListener('cameraError',data=>{if(!disposed){setDeviceErrors(previous=>({...previous,camera:meetingDeviceMessage('camera',data)}));setDeviceRecovery(true)}});
+   instance.addListener('micError',data=>{if(!disposed){setDeviceErrors(previous=>({...previous,microphone:meetingDeviceMessage('microphone',data)}));setDeviceRecovery(true)}});
    instance.addListener('devicePermissionsChanged',permissions);
    instance.addListener('errorOccurred',event=>{lastError=meetingConnectionMessage(event);if(!disposed)setError(lastError)});
   }).catch(()=>{if(!disposed)setError('Não foi possível carregar a sala. Confira sua conexão e tente novamente.')});
@@ -44,9 +44,12 @@ export function VideoConferenceFrame({ticket,title,onLeft,onRetry}:{ticket:Meeti
  },[ticket,onLeft]);
  return <section className="jf-meeting-call" aria-label="Sala de videochamada">
   {!joined&&!error&&<div className="jf-meeting-call__preparing"><WorkspaceState title="Preparando sua entrada..." description="Permita câmera e microfone na sala. Seus dispositivos podem ser ajustados nos controles da chamada."/></div>}
-  {error&&<InlineNotice tone="danger">{error}</InlineNotice>}
-  {(permissionError||deviceError||deviceRecovery)&&<div className="jf-meeting-call__device"><InlineNotice>{permissionError||deviceError||'Permissões atualizadas. Se a câmera ou o microfone não retomarem, reconecte os dispositivos. Convidados precisarão de nova aprovação.'}</InlineNotice><div className="jf-meeting-call__device-actions"><ActionButton variant="secondary" onClick={onRetry}>Reconectar dispositivos</ActionButton><ActionButton variant="quiet" onClick={()=>{setDeviceError('');setPermissionError('');setDeviceRecovery(false)}}>Entendi</ActionButton></div></div>}
+  {(error||permissionError||deviceError||deviceRecovery)&&<div className="jf-meeting-call__device">
+   {error&&<InlineNotice tone="danger">{error}</InlineNotice>}
+   {(permissionError||deviceError||deviceRecovery)&&<InlineNotice>{permissionError||deviceError||'Permissões atualizadas. Se a câmera ou o microfone não retomarem, reconecte os dispositivos. Convidados precisarão de nova aprovação.'}</InlineNotice>}
+   <div className="jf-meeting-call__device-actions"><ActionButton variant="secondary" onClick={onRetry}>{error?'Reconectar':'Reconectar dispositivos'}</ActionButton>{error?<ActionButton variant="quiet" onClick={()=>{api.current?.dispose();api.current=null;onLeft()}}>Voltar à entrada</ActionButton>:<ActionButton variant="quiet" onClick={()=>{setDeviceErrors({});setPermissionError('');setDeviceRecovery(false)}}>Entendi</ActionButton>}</div>
+  </div>}
   <div ref={container} className="jf-meeting-call__frame"/>
-  <div className="jf-meeting-call__bar"><p>{ticket.moderator?'Organizador autorizado':'Participante'}{moderator?' · Moderação confirmada':''}. Sair não encerra para todos.</p><div className="jf-form-actions__buttons">{error&&<ActionButton variant="secondary" onClick={onRetry}>Reconectar</ActionButton>}<ActionButton variant="secondary" onClick={()=>{api.current?.dispose();api.current=null;onLeft()}}>Sair da chamada</ActionButton></div></div>
+  <span className="jf-sr-only" role="status">{joined?(moderator?'Moderação confirmada. ':'')+'Use os controles da reunião para sair. Sair não encerra para todos.':''}</span>
  </section>;
 }

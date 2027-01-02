@@ -16,7 +16,7 @@
     "db:generate": "bash scripts/sites-env.sh -- drizzle-kit generate",
     "typecheck": "tsc --noEmit --incremental false",
     "check": "npm run lint && npm run typecheck && npm test",
-    "build:node": "JBFD_RUNTIME=node vinext build",
+    "build:node": "node scripts/generate-meeting-tokens.mjs && JBFD_RUNTIME=node vinext build",
     "start:node": "node dist/standalone/server.js",
     "test:node": "npm run build:node && node scripts/test-node-runtime.mjs"
   },

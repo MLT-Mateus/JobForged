@@ -6,6 +6,7 @@ export function meetingDeviceMessage(device:'camera'|'microphone',event:unknown)
  const e=event&&typeof event==='object'?event as {type?:string;name?:string;error?:{name?:string}}:{};
  const type=String(e.type??e.error?.name??e.name??'').toLowerCase();
  const label=device==='camera'?'câmera':'microfone',article=device==='camera'?'a':'o',access=device==='camera'?'à câmera':'ao microfone';
+ if(/timeout|pending/.test(type))return `A inicialização de ${label} ainda não foi concluída. Se o navegador estiver pedindo autorização, você pode continuar aguardando. Isso não significa que o acesso foi recusado.`;
  if(/permission|notallowed|denied|security/.test(type))return `O acesso ${access} foi bloqueado ou revogado. Nas permissões do navegador para a sala, permita o dispositivo e ative-o novamente nos controles da chamada.`;
  if(/notfound|not_found|notfound|devices_not_found|notavailable/.test(type))return `Nenhum dispositivo de ${label} foi encontrado. Conecte um dispositivo e selecione-o nas configurações da chamada.`;
  if(/notreadable|track_start|busy|in_use/.test(type))return `${article.toUpperCase()} ${label} pode estar em uso por outro aplicativo. Feche o outro uso e selecione o dispositivo novamente nas configurações da chamada.`;
