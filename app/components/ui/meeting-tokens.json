@@ -1,7 +1,10 @@
 {
   "control-radius": "10px",
+  "control-height": "48px",
   "radius-card": "14px",
   "danger": "#b92d43",
+  "surface": "#ffffff",
+  "space-2": "8px",
   "space-3": "12px",
   "space-4": "16px"
 }

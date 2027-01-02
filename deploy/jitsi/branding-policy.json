@@ -54,6 +54,7 @@
     "startWithVideoMuted": false,
     "startAudioMuted": -1,
     "startVideoMuted": -1,
+    "hideConferenceSubject": true,
     "startSilent": false,
     "startAudioOnly": false,
     "startLowBandwidthMode": false,

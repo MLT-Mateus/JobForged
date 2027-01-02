@@ -17,6 +17,11 @@ test('cross-domain BFF sessions retain profiles, browser binding and shared rene
    const outbound=await handoff(fixture,jar,central,otherPortal,'portal');assert.equal(outbound.url,otherPortal+'/?acesso=entrar');assert.equal((await fixture.request(otherPortal+'/api/auth/session',{cookies:jar.get(otherPortal)})).status,200);
    assert.equal((await fixture.request(central+'/api/auth/session',{cookies:jar.get(portal)})).status,401,'A copied cookie must fail on another origin');
   });
+  await t.test('authenticated meeting returns keep the call immersive while guests retain the login fallback',async()=>{
+   const path='/reuniao/jf'+'a'.repeat(64)+'?join=1',extra='&return='+encodeURIComponent(path);
+   for(const role of ['owner','candidate']){const login=fixture.user(role),jar=new Map([[central,nativeCookies(login)]]),flow=await handoff(fixture,jar,central,otherPortal,'portal',extra);assert.equal(flow.url,otherPortal+path);assert.equal((await fixture.request(otherPortal+'/api/auth/session',{cookies:jar.get(otherPortal)})).status,200)}
+   const guest=await handoff(fixture,new Map(),central,otherPortal,'portal',extra);assert.equal(guest.url,otherPortal+path+'&acesso=entrar');
+  });
   await t.test('one-time codes require state and exact callback origin',async()=>{
    const login=fixture.user(),jar=new Map([[portal,nativeCookies(login)]]);
    const start=await fixture.request(central+'/api/auth/sso/start?intent=workspace&source='+encodeURIComponent(portal));acceptCookies(jar,central,start);const pending={...jar.get(central)};

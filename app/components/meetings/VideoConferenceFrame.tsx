@@ -31,7 +31,7 @@ export function VideoConferenceFrame({ticket,title,brandName='JobForged',initial
   void loadJitsi(doc,ticket.host).then(()=>{
    if(disposed||!view?.JitsiMeetExternalAPI)return;
    const instance=new view.JitsiMeetExternalAPI(ticket.host,{roomName:ticket.room,jwt:ticket.jwt,parentNode:node,width:'100%',height:'100%',userInfo:{displayName:ticket.name},lang:'pt-BR',
-    configOverwrite:{...meetingMediaPolicy,...meetingExperienceConfig,startWithAudioMuted:initialPreferences.current.audioMuted,startWithVideoMuted:initialPreferences.current.videoMuted,subject:initialTitle.current,hideConferenceSubject:false},
+    configOverwrite:{...meetingMediaPolicy,...meetingExperienceConfig,startWithAudioMuted:initialPreferences.current.audioMuted,startWithVideoMuted:initialPreferences.current.videoMuted,subject:initialTitle.current},
     interfaceConfigOverwrite:{...meetingInterfaceConfig,APP_NAME:initialBrand.current,NATIVE_APP_NAME:initialBrand.current}});
    api.current=instance;const frame=instance.getIFrame();frame.title='Videochamada: '+initialTitle.current;frame.referrerPolicy='no-referrer';frame.allow=`camera https://${ticket.host}; microphone https://${ticket.host}; display-capture https://${ticket.host}; autoplay https://${ticket.host}; fullscreen https://${ticket.host}; clipboard-write https://${ticket.host}`;
    instance.addListener('videoConferenceJoined',data=>{localId=data.id;lastError='';if(!disposed){confirmedModerator=!!ticket.moderator&&roles.get(localId??'')==='moderator';setModerator(confirmedModerator);setJoined(true);setError('')}});
