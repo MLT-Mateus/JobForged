@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import ts from 'typescript';
+import vm from 'node:vm';
+const context={exports:{},URL,Intl,Date,Number};vm.createContext(context);
+vm.runInContext(ts.transpileModule(fs.readFileSync(new URL('../app/components/ui/notification-model.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,context);
+const {notificationDestination,knownUnread,unreadDescription,notificationTime}=context.exports;
+test('known total distinguishes unknown, zero and large integral counts',()=>{for(const value of [undefined,null,-1,NaN,Infinity,1.5,'1'])assert.equal(knownUnread(value),null);for(const value of [0,1,99,100,1250])assert.equal(knownUnread(value),value);assert.equal(unreadDescription(1),'1 notificação não lida');assert.equal(unreadDescription(1250),'1.250 notificações não lidas');assert.equal(unreadDescription(null),'Contagem indisponível')});
+test('destination identifies only a reliable module, never an event inferred from prose',()=>{assert.equal(notificationDestination('/app/candidaturas').kind,'applications');assert.equal(notificationDestination('/app/candidaturas').label,'Ver candidaturas');assert.equal(notificationDestination('/app/candidaturas?application=example').label,'Ver candidatura');assert.equal(notificationDestination('/app/agenda?event=example').kind,'calendar');assert.equal(notificationDestination('/app/other').kind,'message');assert.equal(notificationDestination('https://example.com/app/candidaturas').kind,'message');assert.equal(notificationDestination('https://example.com').external,true)});
+test('unsafe protocols and credential-bearing destinations stay non-interactive',()=>{for(const link of ['javascript:alert(1)','data:text/html,abc','//example.com','https://user:password@example.com',''])assert.equal(notificationDestination(link),null);assert.equal(notificationDestination('mailto:suporte@example.invalid').href,'mailto:suporte@example.invalid')});
+test('compact time exposes the full sending date and tolerates invalid dates',()=>{const now=Date.parse('2027-01-02T15:00:00Z');assert.match(notificationTime('2027-01-02T14:52:00Z',now).compact,/8/);assert.match(notificationTime('2027-01-02T14:52:00Z',now).full,/Brasília/);assert.equal(notificationTime('bad',now).valid,false);assert.equal(notificationTime('bad',now).compact,'Data indisponível')});

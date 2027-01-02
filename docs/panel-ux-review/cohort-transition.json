@@ -1,0 +1,17 @@
+{
+  "fromFingerprint": "7409085c6d8205d18f54af72add4a16e87135089de8b11ee751448345bc0f4f2",
+  "toFingerprint": "c44940867a6a17b3f28ff151195ac5992eed8f895e5f9193b76ec9f2d5c19568",
+  "changedFiles": [
+    "app/components/jobs/JobBranchesField.tsx",
+    "app/components/jobs/JobWizardClient.tsx"
+  ],
+  "affectedRoutes": [
+    "A03",
+    "E03",
+    "E04",
+    "E05",
+    "E06",
+    "E07"
+  ],
+  "reason": "Two local vacancy actions adopt the existing shared button composition. Reopen every reachable consumer; preserve other evidence only after checking every product-file digest."
+}

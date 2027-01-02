@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { ThemeMode } from "./ThemeSelector";
 
 const KEY = "jobforged-theme";
-export const THEME_TRANSITION_MS = 3200;
+export const THEME_TRANSITION_MS = 180;
 let transitionUntil = 0;
 export const EVENT = "jobforged-theme-change";
 const valid = (value: unknown): value is ThemeMode => value === "light" || value === "dark";

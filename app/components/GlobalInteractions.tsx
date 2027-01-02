@@ -11,6 +11,7 @@ export default function GlobalInteractions() {
     let timer: ReturnType<typeof setTimeout>;
     const transition = () => {
       clearTimeout(timer);
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setThemeLoading(null); return; }
       setThemeLoading(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
       timer = setTimeout(() => setThemeLoading(null), THEME_TRANSITION_MS);
     };

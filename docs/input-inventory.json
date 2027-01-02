@@ -1,79 +1,80 @@
 [
   {
     "file": "app/components/admin/AccountManagementClient.tsx",
-    "line": 31,
+    "line": 91,
     "tag": "TextField",
     "attributes": {
-      "readOnly": "{session.platformAdmin}",
       "label": "\"Nome completo\"",
+      "minLength": "{3}",
       "maxLength": "{120}",
-      "required": "true"
+      "required": "true",
+      "readOnly": "{session.platformAdmin}"
     }
   },
   {
     "file": "app/components/admin/AccountManagementClient.tsx",
-    "line": 32,
+    "line": 92,
     "tag": "TextField",
     "attributes": {
-      "label": "\"E-mail confirmado\"",
-      "type": "\"email\"",
-      "readOnly": "true"
+      "label": "\"CPF\"",
+      "format": "\"cpf\""
     }
   },
   {
-    "file": "app/components/admin/AdminModuleClient.tsx",
-    "line": 57,
+    "file": "app/components/admin/AccountManagementClient.tsx",
+    "line": 92,
     "tag": "TextField",
     "attributes": {
-      "label": "{search}",
-      "type": "\"search\""
+      "label": "\"Telefone\"",
+      "format": "\"phone\""
     }
   },
   {
-    "file": "app/components/admin/AdminModuleClient.tsx",
-    "line": 69,
-    "tag": "input",
-    "attributes": {
-      "type": "\"color\""
-    }
-  },
-  {
-    "file": "app/components/admin/AdminModuleClient.tsx",
-    "line": 69,
-    "tag": "input",
-    "attributes": {
-      "type": "\"color\""
-    }
-  },
-  {
-    "file": "app/components/admin/AdminModuleClient.tsx",
-    "line": 69,
+    "file": "app/components/admin/AccountManagementClient.tsx",
+    "line": 103,
     "tag": "TextField",
     "attributes": {
-      "label": "\"Nome exibido\""
+      "type": "{credential}",
+      "label": "{credential==='password'?'Nova senha':'Novo e-mail'}",
+      "required": "true",
+      "maxLength": "{credential==='password'?72:254}"
     }
   },
   {
-    "file": "app/components/admin/AdminModuleClient.tsx",
-    "line": 69,
+    "file": "app/components/admin/AccountManagementClient.tsx",
+    "line": 104,
     "tag": "TextField",
     "attributes": {
-      "label": "\"Domínio do portal\""
+      "type": "{credential}",
+      "label": "{credential==='password'?'Confirme a nova senha':'Confirme o novo e-mail'}",
+      "required": "true",
+      "maxLength": "{credential==='password'?72:254}"
+    }
+  },
+  {
+    "file": "app/components/admin/AccountManagementClient.tsx",
+    "line": 105,
+    "tag": "TextField",
+    "attributes": {
+      "type": "\"password\"",
+      "label": "\"Senha atual\"",
+      "required": "true",
+      "maxLength": "{72}"
     }
   },
   {
     "file": "app/components/admin/BackofficeManagementClient.tsx",
-    "line": 57,
+    "line": 81,
     "tag": "TextField",
     "attributes": {
-      "label": "{section==='audit'?'Buscar por ação, motivo ou empresa':'Buscar'}",
+      "label": "{section==='audit'?'Buscar por ação, motivo ou empresa':section==='companies'?'Buscar empresa':section==='users'?'Buscar pessoa':'Buscar destinatário'}",
       "type": "\"search\"",
       "maxLength": "{160}"
     }
   },
   {
     "file": "app/components/admin/BackofficeManagementClient.tsx",
-    "line": 57,
+    "line": 81,
     "tag": "SelectField",
     "attributes": {
       "label": "\"Situação\""
@@ -81,7 +82,39 @@
   },
   {
     "file": "app/components/admin/BackofficeManagementClient.tsx",
-    "line": 69,
+    "line": 81,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"E-mail do responsável\""
+    }
+  },
+  {
+    "file": "app/components/admin/BackofficeManagementClient.tsx",
+    "line": 81,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Alvo ou empresa\""
+    }
+  },
+  {
+    "file": "app/components/admin/BackofficeManagementClient.tsx",
+    "line": 81,
+    "tag": "DateField",
+    "attributes": {
+      "label": "\"De (Brasília)\""
+    }
+  },
+  {
+    "file": "app/components/admin/BackofficeManagementClient.tsx",
+    "line": 81,
+    "tag": "DateField",
+    "attributes": {
+      "label": "\"Até (Brasília)\""
+    }
+  },
+  {
+    "file": "app/components/admin/BackofficeManagementClient.tsx",
+    "line": 98,
     "tag": "SelectField",
     "attributes": {
       "label": "{k==='role'?'Papel na empresa':'Situação do vínculo'}"
@@ -89,7 +122,7 @@
   },
   {
     "file": "app/components/admin/BackofficeManagementClient.tsx",
-    "line": 69,
+    "line": 98,
     "tag": "TextField",
     "attributes": {
       "format": "{k==='cnpj'?'cnpj':k==='phone'?'phone':undefined}",
@@ -102,7 +135,7 @@
   },
   {
     "file": "app/components/admin/BackofficeManagementClient.tsx",
-    "line": 70,
+    "line": 99,
     "tag": "TextAreaField",
     "attributes": {
       "label": "\"Motivo da alteração\"",
@@ -112,8 +145,111 @@
     }
   },
   {
+    "file": "app/components/admin/BranchesClient.tsx",
+    "line": 50,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar por nome, CNPJ ou região\"",
+      "type": "\"search\""
+    }
+  },
+  {
+    "file": "app/components/admin/BranchesClient.tsx",
+    "line": 50,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Tipo\""
+    }
+  },
+  {
+    "file": "app/components/admin/BranchesClient.tsx",
+    "line": 50,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Status\""
+    }
+  },
+  {
+    "file": "app/components/admin/BranchesClient.tsx",
+    "line": 51,
+    "tag": "TextAreaField",
+    "attributes": {
+      "label": "{labels[key]}",
+      "maxLength": "{2000}"
+    }
+  },
+  {
+    "file": "app/components/admin/BranchesClient.tsx",
+    "line": 51,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "{labels[key]}"
+    }
+  },
+  {
+    "file": "app/components/admin/BranchesClient.tsx",
+    "line": 51,
+    "tag": "TextField",
+    "attributes": {
+      "format": "{key==='cnpj'?'cnpj':undefined}",
+      "label": "{labels[key]}",
+      "required": "{required.includes(key)}",
+      "maxLength": "{key==='state'?2:200}",
+      "type": "{key==='mapsUrl'?'url':'text'}"
+    }
+  },
+  {
+    "file": "app/components/admin/BranchesClient.tsx",
+    "line": 51,
+    "tag": "MultiFileUploadField",
+    "attributes": {
+      "label": "\"Adicionar fotos\"",
+      "accept": "\"image/png,image/jpeg,image/webp\"",
+      "maxFiles": "{10-draft.photos.length}",
+      "maxBytes": "{5242880}"
+    }
+  },
+  {
+    "file": "app/components/admin/BranchesClient.tsx",
+    "line": 51,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Descrição da foto\"",
+      "maxLength": "{200}"
+    }
+  },
+  {
+    "file": "app/components/admin/BranchesClient.tsx",
+    "line": 51,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar vaga\"",
+      "type": "\"search\""
+    }
+  },
+  {
     "file": "app/components/admin/CommunicationsClient.tsx",
-    "line": 38,
+    "line": 54,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar por título\"",
+      "type": "\"search\"",
+      "maxLength": "{120}"
+    }
+  },
+  {
+    "file": "app/components/admin/CommunicationsClient.tsx",
+    "line": 55,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar por título\"",
+      "type": "\"search\"",
+      "maxLength": "{120}"
+    }
+  },
+  {
+    "file": "app/components/admin/CommunicationsClient.tsx",
+    "line": 57,
     "tag": "TextField",
     "attributes": {
       "label": "\"Título\"",
@@ -123,7 +259,7 @@
   },
   {
     "file": "app/components/admin/CommunicationsClient.tsx",
-    "line": 38,
+    "line": 57,
     "tag": "TextAreaField",
     "attributes": {
       "label": "\"Descrição\"",
@@ -132,37 +268,37 @@
   },
   {
     "file": "app/components/admin/CommunicationsClient.tsx",
-    "line": 38,
+    "line": 57,
     "tag": "FileUploadField",
     "attributes": {
       "maxBytes": "{10485760}",
-      "label": "\"Banner desktop · 820 × 312 pixels\"",
+      "label": "\"Imagem para computador\"",
       "accept": "{imageAccept}"
     }
   },
   {
     "file": "app/components/admin/CommunicationsClient.tsx",
-    "line": 38,
+    "line": 57,
     "tag": "FileUploadField",
     "attributes": {
       "maxBytes": "{10485760}",
-      "label": "\"Banner mobile · 640 × 360 pixels (opcional)\"",
+      "label": "\"Imagem para celular (opcional)\"",
       "accept": "{imageAccept}"
     }
   },
   {
     "file": "app/components/admin/CommunicationsClient.tsx",
-    "line": 38,
+    "line": 57,
     "tag": "TextField",
     "attributes": {
-      "label": "\"Link HTTPS opcional\"",
+      "label": "\"Destino (opcional)\"",
       "type": "\"url\"",
       "maxLength": "{500}"
     }
   },
   {
     "file": "app/components/admin/CommunicationsClient.tsx",
-    "line": 38,
+    "line": 57,
     "tag": "TextField",
     "attributes": {
       "label": "\"Ordem de exibição\"",
@@ -174,7 +310,7 @@
   },
   {
     "file": "app/components/admin/CommunicationsClient.tsx",
-    "line": 38,
+    "line": 57,
     "tag": "TextField",
     "attributes": {
       "label": "\"Tempo de exibição (segundos)\"",
@@ -187,7 +323,7 @@
   },
   {
     "file": "app/components/admin/CommunicationsClient.tsx",
-    "line": 38,
+    "line": 57,
     "tag": "TextField",
     "attributes": {
       "label": "\"Título\"",
@@ -197,7 +333,7 @@
   },
   {
     "file": "app/components/admin/CommunicationsClient.tsx",
-    "line": 38,
+    "line": 57,
     "tag": "TextAreaField",
     "attributes": {
       "label": "\"Mensagem\"",
@@ -207,7 +343,7 @@
   },
   {
     "file": "app/components/admin/CommunicationsClient.tsx",
-    "line": 38,
+    "line": 57,
     "tag": "SelectField",
     "attributes": {
       "label": "\"Destinatários\""
@@ -215,7 +351,7 @@
   },
   {
     "file": "app/components/admin/CommunicationsClient.tsx",
-    "line": 38,
+    "line": 57,
     "tag": "SelectField",
     "attributes": {
       "label": "\"Canal\""
@@ -223,17 +359,50 @@
   },
   {
     "file": "app/components/admin/CommunicationsClient.tsx",
-    "line": 38,
+    "line": 57,
     "tag": "TextField",
     "attributes": {
-      "label": "\"Link HTTPS opcional\"",
+      "label": "\"Destino (opcional)\"",
       "type": "\"url\"",
       "maxLength": "{500}"
     }
   },
   {
-    "file": "app/components/admin/CompanyDeletion.tsx",
+    "file": "app/components/admin/CompanyActivity.tsx",
     "line": 14,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Tipo de atividade\""
+    }
+  },
+  {
+    "file": "app/components/admin/CompanyActivity.tsx",
+    "line": 14,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Responsável\"",
+      "type": "\"search\""
+    }
+  },
+  {
+    "file": "app/components/admin/CompanyActivity.tsx",
+    "line": 14,
+    "tag": "DateField",
+    "attributes": {
+      "label": "\"De\""
+    }
+  },
+  {
+    "file": "app/components/admin/CompanyActivity.tsx",
+    "line": 14,
+    "tag": "DateField",
+    "attributes": {
+      "label": "\"Até\""
+    }
+  },
+  {
+    "file": "app/components/admin/CompanyDeletion.tsx",
+    "line": 19,
     "tag": "TextField",
     "attributes": {
       "label": "{`Digite o nome: ${impact.name}`}",
@@ -243,7 +412,7 @@
   },
   {
     "file": "app/components/admin/CompanyDeletion.tsx",
-    "line": 14,
+    "line": 19,
     "tag": "TextAreaField",
     "attributes": {
       "label": "\"Motivo da exclusão\"",
@@ -254,7 +423,7 @@
   },
   {
     "file": "app/components/admin/CompanyManagementClient.tsx",
-    "line": 64,
+    "line": 101,
     "tag": "TextField",
     "attributes": {
       "label": "\"Nome da empresa\"",
@@ -264,7 +433,7 @@
   },
   {
     "file": "app/components/admin/CompanyManagementClient.tsx",
-    "line": 65,
+    "line": 102,
     "tag": "TextField",
     "attributes": {
       "format": "\"cnpj\"",
@@ -274,7 +443,7 @@
   },
   {
     "file": "app/components/admin/CompanyManagementClient.tsx",
-    "line": 66,
+    "line": 103,
     "tag": "TextField",
     "attributes": {
       "format": "\"phone\"",
@@ -284,7 +453,32 @@
   },
   {
     "file": "app/components/admin/CompanyManagementClient.tsx",
-    "line": 70,
+    "line": 107,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar por nome, e-mail ou CPF\"",
+      "type": "\"search\""
+    }
+  },
+  {
+    "file": "app/components/admin/CompanyManagementClient.tsx",
+    "line": 107,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Função\""
+    }
+  },
+  {
+    "file": "app/components/admin/CompanyManagementClient.tsx",
+    "line": 107,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Acesso\""
+    }
+  },
+  {
+    "file": "app/components/admin/CompanyManagementClient.tsx",
+    "line": 111,
     "tag": "TextField",
     "attributes": {
       "label": "\"E-mail\"",
@@ -294,7 +488,7 @@
   },
   {
     "file": "app/components/admin/CompanyManagementClient.tsx",
-    "line": 71,
+    "line": 111,
     "tag": "SelectField",
     "attributes": {
       "label": "\"Função\""
@@ -302,15 +496,91 @@
   },
   {
     "file": "app/components/admin/CompanyManagementClient.tsx",
-    "line": 75,
+    "line": 113,
     "tag": "SelectField",
     "attributes": {
-      "label": "{`Função de ${member.email}`}"
+      "label": "\"Alterar função\""
+    }
+  },
+  {
+    "file": "app/components/admin/IntegrationsClient.tsx",
+    "line": 30,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar integração\"",
+      "type": "\"search\""
+    }
+  },
+  {
+    "file": "app/components/admin/IntegrationsClient.tsx",
+    "line": 30,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Nome da configuração\"",
+      "required": "true",
+      "maxLength": "{100}"
+    }
+  },
+  {
+    "file": "app/components/admin/IntegrationsClient.tsx",
+    "line": 30,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Identificador Google Ads\"",
+      "required": "true",
+      "pattern": "\"AW-[0-9]{6,20}\""
+    }
+  },
+  {
+    "file": "app/components/admin/IntegrationsClient.tsx",
+    "line": 30,
+    "tag": "TextAreaField",
+    "attributes": {
+      "label": "\"Páginas de aplicação\"",
+      "required": "true"
+    }
+  },
+  {
+    "file": "app/components/admin/MemberIdentityForm.tsx",
+    "line": 20,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Nome completo\"",
+      "required": "true",
+      "maxLength": "{120}"
+    }
+  },
+  {
+    "file": "app/components/admin/MemberIdentityForm.tsx",
+    "line": 20,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"CPF\"",
+      "format": "\"cpf\""
+    }
+  },
+  {
+    "file": "app/components/admin/MemberIdentityForm.tsx",
+    "line": 20,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Telefone\"",
+      "format": "\"phone\""
+    }
+  },
+  {
+    "file": "app/components/admin/ProfilePhoto.tsx",
+    "line": 12,
+    "tag": "FileUploadField",
+    "attributes": {
+      "label": "{version?\"Alterar foto\":\"Adicionar foto\"}",
+      "accept": "{accept}",
+      "maxBytes": "{2097152}"
     }
   },
   {
     "file": "app/components/admin/SecurityClient.tsx",
-    "line": 19,
+    "line": 25,
     "tag": "TextField",
     "attributes": {
       "label": "\"Chave privada de configuração\"",
@@ -320,7 +590,7 @@
   },
   {
     "file": "app/components/admin/SecurityClient.tsx",
-    "line": 20,
+    "line": 26,
     "tag": "SelectField",
     "attributes": {
       "label": "\"Autenticador\""
@@ -328,7 +598,7 @@
   },
   {
     "file": "app/components/admin/SecurityClient.tsx",
-    "line": 21,
+    "line": 27,
     "tag": "TextField",
     "attributes": {
       "format": "\"otp\"",
@@ -341,7 +611,7 @@
   },
   {
     "file": "app/components/auth/AuthClient.tsx",
-    "line": 95,
+    "line": 102,
     "tag": "TextField",
     "attributes": {
       "name": "\"email\"",
@@ -352,93 +622,17 @@
   },
   {
     "file": "app/components/auth/AuthClient.tsx",
-    "line": 110,
+    "line": 117,
     "tag": "TextField",
     "attributes": {
       "name": "\"password\"",
       "label": "\"Senha\"",
-      "type": "\"password\"",
-      "maxLength": "{72}"
+      "type": "\"password\""
     }
   },
   {
     "file": "app/components/auth/AuthClient.tsx",
-    "line": 235,
-    "tag": "TextField",
-    "attributes": {
-      "name": "\"responsible\"",
-      "label": "\"Nome do responsável\"",
-      "maxLength": "{120}"
-    }
-  },
-  {
-    "file": "app/components/auth/AuthClient.tsx",
-    "line": 246,
-    "tag": "TextField",
-    "attributes": {
-      "name": "\"company\"",
-      "label": "\"Nome da empresa\"",
-      "maxLength": "{160}"
-    }
-  },
-  {
-    "file": "app/components/auth/AuthClient.tsx",
-    "line": 258,
-    "tag": "TextField",
-    "attributes": {
-      "name": "\"cnpj\"",
-      "label": "\"CNPJ\"",
-      "inputMode": "\"numeric\"",
-      "maxLength": "{18}"
-    }
-  },
-  {
-    "file": "app/components/auth/AuthClient.tsx",
-    "line": 269,
-    "tag": "TextField",
-    "attributes": {
-      "name": "\"phone\"",
-      "label": "\"Telefone com DDD\"",
-      "inputMode": "\"tel\"",
-      "maxLength": "{16}"
-    }
-  },
-  {
-    "file": "app/components/auth/AuthClient.tsx",
-    "line": 282,
-    "tag": "TextField",
-    "attributes": {
-      "name": "\"email\"",
-      "type": "\"email\"",
-      "label": "\"E-mail de acesso\"",
-      "maxLength": "{254}"
-    }
-  },
-  {
-    "file": "app/components/auth/AuthClient.tsx",
-    "line": 294,
-    "tag": "TextField",
-    "attributes": {
-      "name": "\"new-password\"",
-      "label": "\"Crie uma senha\"",
-      "type": "\"password\"",
-      "maxLength": "{72}"
-    }
-  },
-  {
-    "file": "app/components/auth/AuthClient.tsx",
-    "line": 319,
-    "tag": "TextField",
-    "attributes": {
-      "name": "\"confirm-password\"",
-      "label": "\"Confirme a senha\"",
-      "type": "\"password\"",
-      "maxLength": "{72}"
-    }
-  },
-  {
-    "file": "app/components/auth/AuthClient.tsx",
-    "line": 456,
+    "line": 137,
     "tag": "TextField",
     "attributes": {
       "name": "\"email\"",
@@ -449,29 +643,131 @@
   },
   {
     "file": "app/components/auth/AuthClient.tsx",
-    "line": 483,
+    "line": 259,
     "tag": "TextField",
     "attributes": {
-      "name": "\"new-password\"",
-      "type": "\"password\"",
-      "label": "\"Nova senha\"",
-      "maxLength": "{72}"
+      "name": "\"responsible\"",
+      "label": "\"Nome do responsável\"",
+      "maxLength": "{120}"
     }
   },
   {
     "file": "app/components/auth/AuthClient.tsx",
-    "line": 504,
+    "line": 270,
+    "tag": "TextField",
+    "attributes": {
+      "name": "\"company\"",
+      "label": "\"Nome da empresa\"",
+      "maxLength": "{160}"
+    }
+  },
+  {
+    "file": "app/components/auth/AuthClient.tsx",
+    "line": 282,
+    "tag": "TextField",
+    "attributes": {
+      "name": "\"cnpj\"",
+      "label": "\"CNPJ\"",
+      "inputMode": "\"numeric\"",
+      "maxLength": "{18}"
+    }
+  },
+  {
+    "file": "app/components/auth/AuthClient.tsx",
+    "line": 293,
+    "tag": "TextField",
+    "attributes": {
+      "name": "\"phone\"",
+      "label": "\"Telefone com DDD\"",
+      "inputMode": "\"tel\"",
+      "maxLength": "{16}"
+    }
+  },
+  {
+    "file": "app/components/auth/AuthClient.tsx",
+    "line": 307,
+    "tag": "TextField",
+    "attributes": {
+      "name": "\"email\"",
+      "type": "\"email\"",
+      "label": "\"E-mail de acesso\"",
+      "maxLength": "{254}"
+    }
+  },
+  {
+    "file": "app/components/auth/AuthClient.tsx",
+    "line": 319,
+    "tag": "TextField",
+    "attributes": {
+      "name": "\"new-password\"",
+      "label": "\"Crie uma senha\"",
+      "type": "\"password\""
+    }
+  },
+  {
+    "file": "app/components/auth/AuthClient.tsx",
+    "line": 342,
+    "tag": "TextField",
+    "attributes": {
+      "name": "\"confirm-password\"",
+      "label": "\"Confirme a senha\"",
+      "type": "\"password\""
+    }
+  },
+  {
+    "file": "app/components/auth/AuthClient.tsx",
+    "line": 500,
+    "tag": "TextField",
+    "attributes": {
+      "name": "\"email\"",
+      "type": "\"email\"",
+      "label": "\"E-mail da conta\"",
+      "maxLength": "{254}"
+    }
+  },
+  {
+    "file": "app/components/auth/AuthClient.tsx",
+    "line": 519,
+    "tag": "TextField",
+    "attributes": {
+      "name": "\"new-password\"",
+      "type": "\"password\"",
+      "label": "\"Nova senha\""
+    }
+  },
+  {
+    "file": "app/components/auth/AuthClient.tsx",
+    "line": 538,
     "tag": "TextField",
     "attributes": {
       "name": "\"confirm-password\"",
       "type": "\"password\"",
-      "label": "\"Confirme a nova senha\"",
-      "maxLength": "{72}"
+      "label": "\"Confirme a nova senha\""
+    }
+  },
+  {
+    "file": "app/components/auth/AuthClient.tsx",
+    "line": 551,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Autenticador\""
+    }
+  },
+  {
+    "file": "app/components/auth/AuthClient.tsx",
+    "line": 552,
+    "tag": "TextField",
+    "attributes": {
+      "name": "\"recovery-otp\"",
+      "label": "\"Código do autenticador\"",
+      "format": "\"otp\"",
+      "inputMode": "\"numeric\"",
+      "maxLength": "{6}"
     }
   },
   {
     "file": "app/components/auth/CompanyInvitationClient.tsx",
-    "line": 38,
+    "line": 50,
     "tag": "TextField",
     "attributes": {
       "name": "\"email\"",
@@ -482,7 +778,7 @@
   },
   {
     "file": "app/components/auth/CompanyInvitationClient.tsx",
-    "line": 39,
+    "line": 50,
     "tag": "TextField",
     "attributes": {
       "name": "\"password\"",
@@ -492,8 +788,18 @@
     }
   },
   {
+    "file": "app/components/auth/CompanyInvitationClient.tsx",
+    "line": 50,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Confirme a senha\"",
+      "type": "\"password\"",
+      "required": "true"
+    }
+  },
+  {
     "file": "app/components/auth/ConfirmEmailClient.tsx",
-    "line": 46,
+    "line": 53,
     "tag": "TextField",
     "attributes": {
       "name": "\"email\"",
@@ -502,131 +808,25 @@
     }
   },
   {
-    "file": "app/components/jobs/JobDetailClient.tsx",
-    "line": 29,
-    "tag": "TextField",
+    "file": "app/components/jobs/JobAssistant.tsx",
+    "line": 94,
+    "tag": "input",
     "attributes": {
-      "label": "\"Buscar candidatos\""
+      "type": "\"file\"",
+      "accept": "\".pdf,.txt,.md,.mp3,.m4a,.wav,.ogg,.webm\""
     }
   },
   {
-    "file": "app/components/jobs/JobDetailClient.tsx",
-    "line": 29,
-    "tag": "SelectField",
+    "file": "app/components/jobs/JobBranchesField.tsx",
+    "line": 9,
+    "tag": "MultiSelectField",
     "attributes": {
-      "label": "{`Etapa de ${c.name}`}"
-    }
-  },
-  {
-    "file": "app/components/jobs/JobDetailClient.tsx",
-    "line": 30,
-    "tag": "TextField",
-    "attributes": {
-      "label": "\"Score mínimo para avançar\"",
-      "type": "\"number\"",
-      "min": "{0}",
-      "max": "{100}",
-      "step": "{1}"
-    }
-  },
-  {
-    "file": "app/components/jobs/JobDetailClient.tsx",
-    "line": 30,
-    "tag": "TextField",
-    "attributes": {
-      "label": "\"Score mínimo para reprovação\"",
-      "type": "\"number\"",
-      "min": "{0}",
-      "max": "{100}",
-      "step": "{1}"
-    }
-  },
-  {
-    "file": "app/components/jobs/JobDetailClient.tsx",
-    "line": 30,
-    "tag": "SelectField",
-    "attributes": {
-      "label": "\"Gatilho da regra\""
-    }
-  },
-  {
-    "file": "app/components/jobs/JobDetailClient.tsx",
-    "line": 30,
-    "tag": "TextField",
-    "attributes": {
-      "label": "\"Valor\""
-    }
-  },
-  {
-    "file": "app/components/jobs/JobDetailClient.tsx",
-    "line": 30,
-    "tag": "SelectField",
-    "attributes": {
-      "label": "\"Ação da regra\""
-    }
-  },
-  {
-    "file": "app/components/jobs/JobDetailClient.tsx",
-    "line": 31,
-    "tag": "TextField",
-    "attributes": {
-      "label": "\"Valor\"",
-      "readOnly": "true"
-    }
-  },
-  {
-    "file": "app/components/jobs/JobDetailClient.tsx",
-    "line": 31,
-    "tag": "TextField",
-    "attributes": {
-      "label": "\"Limite de candidaturas\"",
-      "type": "\"number\""
-    }
-  },
-  {
-    "file": "app/components/jobs/JobDetailClient.tsx",
-    "line": 31,
-    "tag": "TextField",
-    "attributes": {
-      "label": "\"Posições disponíveis\"",
-      "type": "\"number\""
-    }
-  },
-  {
-    "file": "app/components/jobs/JobDetailClient.tsx",
-    "line": 31,
-    "tag": "TextField",
-    "attributes": {
-      "label": "\"Slug da URL\""
-    }
-  },
-  {
-    "file": "app/components/jobs/JobDetailClient.tsx",
-    "line": 31,
-    "tag": "TextField",
-    "attributes": {
-      "label": "\"Meta descrição\""
-    }
-  },
-  {
-    "file": "app/components/jobs/JobDetailClient.tsx",
-    "line": 31,
-    "tag": "TextField",
-    "attributes": {
-      "label": "\"Título para compartilhamento\""
-    }
-  },
-  {
-    "file": "app/components/jobs/JobDetailClient.tsx",
-    "line": 32,
-    "tag": "TextAreaField",
-    "attributes": {
-      "label": "\"Anotações\""
+      "label": "\"Endereço da vaga\""
     }
   },
   {
     "file": "app/components/jobs/JobsListClient.tsx",
-    "line": 22,
+    "line": 37,
     "tag": "TextField",
     "attributes": {
       "label": "\"Buscar vagas\"",
@@ -635,7 +835,7 @@
   },
   {
     "file": "app/components/jobs/JobsListClient.tsx",
-    "line": 22,
+    "line": 37,
     "tag": "SelectField",
     "attributes": {
       "label": "\"Status\""
@@ -643,7 +843,7 @@
   },
   {
     "file": "app/components/jobs/JobsListClient.tsx",
-    "line": 22,
+    "line": 37,
     "tag": "SelectField",
     "attributes": {
       "label": "\"Ordenação\""
@@ -651,217 +851,476 @@
   },
   {
     "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 21,
-    "tag": "SelectField",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 22,
-    "tag": "TextField",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 23,
-    "tag": "TextAreaField",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 26,
+    "line": 37,
     "tag": "SelectField",
     "attributes": {
-      "label": "\"Selecionar opção\""
-    }
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 27,
-    "tag": "TextField",
-    "attributes": {
-      "label": "\"Item da lista\""
-    }
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 27,
-    "tag": "TextField",
-    "attributes": {
-      "label": "{placeholder}"
-    }
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 36,
-    "tag": "input",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 36,
-    "tag": "input",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 36,
-    "tag": "input",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 37,
-    "tag": "textarea",
-    "attributes": {
-      "maxLength": "{500}"
-    }
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 37,
-    "tag": "input",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 37,
-    "tag": "input",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 37,
-    "tag": "input",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 37,
-    "tag": "input",
-    "attributes": {
-      "type": "\"number\""
-    }
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 37,
-    "tag": "input",
-    "attributes": {
-      "type": "\"number\""
+      "label": "{label}"
     }
   },
   {
     "file": "app/components/jobs/JobWizardClient.tsx",
     "line": 38,
+    "tag": "RichTextField",
+    "attributes": {
+      "label": "{label}",
+      "maxLength": "{5000}"
+    }
+  },
+  {
+    "file": "app/components/jobs/JobWizardClient.tsx",
+    "line": 40,
     "tag": "TextField",
     "attributes": {
-      "label": "\"Idioma\""
+      "label": "{label}"
     }
   },
   {
     "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 39,
-    "tag": "textarea",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 39,
-    "tag": "textarea",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 40,
-    "tag": "textarea",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 40,
-    "tag": "input",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 40,
-    "tag": "input",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 40,
-    "tag": "textarea",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 40,
-    "tag": "input",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 40,
-    "tag": "input",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 41,
+    "line": 46,
     "tag": "TextField",
     "attributes": {
-      "label": "\"Item da lista\""
+      "label": "\"Cargo\"",
+      "required": "true",
+      "maxLength": "{120}"
     }
   },
   {
     "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 41,
-    "tag": "input",
+    "line": 47,
+    "tag": "TextField",
     "attributes": {
-      "type": "\"checkbox\""
+      "label": "\"Abrangência\"",
+      "required": "true",
+      "maxLength": "{500}"
     }
   },
   {
     "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 41,
-    "tag": "input",
+    "line": 48,
+    "tag": "TextField",
     "attributes": {
-      "type": "\"checkbox\""
+      "label": "\"Quantidade de posições\"",
+      "type": "\"number\"",
+      "min": "{1}",
+      "max": "{99999}"
     }
   },
   {
     "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 41,
+    "line": 49,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Valor mínimo mensal (R$)\"",
+      "type": "\"number\"",
+      "min": "\"0\"",
+      "step": "\"0.01\""
+    }
+  },
+  {
+    "file": "app/components/jobs/JobWizardClient.tsx",
+    "line": 49,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Valor máximo mensal (R$)\"",
+      "type": "\"number\"",
+      "min": "\"0\"",
+      "step": "\"0.01\""
+    }
+  },
+  {
+    "file": "app/components/jobs/JobWizardClient.tsx",
+    "line": 53,
+    "tag": "TextAreaField",
+    "attributes": {
+      "label": "\"Sobre a equipe\""
+    }
+  },
+  {
+    "file": "app/components/jobs/JobWizardClient.tsx",
+    "line": 53,
+    "tag": "TextAreaField",
+    "attributes": {
+      "label": "\"Desafios\""
+    }
+  },
+  {
+    "file": "app/components/jobs/JobWizardClient.tsx",
+    "line": 54,
     "tag": "DateField",
     "attributes": {
-      "label": "\"Prazo para candidaturas\""
+      "label": "\"Candidaturas até\""
     }
   },
   {
     "file": "app/components/jobs/JobWizardClient.tsx",
-    "line": 41,
-    "tag": "input",
-    "attributes": {}
-  },
-  {
-    "file": "app/components/personalization/AppearancePreview.tsx",
-    "line": 10,
+    "line": 54,
     "tag": "TextField",
     "attributes": {
-      "label": "\"E-mail\"",
-      "readOnly": "true"
+      "label": "{['E-mail público','Telefone público','WhatsApp público'][i]}",
+      "type": "{i===0?'email':'tel'}"
     }
   },
   {
-    "file": "app/components/personalization/AppearancePreview.tsx",
-    "line": 10,
+    "file": "app/components/jobs/JobWizardClient.tsx",
+    "line": 61,
     "tag": "TextField",
     "attributes": {
-      "label": "\"Senha\"",
-      "type": "\"password\"",
-      "readOnly": "true"
+      "label": "\"Nome da área\"",
+      "maxLength": "{120}"
+    }
+  },
+  {
+    "file": "app/components/jobs/PublicJobs.tsx",
+    "line": 27,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar oportunidade\"",
+      "type": "\"search\""
+    }
+  },
+  {
+    "file": "app/components/jobs/PublicJobs.tsx",
+    "line": 27,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Área\""
+    }
+  },
+  {
+    "file": "app/components/jobs/PublicJobs.tsx",
+    "line": 27,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Cidade\""
+    }
+  },
+  {
+    "file": "app/components/meetings/MeetingEditorDialog.tsx",
+    "line": 39,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Nome da reunião\"",
+      "required": "true",
+      "minLength": "{3}",
+      "maxLength": "{140}"
+    }
+  },
+  {
+    "file": "app/components/meetings/MeetingEditorDialog.tsx",
+    "line": 40,
+    "tag": "TextAreaField",
+    "attributes": {
+      "label": "\"Descrição (opcional)\"",
+      "maxLength": "{2000}"
+    }
+  },
+  {
+    "file": "app/components/meetings/MeetingEditorDialog.tsx",
+    "line": 41,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Quando acontecerá?\""
+    }
+  },
+  {
+    "file": "app/components/meetings/MeetingEditorDialog.tsx",
+    "line": 42,
+    "tag": "DateField",
+    "attributes": {
+      "label": "\"Data da reunião\""
+    }
+  },
+  {
+    "file": "app/components/meetings/MeetingEditorDialog.tsx",
+    "line": 42,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Horário\"",
+      "type": "\"time\"",
+      "required": "true"
+    }
+  },
+  {
+    "file": "app/components/meetings/MeetingEditorDialog.tsx",
+    "line": 43,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Duração prevista (minutos)\"",
+      "type": "\"number\"",
+      "min": "{5}",
+      "max": "{480}",
+      "step": "{1}"
+    }
+  },
+  {
+    "file": "app/components/meetings/MeetingEditorDialog.tsx",
+    "line": 44,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Quem pode entrar?\""
+    }
+  },
+  {
+    "file": "app/components/meetings/MeetingRoomClient.tsx",
+    "line": 55,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Seu nome\"",
+      "minLength": "{2}",
+      "maxLength": "{80}",
+      "required": "true"
+    }
+  },
+  {
+    "file": "app/components/meetings/MeetingsClient.tsx",
+    "line": 57,
+    "tag": "TextField",
+    "attributes": {
+      "type": "\"search\"",
+      "label": "\"Buscar videochamadas\""
+    }
+  },
+  {
+    "file": "app/components/meetings/MeetingsClient.tsx",
+    "line": 57,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Status\""
+    }
+  },
+  {
+    "file": "app/components/operations/ApplicationDialog.tsx",
+    "line": 15,
+    "tag": "FileUploadField",
+    "attributes": {
+      "label": "{resumeName?'Atualizar currículo':'Adicionar currículo'}",
+      "accept": "\"application/pdf\"",
+      "maxBytes": "{5242880}"
+    }
+  },
+  {
+    "file": "app/components/operations/ApplicationsWorkspace.tsx",
+    "line": 45,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar pessoa ou vaga\"",
+      "type": "\"search\""
+    }
+  },
+  {
+    "file": "app/components/operations/ApplicationsWorkspace.tsx",
+    "line": 45,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Vaga\""
+    }
+  },
+  {
+    "file": "app/components/operations/ApplicationsWorkspace.tsx",
+    "line": 45,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Situação\""
+    }
+  },
+  {
+    "file": "app/components/operations/ApplicationsWorkspace.tsx",
+    "line": 45,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Etapa\""
+    }
+  },
+  {
+    "file": "app/components/operations/ApplicationsWorkspace.tsx",
+    "line": 47,
+    "tag": "TextAreaField",
+    "attributes": {
+      "label": "\"Anotações internas\"",
+      "maxLength": "{10000}"
+    }
+  },
+  {
+    "file": "app/components/operations/ApplicationsWorkspace.tsx",
+    "line": 48,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Destino\""
+    }
+  },
+  {
+    "file": "app/components/operations/ApplicationsWorkspace.tsx",
+    "line": 48,
+    "tag": "TextAreaField",
+    "attributes": {
+      "label": "\"Motivo interno\"",
+      "required": "true",
+      "maxLength": "{2000}"
+    }
+  },
+  {
+    "file": "app/components/operations/MyApplications.tsx",
+    "line": 16,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar vaga ou empresa\"",
+      "type": "\"search\""
+    }
+  },
+  {
+    "file": "app/components/operations/MyApplications.tsx",
+    "line": 16,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Etapa\""
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 54,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar por nome ou e-mail\"",
+      "type": "\"search\""
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 54,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Vaga\""
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 54,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Etapa\""
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 56,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar entrevista ou candidato\"",
+      "type": "\"search\""
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 56,
+    "tag": "DateField",
+    "attributes": {
+      "label": "\"Data inicial\"",
+      "max": "{to||undefined}"
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 56,
+    "tag": "DateField",
+    "attributes": {
+      "label": "\"Data final\"",
+      "min": "{from||undefined}"
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 63,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Etapa\""
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 63,
+    "tag": "TextAreaField",
+    "attributes": {
+      "label": "\"Motivo da decisão\"",
+      "required": "true",
+      "maxLength": "{2000}"
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 63,
+    "tag": "TextAreaField",
+    "attributes": {
+      "label": "\"Anotações internas\"",
+      "maxLength": "{10000}"
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 64,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Candidatura\""
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 64,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Título\"",
+      "required": "true",
+      "maxLength": "{180}"
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 64,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Início (Brasília)\"",
+      "type": "\"datetime-local\""
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 64,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Término (Brasília)\"",
+      "type": "\"datetime-local\""
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 64,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Responsável\""
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 64,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Link da reunião\"",
+      "type": "\"url\""
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 64,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Situação\""
+    }
+  },
+  {
+    "file": "app/components/operations/OperationalModule.tsx",
+    "line": 64,
+    "tag": "TextAreaField",
+    "attributes": {
+      "label": "\"Observações internas\""
     }
   },
   {
@@ -926,8 +1385,41 @@
     }
   },
   {
+    "file": "app/components/personalization/CandidateCredentials.tsx",
+    "line": 14,
+    "tag": "TextField",
+    "attributes": {
+      "label": "{mode==='email'?'Novo e-mail':'Nova senha'}",
+      "type": "{mode}",
+      "required": "true",
+      "maxLength": "{mode==='password'?72:254}"
+    }
+  },
+  {
+    "file": "app/components/personalization/CandidateCredentials.tsx",
+    "line": 14,
+    "tag": "TextField",
+    "attributes": {
+      "label": "{mode==='email'?'Confirme o novo e-mail':'Confirme a nova senha'}",
+      "type": "{mode}",
+      "required": "true",
+      "maxLength": "{mode==='password'?72:254}"
+    }
+  },
+  {
+    "file": "app/components/personalization/CandidateCredentials.tsx",
+    "line": 14,
+    "tag": "TextField",
+    "attributes": {
+      "type": "\"password\"",
+      "label": "\"Senha atual\"",
+      "required": "true",
+      "maxLength": "{72}"
+    }
+  },
+  {
     "file": "app/components/personalization/CareerPortalPreview.tsx",
-    "line": 38,
+    "line": 59,
     "tag": "TextField",
     "attributes": {
       "label": "\"Buscar oportunidade\"",
@@ -936,51 +1428,78 @@
   },
   {
     "file": "app/components/personalization/CareerPortalPreview.tsx",
-    "line": 38,
+    "line": 59,
     "tag": "SelectField",
     "attributes": {
       "label": "\"Área de atuação\""
     }
   },
   {
-    "file": "app/components/personalization/CompanyDomainEditor.tsx",
-    "line": 157,
+    "file": "app/components/personalization/CareerPortalPreview.tsx",
+    "line": 59,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Cidade\""
+    }
+  },
+  {
+    "file": "app/components/personalization/DomainSettings.tsx",
+    "line": 32,
     "tag": "TextField",
     "attributes": {
-      "label": "\"Endereço que será usado\"",
+      "label": "\"Endereço da página\"",
       "maxLength": "{253}"
     }
   },
   {
-    "file": "app/components/personalization/CompanyDomainEditor.tsx",
-    "line": 176,
-    "tag": "input",
-    "attributes": {
-      "type": "\"radio\"",
-      "name": "\"company-domain-kind\""
-    }
-  },
-  {
-    "file": "app/components/personalization/CompanyDomainEditor.tsx",
-    "line": 177,
-    "tag": "input",
-    "attributes": {
-      "type": "\"radio\"",
-      "name": "\"company-domain-kind\""
-    }
-  },
-  {
-    "file": "app/components/personalization/CompanyDomainEditor.tsx",
-    "line": 182,
+    "file": "app/components/personalization/DomainSettings.tsx",
+    "line": 32,
     "tag": "TextField",
     "attributes": {
-      "label": "\"Domínio aberto no provedor DNS\"",
+      "label": "\"Domínio principal no DNS\"",
       "maxLength": "{253}"
+    }
+  },
+  {
+    "file": "app/components/personalization/DomainSettings.tsx",
+    "line": 33,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Provedor DNS\""
+    }
+  },
+  {
+    "file": "app/components/personalization/MenuDestinationField.tsx",
+    "line": 20,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "{`Seção — ${label}`}"
+    }
+  },
+  {
+    "file": "app/components/personalization/MenuDestinationField.tsx",
+    "line": 20,
+    "tag": "TextField",
+    "attributes": {
+      "label": "{`Página — ${label}`}",
+      "readOnly": "true"
+    }
+  },
+  {
+    "file": "app/components/personalization/MenuDestinationField.tsx",
+    "line": 20,
+    "tag": "TextField",
+    "attributes": {
+      "name": "{name}",
+      "label": "{`Endereço — ${label}`}",
+      "type": "\"url\"",
+      "required": "true",
+      "maxLength": "{2048}"
     }
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 35,
+    "line": 43,
     "tag": "FileUploadField",
     "attributes": {
       "maxBytes": "{maxMb*1048576}",
@@ -990,7 +1509,7 @@
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 79,
+    "line": 90,
     "tag": "TextField",
     "attributes": {
       "name": "\"portal.presentation.imageAlt\"",
@@ -1001,7 +1520,7 @@
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 79,
+    "line": 90,
     "tag": "SelectField",
     "attributes": {
       "label": "\"Foco da imagem\""
@@ -1009,43 +1528,7 @@
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 80,
-    "tag": "RichTextField",
-    "attributes": {
-      "name": "\"portal.headline\"",
-      "label": "\"Título principal\""
-    }
-  },
-  {
-    "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 80,
-    "tag": "RichTextField",
-    "attributes": {
-      "name": "\"portal.introduction\"",
-      "label": "\"Apresentação\""
-    }
-  },
-  {
-    "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 80,
-    "tag": "RichTextField",
-    "attributes": {
-      "name": "\"portal.buttonText\"",
-      "label": "\"Texto do botão\""
-    }
-  },
-  {
-    "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 80,
-    "tag": "RichTextField",
-    "attributes": {
-      "name": "{`portal.content.${key}`}",
-      "label": "{careerCopyLabels[key]||(key.startsWith('highlight')?`Pilar ${Number(key[9])+1} · ${key.endsWith('Title')?'título':'descrição'}`:`Valor ${Number(key[5])+1} · ${key.endsWith('Title')?'título':'descrição'}`)}"
-    }
-  },
-  {
-    "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 81,
+    "line": 93,
     "tag": "TextField",
     "attributes": {
       "name": "\"displayName\"",
@@ -1056,7 +1539,7 @@
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 81,
+    "line": 93,
     "tag": "TextField",
     "attributes": {
       "name": "\"shortName\"",
@@ -1067,7 +1550,7 @@
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 85,
+    "line": 97,
     "tag": "SelectField",
     "attributes": {
       "label": "\"Tema inicial\""
@@ -1075,7 +1558,7 @@
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 88,
+    "line": 100,
     "tag": "TextField",
     "attributes": {
       "name": "{`banners.${index}.title`}",
@@ -1086,41 +1569,17 @@
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 88,
+    "line": 100,
     "tag": "TextField",
     "attributes": {
-      "name": "{`banners.${index}.link`}",
-      "label": "\"Endereço do link (opcional)\"",
-      "maxLength": "{2048}"
+      "name": "{`banners.${index}.buttonText`}",
+      "label": "\"Texto do botão do banner\"",
+      "maxLength": "{80}"
     }
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 89,
-    "tag": "RichTextField",
-    "attributes": {
-      "label": "\"Título sem vagas\""
-    }
-  },
-  {
-    "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 89,
-    "tag": "RichTextField",
-    "attributes": {
-      "label": "\"Descrição sem vagas\""
-    }
-  },
-  {
-    "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 92,
-    "tag": "RichTextField",
-    "attributes": {
-      "label": "\"Informações institucionais\""
-    }
-  },
-  {
-    "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 92,
+    "line": 106,
     "tag": "RichTextField",
     "attributes": {
       "label": "{label}"
@@ -1128,7 +1587,7 @@
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 92,
+    "line": 106,
     "tag": "TextField",
     "attributes": {
       "name": "\"portal.footer.email\"",
@@ -1139,7 +1598,7 @@
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 92,
+    "line": 106,
     "tag": "TextField",
     "attributes": {
       "name": "\"portal.footer.phone\"",
@@ -1149,37 +1608,7 @@
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 92,
-    "tag": "TextField",
-    "attributes": {
-      "name": "\"portal.footer.phoneUrl\"",
-      "label": "\"Link do WhatsApp ou contato\"",
-      "maxLength": "{2048}"
-    }
-  },
-  {
-    "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 92,
-    "tag": "TextField",
-    "attributes": {
-      "name": "\"portal.socialLinkedin\"",
-      "label": "\"LinkedIn\"",
-      "maxLength": "{2048}"
-    }
-  },
-  {
-    "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 92,
-    "tag": "TextField",
-    "attributes": {
-      "name": "\"portal.socialInstagram\"",
-      "label": "\"Instagram\"",
-      "maxLength": "{2048}"
-    }
-  },
-  {
-    "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 92,
+    "line": 106,
     "tag": "TextField",
     "attributes": {
       "required": "true",
@@ -1190,17 +1619,15 @@
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 92,
-    "tag": "TextField",
+    "line": 110,
+    "tag": "SelectField",
     "attributes": {
-      "name": "{`portal.footer.links.${index}.href`}",
-      "label": "{`Endereço do link ${index+1}`}",
-      "maxLength": "{2048}"
+      "label": "\"Comportamento do cabeçalho\""
     }
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 96,
+    "line": 110,
     "tag": "TextField",
     "attributes": {
       "name": "{`portal.navigation.${index}.label`}",
@@ -1211,36 +1638,34 @@
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 96,
-    "tag": "TextField",
-    "attributes": {
-      "name": "{`portal.navigation.${index}.href`}",
-      "label": "{`Endereço do menu ${index+1}`}",
-      "maxLength": "{2048}"
-    }
-  },
-  {
-    "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 97,
+    "line": 111,
     "tag": "TextField",
     "attributes": {
       "name": "\"portal.slug\"",
-      "label": "\"Slug da empresa\"",
+      "label": "\"Endereço padrão\"",
       "minLength": "{3}",
       "maxLength": "{63}"
     }
   },
   {
     "file": "app/components/personalization/PersonalizationClient.tsx",
-    "line": 115,
+    "line": 122,
     "tag": "SelectField",
     "attributes": {
       "label": "\"Apresentação das vagas\""
     }
   },
   {
+    "file": "app/components/personalization/PersonalizationClient.tsx",
+    "line": 124,
+    "tag": "RichTextField",
+    "attributes": {
+      "label": "\"Sobre a empresa\""
+    }
+  },
+  {
     "file": "app/components/personalization/PublicPortalAccount.tsx",
-    "line": 45,
+    "line": 67,
     "tag": "TextField",
     "attributes": {
       "required": "true",
@@ -1251,7 +1676,7 @@
   },
   {
     "file": "app/components/personalization/PublicPortalAccount.tsx",
-    "line": 45,
+    "line": 67,
     "tag": "FileUploadField",
     "attributes": {
       "maxBytes": "{5242880}",
@@ -1261,7 +1686,7 @@
   },
   {
     "file": "app/components/personalization/PublicPortalAccount.tsx",
-    "line": 46,
+    "line": 68,
     "tag": "TextField",
     "attributes": {
       "required": "true",
@@ -1272,7 +1697,7 @@
   },
   {
     "file": "app/components/personalization/PublicPortalAccount.tsx",
-    "line": 47,
+    "line": 69,
     "tag": "TextField",
     "attributes": {
       "required": "true",
@@ -1283,33 +1708,39 @@
   },
   {
     "file": "app/components/personalization/PublicPortalAccount.tsx",
-    "line": 48,
+    "line": 70,
     "tag": "TextField",
     "attributes": {
       "required": "true",
       "label": "\"Senha\"",
-      "type": "\"password\"",
-      "maxLength": "{72}"
+      "type": "\"password\""
     }
   },
   {
     "file": "app/components/personalization/PublicPortalAccount.tsx",
-    "line": 49,
+    "line": 71,
     "tag": "TextField",
     "attributes": {
       "required": "true",
       "label": "\"Confirme a senha\"",
-      "type": "\"password\"",
-      "maxLength": "{72}"
+      "type": "\"password\""
     }
   },
   {
     "file": "app/components/system/SystemPage.tsx",
-    "line": 55,
+    "line": 60,
     "tag": "TextField",
     "attributes": {
       "label": "\"Buscar páginas\"",
       "maxLength": "{80}"
+    }
+  },
+  {
+    "file": "app/components/ui/AddressLookupExample.tsx",
+    "line": 7,
+    "tag": "TextField",
+    "attributes": {
+      "label": "{['Logradouro','Bairro','Cidade','UF'][i]}"
     }
   },
   {
@@ -1319,6 +1750,12 @@
     "attributes": {
       "label": "\"Posição na sequência\""
     }
+  },
+  {
+    "file": "app/components/ui/ChatPrimitives.tsx",
+    "line": 32,
+    "tag": "textarea",
+    "attributes": {}
   },
   {
     "file": "app/components/ui/ColorField.tsx",
@@ -1333,7 +1770,7 @@
   },
   {
     "file": "app/components/ui/ColorField.tsx",
-    "line": 38,
+    "line": 39,
     "tag": "TextField",
     "attributes": {
       "name": "{name}",
@@ -1342,24 +1779,54 @@
     }
   },
   {
+    "file": "app/components/ui/ContentField.tsx",
+    "line": 7,
+    "tag": "RichTextField",
+    "attributes": {
+      "maxLength": "{maxLength}",
+      "name": "{name}",
+      "label": "{label}"
+    }
+  },
+  {
+    "file": "app/components/ui/ContentField.tsx",
+    "line": 8,
+    "tag": "TextAreaField",
+    "attributes": {
+      "name": "{name}",
+      "label": "{label}",
+      "maxLength": "{maxLength}"
+    }
+  },
+  {
+    "file": "app/components/ui/ContentField.tsx",
+    "line": 8,
+    "tag": "TextField",
+    "attributes": {
+      "name": "{name}",
+      "label": "{label}",
+      "maxLength": "{maxLength}"
+    }
+  },
+  {
     "file": "app/components/ui/FormControls.tsx",
-    "line": 118,
+    "line": 121,
     "tag": "input",
     "attributes": {
       "maxLength": "{format?inputFormatRules[format].maxLength:inputProps.maxLength??(type==='email'?254:type==='url'?2048:undefined)}",
-      "inputMode": "{inputProps.inputMode??(format==='phone'?'tel':format?'numeric':type==='email'?'email':type==='url'?'url':undefined)}",
+      "inputMode": "{inputProps.inputMode??(format==='phone'?'tel':format==='cnpj-alpha'?'text':format?'numeric':type==='email'?'email':type==='url'?'url':undefined)}",
       "type": "{isPassword && passwordVisible ? \"text\" : type}"
     }
   },
   {
     "file": "app/components/ui/FormControls.tsx",
-    "line": 180,
+    "line": 185,
     "tag": "textarea",
     "attributes": {}
   },
   {
     "file": "app/components/ui/FormControls.tsx",
-    "line": 513,
+    "line": 576,
     "tag": "input",
     "attributes": {
       "type": "\"hidden\"",
@@ -1368,7 +1835,7 @@
   },
   {
     "file": "app/components/ui/FormControls.tsx",
-    "line": 593,
+    "line": 660,
     "tag": "input",
     "attributes": {
       "type": "\"hidden\"",
@@ -1377,7 +1844,7 @@
   },
   {
     "file": "app/components/ui/FormControls.tsx",
-    "line": 594,
+    "line": 661,
     "tag": "input",
     "attributes": {
       "type": "\"hidden\"",
@@ -1386,15 +1853,7 @@
   },
   {
     "file": "app/components/ui/FormControls.tsx",
-    "line": 691,
-    "tag": "input",
-    "attributes": {
-      "type": "\"text\""
-    }
-  },
-  {
-    "file": "app/components/ui/FormControls.tsx",
-    "line": 819,
+    "line": 762,
     "tag": "input",
     "attributes": {
       "type": "\"text\""
@@ -1405,13 +1864,12 @@
     "line": 894,
     "tag": "input",
     "attributes": {
-      "type": "\"file\"",
-      "accept": "{accept}"
+      "type": "\"text\""
     }
   },
   {
     "file": "app/components/ui/FormControls.tsx",
-    "line": 1003,
+    "line": 971,
     "tag": "input",
     "attributes": {
       "type": "\"file\"",
@@ -1420,7 +1878,16 @@
   },
   {
     "file": "app/components/ui/FormControls.tsx",
-    "line": 1087,
+    "line": 1080,
+    "tag": "input",
+    "attributes": {
+      "type": "\"file\"",
+      "accept": "{accept}"
+    }
+  },
+  {
+    "file": "app/components/ui/FormControls.tsx",
+    "line": 1164,
     "tag": "input",
     "attributes": {
       "type": "\"checkbox\""
@@ -1428,7 +1895,7 @@
   },
   {
     "file": "app/components/ui/FormControls.tsx",
-    "line": 1097,
+    "line": 1174,
     "tag": "input",
     "attributes": {
       "type": "\"radio\""
@@ -1436,7 +1903,7 @@
   },
   {
     "file": "app/components/ui/FormControls.tsx",
-    "line": 1187,
+    "line": 1264,
     "tag": "textarea",
     "attributes": {
       "name": "{name}",
@@ -1446,11 +1913,72 @@
   },
   {
     "file": "app/components/ui/FormControls.tsx",
-    "line": 1202,
+    "line": 1279,
     "tag": "input",
     "attributes": {
       "type": "\"file\"",
       "accept": "\"image/png,image/jpeg,image/webp,image/gif\""
+    }
+  },
+  {
+    "file": "app/components/ui/ItemListField.tsx",
+    "line": 10,
+    "tag": "TextField",
+    "attributes": {
+      "label": "{label}",
+      "maxLength": "{maxLength}"
+    }
+  },
+  {
+    "file": "app/components/ui/ItemListField.tsx",
+    "line": 10,
+    "tag": "TextField",
+    "attributes": {
+      "label": "{`${label} · item ${index+1}`}",
+      "maxLength": "{Math.max(maxLength,item.length)}"
+    }
+  },
+  {
+    "file": "app/components/ui/KanbanBoard.tsx",
+    "line": 7,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Etapa\""
+    }
+  },
+  {
+    "file": "app/components/ui/PostalCodeField.tsx",
+    "line": 21,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"CEP\"",
+      "format": "\"cep\"",
+      "required": "{required}"
+    }
+  },
+  {
+    "file": "app/design-system/AdaptiveNavigationDemo.tsx",
+    "line": 8,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Rótulo de demonstração\""
+    }
+  },
+  {
+    "file": "app/design-system/CommunicationsDemo.tsx",
+    "line": 9,
+    "tag": "TextField",
+    "attributes": {
+      "type": "\"search\"",
+      "label": "\"Buscar por nome\""
+    }
+  },
+  {
+    "file": "app/design-system/CommunicationsDemo.tsx",
+    "line": 9,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Situação\""
     }
   },
   {
@@ -1472,77 +2000,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 369,
-    "tag": "TextField",
-    "attributes": {
-      "label": "\"Nome\""
-    }
-  },
-  {
-    "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 369,
-    "tag": "TextField",
-    "attributes": {
-      "label": "\"E-mail\"",
-      "type": "\"email\""
-    }
-  },
-  {
-    "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 373,
-    "tag": "TextField",
-    "attributes": {
-      "format": "\"cnpj\"",
-      "label": "\"CNPJ\""
-    }
-  },
-  {
-    "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 373,
-    "tag": "TextField",
-    "attributes": {
-      "format": "\"phone\"",
-      "label": "\"Telefone com DDD\""
-    }
-  },
-  {
-    "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 373,
-    "tag": "TextField",
-    "attributes": {
-      "format": "\"otp\"",
-      "label": "\"Código do autenticador\""
-    }
-  },
-  {
-    "file": "app/design-system/DesignSystemClient.tsx",
     "line": 375,
-    "tag": "TextField",
-    "attributes": {
-      "label": "\"Nome completo\"",
-      "required": "true"
-    }
-  },
-  {
-    "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 375,
-    "tag": "TextField",
-    "attributes": {
-      "label": "\"Complemento\""
-    }
-  },
-  {
-    "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 375,
-    "tag": "MultilineInput",
-    "attributes": {
-      "label": "\"Motivo\"",
-      "required": "true"
-    }
-  },
-  {
-    "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 380,
     "tag": "TextField",
     "attributes": {
       "label": "\"Nome da vaga\"",
@@ -1551,7 +2009,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 381,
+    "line": 376,
     "tag": "TextField",
     "attributes": {
       "label": "\"Foco compartilhado\"",
@@ -1560,7 +2018,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 382,
+    "line": 377,
     "tag": "TextField",
     "attributes": {
       "label": "\"E-mail do responsável\"",
@@ -1569,7 +2027,25 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 383,
+    "line": 378,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar fatura\"",
+      "type": "\"search\""
+    }
+  },
+  {
+    "file": "app/design-system/DesignSystemClient.tsx",
+    "line": 379,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar compromisso\"",
+      "type": "\"search\""
+    }
+  },
+  {
+    "file": "app/design-system/DesignSystemClient.tsx",
+    "line": 380,
     "tag": "TextField",
     "attributes": {
       "label": "\"Buscar candidato\"",
@@ -1578,7 +2054,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 384,
+    "line": 381,
     "tag": "TextField",
     "attributes": {
       "label": "\"Senha de acesso\"",
@@ -1587,7 +2063,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 385,
+    "line": 382,
     "tag": "TextField",
     "attributes": {
       "label": "\"Desabilitado\""
@@ -1595,7 +2071,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 390,
+    "line": 387,
     "tag": "SelectField",
     "attributes": {
       "label": "\"Modelo de trabalho\""
@@ -1603,7 +2079,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 394,
+    "line": 391,
     "tag": "MultiSelectField",
     "attributes": {
       "label": "\"Competências desejadas\""
@@ -1611,7 +2087,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 398,
+    "line": 395,
     "tag": "DateField",
     "attributes": {
       "label": "\"Data da entrevista\"",
@@ -1621,7 +2097,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 399,
+    "line": 396,
     "tag": "DateRangeField",
     "attributes": {
       "label": "\"Período de entrevistas\"",
@@ -1631,7 +2107,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 404,
+    "line": 401,
     "tag": "SelectField",
     "attributes": {
       "label": "\"Etapa do processo\""
@@ -1639,7 +2115,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 405,
+    "line": 402,
     "tag": "MultiSelectField",
     "attributes": {
       "label": "\"Benefícios da vaga\""
@@ -1647,7 +2123,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 420,
+    "line": 417,
     "tag": "FileUploadField",
     "attributes": {
       "maxBytes": "{10485760}",
@@ -1657,7 +2133,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 421,
+    "line": 418,
     "tag": "FileUploadField",
     "attributes": {
       "maxBytes": "{5242880}",
@@ -1667,7 +2143,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 424,
+    "line": 421,
     "tag": "FileUploadField",
     "attributes": {
       "label": "\"Imagem da empresa · mock\"",
@@ -1676,7 +2152,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 424,
+    "line": 421,
     "tag": "FileUploadField",
     "attributes": {
       "label": "\"Documento · mock\"",
@@ -1685,7 +2161,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 427,
+    "line": 424,
     "tag": "MultiFileUploadField",
     "attributes": {
       "maxBytes": "{10485760}",
@@ -1696,7 +2172,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 428,
+    "line": 425,
     "tag": "MultiFileUploadField",
     "attributes": {
       "maxBytes": "{5242880}",
@@ -1707,7 +2183,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 431,
+    "line": 428,
     "tag": "TextField",
     "attributes": {
       "label": "{`Intensidade: ${demoRange}%`}",
@@ -1719,7 +2195,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 432,
+    "line": 429,
     "tag": "ColorField",
     "attributes": {
       "label": "\"Cor principal\""
@@ -1727,7 +2203,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 434,
+    "line": 431,
     "tag": "MultilineInput",
     "attributes": {
       "label": "\"Apresentação\""
@@ -1735,7 +2211,7 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 437,
+    "line": 434,
     "tag": "RichTextField",
     "attributes": {
       "label": "\"Descrição da vaga\"",
@@ -1744,10 +2220,188 @@
   },
   {
     "file": "app/design-system/DesignSystemClient.tsx",
-    "line": 450,
+    "line": 448,
     "tag": "TextField",
     "attributes": {
       "label": "\"Título\""
+    }
+  },
+  {
+    "file": "app/design-system/FormInputGuide.tsx",
+    "line": 18,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Nome completo\"",
+      "required": "true"
+    }
+  },
+  {
+    "file": "app/design-system/FormInputGuide.tsx",
+    "line": 31,
+    "tag": "TextField",
+    "attributes": {
+      "format": "\"cnpj\"",
+      "label": "\"CNPJ\""
+    }
+  },
+  {
+    "file": "app/design-system/FormInputGuide.tsx",
+    "line": 31,
+    "tag": "TextField",
+    "attributes": {
+      "format": "\"cnpj-alpha\"",
+      "label": "\"CNPJ alfanumérico\""
+    }
+  },
+  {
+    "file": "app/design-system/FormInputGuide.tsx",
+    "line": 31,
+    "tag": "TextField",
+    "attributes": {
+      "format": "\"phone\"",
+      "label": "\"Telefone com DDD\""
+    }
+  },
+  {
+    "file": "app/design-system/FormInputGuide.tsx",
+    "line": 31,
+    "tag": "TextField",
+    "attributes": {
+      "format": "\"otp\"",
+      "label": "\"Código do autenticador\""
+    }
+  },
+  {
+    "file": "app/design-system/NotificationPatternsDemo.tsx",
+    "line": 19,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Paleta demonstrativa\""
+    }
+  },
+  {
+    "file": "app/design-system/NotificationPatternsDemo.tsx",
+    "line": 19,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Estado demonstrativo\""
+    }
+  },
+  {
+    "file": "app/design-system/OperationalPatternsDemo.tsx",
+    "line": 16,
+    "tag": "DateField",
+    "attributes": {
+      "label": "\"Data no filtro compacto\""
+    }
+  },
+  {
+    "file": "app/design-system/OperationalPatternsDemo.tsx",
+    "line": 21,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar empresa pelo nome cadastrado\"",
+      "type": "\"search\""
+    }
+  },
+  {
+    "file": "app/design-system/OperationalPatternsDemo.tsx",
+    "line": 21,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Situação\""
+    }
+  },
+  {
+    "file": "app/design-system/OperationalPatternsDemo.tsx",
+    "line": 27,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Nome de exibição\"",
+      "required": "true"
+    }
+  },
+  {
+    "file": "app/design-system/OperationalPatternsDemo.tsx",
+    "line": 27,
+    "tag": "DateField",
+    "attributes": {
+      "label": "\"Data de referência\""
+    }
+  },
+  {
+    "file": "app/design-system/OperationalPatternsDemo.tsx",
+    "line": 27,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Horário (Brasília)\"",
+      "type": "\"datetime-local\""
+    }
+  },
+  {
+    "file": "app/design-system/OperationalPatternsDemo.tsx",
+    "line": 32,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Buscar pessoa\"",
+      "type": "\"search\""
+    }
+  },
+  {
+    "file": "app/design-system/OperationalPatternsDemo.tsx",
+    "line": 32,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Quantidade de exemplos\""
+    }
+  },
+  {
+    "file": "app/design-system/OperationalPatternsDemo.tsx",
+    "line": 32,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Seletor junto ao fim da página\""
+    }
+  },
+  {
+    "file": "app/design-system/PortalValidationDemo.tsx",
+    "line": 17,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Template em validação\""
+    }
+  },
+  {
+    "file": "app/design-system/PortalValidationDemo.tsx",
+    "line": 17,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Largura em validação\""
+    }
+  },
+  {
+    "file": "app/design-system/PortalValidationDemo.tsx",
+    "line": 17,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Tema em validação\""
+    }
+  },
+  {
+    "file": "app/design-system/PortalValidationDemo.tsx",
+    "line": 17,
+    "tag": "SelectField",
+    "attributes": {
+      "label": "\"Fonte em validação\""
+    }
+  },
+  {
+    "file": "app/design-system/RecruitmentPatternsDemo.tsx",
+    "line": 10,
+    "tag": "TextField",
+    "attributes": {
+      "label": "\"Cargo\"",
+      "required": "true"
     }
   },
   {
@@ -1771,7 +2425,7 @@
   },
   {
     "file": "app/design-system/WidgetsSection.tsx",
-    "line": 55,
+    "line": 60,
     "tag": "TextField",
     "attributes": {
       "label": "\"Título principal\""
@@ -1779,7 +2433,7 @@
   },
   {
     "file": "app/design-system/WidgetsSection.tsx",
-    "line": 64,
+    "line": 71,
     "tag": "TextField",
     "attributes": {
       "label": "\"Nome da visualização\""

@@ -63,3 +63,11 @@ O manual em `/design-system` renderiza estes mesmos componentes. Portanto, qualq
 Resultados de autenticação publicam `AppToast`/`createToastNotice`; use `showAppToast` quando o formulário for desmontado por navegação. Somente o host toca o áudio, depois que o alerta está visível, e cancela o som atrasado se o alerta for fechado ou substituído. Não chame `playStatusSound` diretamente nas telas de autenticação. A preferência de som continua sendo respeitada.
 
 `PdfPreview` lê PDF no navegador com PDF.js carregado sob demanda: páginas em canvas, navegação por botões, texto extraído acessível e erro com alternativa de download. Não instancia ações/scripts, links ou formulários do documento. Recebe blob autorizado; o componente de origem revoga a URL ao fechar. Exemplo em Recrutamento no DS.
+
+## Composições e revisão dos painéis
+
+`NotificationButton` reúne sino e contador estável. `UnreadCount` recebe `null` quando o total é desconhecido; zero é um total confirmado. `NotificationPanel` recebe dados e ações, sem consultar permissões ou inferir eventos por palavras. O portal conserva seu acionador de Perfil e reutiliza o contador.
+
+`WidgetDialog` aceita `size="reading"` para leitura em 560 px e `controls` para filtros/abas entre cabeçalho e corpo. O padrão contextual permanece em 440 px. As margens internas seguem o mesmo eixo e o viewport visual, inclusive com teclado. `FocusPopover` e as dicas de `StatusBadge` compartilham geometria; Escape fecha a camada corrente. Os seletores também preservam a janela ao fechar sua lista por Escape.
+
+O guia [Composições dos painéis](../../../docs/panel-ux-review/REUSE.md) reúne contratos, tokens, consumidores e os limites das evidências. Widgets demonstra notificações sob marcas extremas e a composição sem cartões individuais de `jf-detail-facts`, usada também na gestão de membros e nos registros do BackOffice.

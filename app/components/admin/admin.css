@@ -73,7 +73,7 @@ body:has(.admin-shell){overflow:hidden}
 .admin-quality:before{grid-column:1;grid-row:1;width:74px;height:6px;border-radius:99px;background:var(--jf-ui-surface-soft);content:""}
 .admin-quality i{z-index:1;grid-column:1;grid-row:1;height:6px;border-radius:99px;background:var(--jf-ui-brand)}
 .admin-segment{display:inline-flex;padding:var(--jf-ui-space-1);border:1px solid var(--jf-ui-border);border-radius:var(--jf-ui-control-radius);background:var(--jf-ui-surface-soft)}
-.admin-segment button{min-height:32px;padding:0 var(--jf-ui-space-2)}
+.admin-segment button{min-height:var(--jf-ui-hit-target);padding:0 var(--jf-ui-space-2)}
 .admin-kanban{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:var(--jf-ui-space-2);overflow-x:auto;padding-bottom:var(--jf-ui-space-2)}
 .admin-kanban>section{min-height:510px;padding:var(--jf-ui-space-3);border:1px solid var(--jf-ui-border);border-radius:var(--jf-ui-radius-card);background:var(--jf-ui-surface-soft)}
 .admin-kanban>section>header{display:flex;align-items:center;justify-content:space-between;padding:var(--jf-ui-space-1) var(--jf-ui-space-1) var(--jf-ui-space-3)}
@@ -181,7 +181,7 @@ body:has(.admin-shell){overflow:hidden}
 
 .admin-chart-grid{grid-template-columns:1fr}
 .admin-calendar-grid{padding:var(--jf-ui-space-2)}
-.admin-calendar-grid>button{min-height:43px}
+.admin-calendar-grid>button{min-height:var(--jf-ui-hit-target)}
 .admin-events article{grid-template-columns:46px 1fr}
 .admin-events article>.jf-status{grid-column:2}
 .admin-field-row{grid-template-columns:1fr}
@@ -194,7 +194,7 @@ body:has(.admin-shell){overflow:hidden}
 @media(max-width:400px){.admin-content{padding-inline:var(--jf-ui-space-3)}
 
 .admin-actions{grid-template-columns:1fr}
-.admin-calendar-grid>button{min-height:38px}
+.admin-calendar-grid>button{min-height:var(--jf-ui-hit-target)}
 
 }
 
@@ -268,10 +268,6 @@ body:has(.admin-shell){overflow:hidden}
 .admin-shell .jf-admin-member-details__identity{display:flex;align-items:center;gap:var(--jf-ui-space-3)}
 .admin-shell .jf-admin-member-details__identity>div{display:grid;min-width:0;gap:var(--jf-ui-space-1)}
 .admin-shell .jf-admin-member-details__identity>div span{overflow-wrap:anywhere;color:var(--jf-ui-text-muted)}
-.admin-shell .jf-admin-member-details__facts{display:grid;gap:var(--jf-ui-space-3)}
-.admin-shell .jf-admin-member-details__facts>div{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:var(--jf-ui-space-2);padding:var(--jf-ui-space-3);border:1px solid var(--jf-ui-border);border-radius:var(--jf-ui-control-radius)}
-.admin-shell .jf-admin-member-details__facts>div strong{grid-column:2}
-.admin-shell .jf-admin-member-details__facts>div span{color:var(--jf-ui-text-muted);font-size:var(--jf-ui-font-size-sm)}
 .admin-shell .jf-admin-member-details__actions{display:grid;gap:var(--jf-ui-space-4);padding-top:var(--jf-ui-space-4);border-top:1px solid var(--jf-ui-border)}
 @media(max-width:760px){.admin-shell .jf-admin-directory__row{grid-template-columns:auto minmax(0,1fr);padding-inline:var(--jf-ui-space-4)}.admin-shell .jf-admin-directory__role{display:none}.admin-shell .jf-admin-directory__row>.jf-status-help,.admin-shell .jf-admin-directory__row>.jf-status{grid-column:2}.admin-shell .jf-admin-directory__row>.jf-action{grid-column:2;justify-self:start}}
 .admin-shell .admin-team-list :is(strong,small){min-width:0;overflow-wrap:anywhere;font-size:var(--jf-ui-font-size-sm)}
@@ -302,7 +298,6 @@ body:has(.admin-shell){overflow:hidden}
 .admin-shell .jf-admin-member-details__scope{grid-column:2;margin:0;color:var(--jf-ui-text-muted)}
 .admin-shell .jf-admin-directory__identity small{font-size:var(--jf-ui-font-size-sm);line-height:1.5}
 .admin-shell .jf-admin-directory__identity small svg{flex-shrink:0}
-.admin-shell .jf-admin-member-details__facts>div>.jf-status-help{grid-column:2}
 
 .admin-shell .jf-company-activity .jf-table td{padding-block:var(--jf-ui-space-3)}
 .admin-shell .jf-company-activity>.jf-panel-body{padding-block:var(--jf-ui-space-3)}

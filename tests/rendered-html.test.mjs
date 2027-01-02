@@ -117,7 +117,17 @@ test("system state routes preserve their HTTP status and shared actions", async 
 });
 
 // No static platform showcase: unpublished or missing company addresses stay 404.
-test("missing company addresses return 404 and legacy preview opens the public address", async () => {
+test("legacy panel bookmarks redirect to canonical routes without dropping filters", async () => {
+  const {default:worker}=await import('../dist/server/index.js');
+  for(const moduleName of ['home','dashboards','vagas','agenda','candidaturas','administradores','financeiro','configuracoes','minha-conta','personalizacao']){
+    const result=await worker.fetch(new Request(`http://localhost/${moduleName}?busca=produto&pagina=2&view=blocks`),{ASSETS:assets},{waitUntil(){},passThroughOnException(){}});
+    assert.equal(result.status,307,moduleName);
+    const location=new URL(result.headers.get('location'),'http://localhost');
+    assert.equal(location.pathname,'/app/'+moduleName);assert.equal(location.searchParams.get('busca'),'produto');assert.equal(location.searchParams.get('pagina'),'2');assert.equal(location.searchParams.get('view'),'blocks');
+  }
+});
+
+test("missing company addresses return 404 and private draft preview validates the session", async () => {
   const { default: worker } = await import("../dist/server/index.js");
   for (const path of ["/jobforged", "/jobforged-carreiras", "/empresa-exemplo-sem-rota"]) {
     const response = await worker.fetch(new Request(`http://localhost${path}`), { ASSETS: assets }, { waitUntil() {}, passThroughOnException() {} });
@@ -126,5 +136,7 @@ test("missing company addresses return 404 and legacy preview opens the public a
   }
   const preview = await worker.fetch(new Request("http://localhost/app/personalizacao/previa"), { ASSETS: assets }, { waitUntil() {}, passThroughOnException() {} });
   assert.equal(preview.status, 200);
-  assert.match(await preview.text(), /Abrindo página da empresa/);
+  const previewHTML=await preview.text();
+  assert.match(previewHTML, /Validando acesso/);
+  assert.doesNotMatch(previewHTML, /Abrindo página da empresa/);
 });

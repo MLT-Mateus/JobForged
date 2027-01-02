@@ -1,6 +1,7 @@
 "use client";
 
-import { Children, isValidElement, useId, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from "react";
+import { Children, isValidElement, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from "react";
+import {useAnchoredPopover} from './useAnchoredPopover';
 import { Inbox, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import {DisplayValue,type ValueState} from "./DisplayValue";
@@ -11,12 +12,14 @@ export function ActionButton({ variant = "primary", icon, children, ...props }: 
 }
 
 export function StatusBadge({ tone = "neutral", children, description }: { tone?: "positive" | "warning" | "danger" | "info" | "neutral"; children: ReactNode; description?: string }) {
-  const id=useId(),[dismissed,setDismissed]=useState(false);
+  const id=useId(),[open,setOpen]=useState(false),root=useRef<HTMLSpanElement>(null),trigger=useRef<HTMLButtonElement>(null),popup=useRef<HTMLSpanElement>(null);
+  useAnchoredPopover(open&&!!description,trigger,popup);
+  useEffect(()=>{if(!open)return;const outside=(event:PointerEvent)=>{if(!root.current?.contains(event.target as Node))setOpen(false)};document.addEventListener('pointerdown',outside);return()=>document.removeEventListener('pointerdown',outside)},[open]);
   const badge=<span className={`jf-status jf-status--${tone}`}>{children}</span>;
   if(!description)return badge;
-  return <span className="jf-status-help" data-dismissed={dismissed} onMouseEnter={()=>setDismissed(false)} onFocus={()=>setDismissed(false)} onKeyDown={event=>{if(event.key==='Escape')setDismissed(true)}}>
-    <button type="button" className="jf-status-help__trigger" aria-describedby={id} onClick={()=>setDismissed(false)}>{badge}</button>
-    <span id={id} role="tooltip" className="jf-status-help__popup">{description}</span>
+  return <span ref={root} className="jf-status-help" onMouseEnter={()=>setOpen(true)} onMouseLeave={()=>setOpen(false)} onFocus={()=>setOpen(true)} onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setOpen(false)}} onKeyDown={event=>{if(event.key==='Escape'&&open){event.preventDefault();event.stopPropagation();setOpen(false)}}}>
+    <button ref={trigger} type="button" className="jf-status-help__trigger" aria-describedby={id} onClick={()=>setOpen(true)}>{badge}</button>
+    <span ref={popup} id={id} popover="manual" role="tooltip" className="jf-status-help__popup">{description}</span>
   </span>;
 }
 

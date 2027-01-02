@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useSyncExternalStore} from 'react';
+import {sessionScopeChanged} from './session-scope';
 import type {PortalAccess} from '@/app/lib/portal-access';
 
 export type SessionIdentity={authenticated:true;id:string;email:string;role:string;platformAdmin?:boolean;company?:{id:string;name:string}|null;fullName?:string;access?:PortalAccess};
@@ -19,7 +20,7 @@ export function refreshIdentity(force=false):Promise<SessionIdentity|null>{
   const response=await fetch('/api/auth/session',{cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(12000)});
   const payload=await response.json() as Partial<SessionIdentity>&{access?:PortalAccess};if(version!==generation)return null;
   if(response.status===401){ended(payload.access);return null}if(!response.ok)throw Error();
-  const identity=payload as SessionIdentity;if(snapshot.identity&&snapshot.identity.id!==identity.id){window.location.reload();return null}publish({phase:'active',identity,access:identity.access,epoch:snapshot.epoch+(snapshot.identity&&snapshot.identity.id!==identity.id?1:0)});return identity;
+  const identity=payload as SessionIdentity;if(snapshot.identity&&snapshot.identity.id!==identity.id){window.location.reload();return null}publish({phase:'active',identity,access:identity.access,epoch:snapshot.epoch+(sessionScopeChanged(snapshot.identity,identity)?1:0)});return identity;
  }catch{if(version===generation)publish({...snapshot,phase:'offline'});return null}finally{if(version===generation)inflight=null}})();return inflight;
 }
 async function presence(){
