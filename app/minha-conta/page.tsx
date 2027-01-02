@@ -1,2 +1,4 @@
-import { AdminPage, metadataFor } from "@/app/components/admin/AdminPage";
-export const metadata=metadataFor("minha-conta"); export default function Page(){return <AdminPage module="minha-conta"/>}
+export const dynamic='force-dynamic';
+import {redirectWorkspaceRoute,type WorkspaceRouteProps} from '@/app/components/admin/workspace-route';
+export {metadata} from '@/app/app/minha-conta/page';
+export default function Page({searchParams}:WorkspaceRouteProps){return redirectWorkspaceRoute('minha-conta',searchParams)}

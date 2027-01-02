@@ -55,7 +55,7 @@ export type SelectOption = {
   description?: string;
 };
 
-function RequiredMarker(){return <span className="jf-field-required" aria-label="Obrigatório">*</span>}
+function RequiredMarker(){return <span className="jf-field-required" aria-hidden="true" title="Obrigatório">*</span>}
 
 type FieldBaseProps = {
   label: string;
@@ -130,11 +130,12 @@ export function TextField({
           ref={inputRef}
           id={inputId}
           type={isPassword && passwordVisible ? "text" : type}
+          aria-required={inputProps['aria-required']??Boolean(inputProps.required||requiredLabel)}
           aria-invalid={Boolean(error)}
           aria-describedby={helpText || error ? messageId : undefined}
         />
         {isSearch && (
-          <button type="button" className="jf-search-clear" aria-label="Limpar busca" onClick={clearSearch}>
+          <button type="button" className="jf-search-clear" aria-label="Limpar busca" disabled={inputProps.disabled||inputProps.readOnly} onClick={clearSearch}>
             <X size={17} aria-hidden="true" />
           </button>
         )}
@@ -146,6 +147,7 @@ export function TextField({
             aria-label={passwordVisible ? "Ocultar senha" : "Mostrar senha"}
             aria-controls={inputId}
             aria-pressed={passwordVisible}
+            disabled={inputProps.disabled}
             onClick={() => setPasswordVisible((visible) => !visible)}
           >
             {passwordVisible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
@@ -182,6 +184,7 @@ export function TextAreaField({
       <span className="jf-control">
         <textarea
           {...textareaProps}
+          aria-required={textareaProps['aria-required']??Boolean(textareaProps.required||requiredLabel)}
           placeholder={fieldPlaceholder({label,placeholder:textareaProps.placeholder,multiline:true,disabled:textareaProps.disabled,readOnly:textareaProps.readOnly})}
           id={inputId}
           aria-invalid={Boolean(error)}
@@ -268,11 +271,18 @@ function useFloatingMenu(open: boolean, onClose: () => void) {
 
   useEffect(() => {
     if (!open) return;
+    const root=rootRef.current;
     const closeOutside = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) onClose();
     };
+    const closeWithEscape=(event:KeyboardEvent)=>{
+      if(event.key!=='Escape'||event.defaultPrevented)return;
+      event.preventDefault();event.stopPropagation();onClose();
+      root?.querySelector<HTMLButtonElement>('.jf-floating-field button.jf-control')?.focus({preventScroll:true});
+    };
     document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
+    root?.addEventListener('keydown',closeWithEscape);
+    return () => {document.removeEventListener("pointerdown", closeOutside);root?.removeEventListener('keydown',closeWithEscape)};
   }, [onClose, open]);
 
   return rootRef;
@@ -436,13 +446,13 @@ function CalendarPanel({
         <button type="button" aria-label={calendarView === "years" ? "Próximos anos" : calendarView === "months" ? "Próximo ano" : "Próximo mês"} disabled={!stepIsAvailable(1)} onClick={() => stepCalendar(1)}><ChevronRight size={16} /></button>
       </div>
       {calendarView === "months" && (
-        <div className="jf-calendar__picker-grid jf-calendar__picker-grid--months" role="grid" aria-label={`Meses de ${visibleYear}`}>
-          {calendarMonths.map((month, index) => <button key={month} type="button" role="gridcell" className={visibleMonth.getMonth() === index ? "is-current" : ""} aria-selected={visibleMonth.getMonth() === index} disabled={!monthIsAvailable(visibleYear, index)} onClick={() => selectMonth(index)}>{month}</button>)}
+        <div className="jf-calendar__picker-grid jf-calendar__picker-grid--months" role="group" aria-label={`Meses de ${visibleYear}`}>
+          {calendarMonths.map((month, index) => <button key={month} type="button" className={visibleMonth.getMonth() === index ? "is-current" : ""} aria-pressed={visibleMonth.getMonth() === index} disabled={!monthIsAvailable(visibleYear, index)} onClick={() => selectMonth(index)}>{month}</button>)}
         </div>
       )}
       {calendarView === "years" && (
-        <div className="jf-calendar__picker-grid jf-calendar__picker-grid--years" role="grid" aria-label="Escolher ano">
-          {visibleYears.map((year) => <button key={year} type="button" role="gridcell" className={visibleYear === year ? "is-current" : ""} aria-selected={visibleYear === year} disabled={!yearIsAvailable(year)} onClick={() => selectYear(year)}>{year}</button>)}
+        <div className="jf-calendar__picker-grid jf-calendar__picker-grid--years" role="group" aria-label="Escolher ano">
+          {visibleYears.map((year) => <button key={year} type="button" className={visibleYear === year ? "is-current" : ""} aria-pressed={visibleYear === year} disabled={!yearIsAvailable(year)} onClick={() => selectYear(year)}>{year}</button>)}
         </div>
       )}
       {calendarView === "days" && <>
@@ -453,8 +463,9 @@ function CalendarPanel({
             <span><small>Fim</small><strong>{selectedEnd ? formatDate(selectedEnd) : "Selecione..."}</strong></span>
           </div>
         )}
+        <div className="jf-calendar__grid-scroll" role="region" aria-label="Dias do calendário; role horizontalmente se necessário" tabIndex={0}>
         <div className="jf-calendar__weekdays" aria-hidden="true">{weekDays.map((day, index) => <span key={`${day}-${index}`}>{day}</span>)}</div>
-        <div className="jf-calendar__days" role="grid" onPointerLeave={() => setHoveredRangeEnd("")}>
+        <div className="jf-calendar__days" role="group" aria-label={`Dias de ${monthLabel} de ${visibleYear}`} onPointerLeave={() => setHoveredRangeEnd("")}>
           {Array.from({ length: 42 }, (_, index) => {
             const dayNumber = index - firstDayOffset + 1;
             if (dayNumber < 1 || dayNumber > daysInMonth) return <span key={index} aria-hidden="true" />;
@@ -480,10 +491,9 @@ function CalendarPanel({
               <button
                 key={dayValue}
                 type="button"
-                role="gridcell"
                 className={classNames}
                 aria-label={dateLabel}
-                aria-selected={isSelected || isInRange}
+                aria-pressed={isSelected || isInRange}
                 disabled={unavailable}
                 onClick={() => onSelectDate(dayValue)}
                 onPointerEnter={() => {
@@ -497,7 +507,7 @@ function CalendarPanel({
               </button>
             );
           })}
-        </div>
+        </div></div><small className="jf-calendar__scroll-hint">Deslize para ver todos os dias.</small>
       </>}
     </div>
   );
@@ -542,7 +552,8 @@ export function DateField({
           id={buttonId}
           type="button"
           className="jf-control jf-date__control"
-          aria-label={`${label}: ${selectedValue ? formatDate(selectedValue) : "Selecione a data"}`}
+          aria-describedby={error||helpText?`${buttonId}-message`:undefined}
+          aria-label={`${label}${requiredLabel?" (obrigatório)":""}: ${selectedValue ? formatDate(selectedValue) : "Selecione a data"}`}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={calendarId}
@@ -561,7 +572,7 @@ export function DateField({
         )}
       </div>
       {name && <input type="hidden" name={name} value={selectedValue} />}
-      {(error || helpText) && <small className="jf-field__message">{error ?? helpText}</small>}
+      {(error || helpText) && <small id={`${buttonId}-message`} className="jf-field__message" role={error?"alert":undefined}>{error ?? helpText}</small>}
     </div>
   );
 }
@@ -614,6 +625,8 @@ export function DateRangeField({
           id={buttonId}
           type="button"
           className="jf-control jf-date__control jf-date-range__control"
+          aria-describedby={error||helpText?`${buttonId}-message`:undefined}
+          aria-label={`${label}${requiredLabel?" (obrigatório)":""}: ${selectedRange.start?formatDateRange(selectedRange):"Selecione o período"}`}
           aria-haspopup="dialog"
           aria-expanded={open}
           aria-controls={calendarId}
@@ -642,7 +655,7 @@ export function DateRangeField({
       </div>
       {startName && <input type="hidden" name={startName} value={selectedRange.start} />}
       {endName && <input type="hidden" name={endName} value={selectedRange.end} />}
-      {(error || helpText) && <small className="jf-field__message">{error ?? helpText}</small>}
+      {(error || helpText) && <small id={`${buttonId}-message`} className="jf-field__message" role={error?"alert":undefined}>{error ?? helpText}</small>}
     </div>
   );
 }
@@ -699,7 +712,8 @@ export function SelectField({
           id={buttonId}
           type="button"
           className="jf-control jf-select__control"
-          aria-label={`${label}: ${selectedOption?.label?.trim() || "Selecione uma opção"}`}
+          aria-describedby={error||helpText?`${buttonId}-message`:undefined}
+          aria-label={`${label}${requiredLabel?" (obrigatório)":""}: ${selectedOption?.label?.trim() || "Selecione uma opção"}`}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={menuId}
@@ -757,7 +771,7 @@ export function SelectField({
           </div>
         )}
       </div>
-      {(error || helpText) && <small className="jf-field__message">{error ?? helpText}</small>}
+      {(error || helpText) && <small id={`${buttonId}-message`} className="jf-field__message" role={error?"alert":undefined}>{error ?? helpText}</small>}
     </div>
   );
 }
@@ -816,6 +830,8 @@ export function MultiSelectField({
           id={buttonId}
           type="button"
           className="jf-control jf-multiselect__control"
+          aria-describedby={error||helpText?`${buttonId}-message`:undefined}
+          aria-label={`${label}${requiredLabel?" (obrigatório)":""}: ${values.length?values.map(value=>options.find(option=>option.value===value)?.label??value).join(", "):"Selecione opções"}`}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={menuId}
@@ -885,7 +901,7 @@ export function MultiSelectField({
           </div>
         )}
       </div>
-      {(error || helpText) && <small className="jf-field__message">{error ?? helpText}</small>}
+      {(error || helpText) && <small id={`${buttonId}-message`} className="jf-field__message" role={error?"alert":undefined}>{error ?? helpText}</small>}
     </div>
   );
 }

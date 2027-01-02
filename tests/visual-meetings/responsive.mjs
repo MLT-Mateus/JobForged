@@ -17,7 +17,7 @@ try{
   await dialog.getByLabel('Descrição (opcional)',{exact:true}).fill('Descrição longa para validar rolagem, foco e o acesso aos controles do formulário. '.repeat(12));
   await p.evaluate(({width,height})=>window.__keyboard({width:Math.min(width,390),height:Math.min(300,height-80),offsetTop:30,offsetLeft:0}),{width,height});
   await dialog.getByLabel('Duração prevista (minutos)',{exact:true}).fill('45');
-  await new Promise(r=>setTimeout(r,120));
+  await p.waitForFunction(()=>{const r=document.querySelector('dialog[open]').getBoundingClientRect(),v=visualViewport;return r.top>=v.offsetTop-1&&r.bottom<=v.offsetTop+v.height+1&&r.right<=v.width+1},{},{timeout:10000});
   const bounds=await dialog.evaluate(el=>{const r=el.getBoundingClientRect(),v=visualViewport;return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,view:{top:v.offsetTop,bottom:v.offsetTop+v.height,width:v.width}}});
   assert.ok(bounds.top>=bounds.view.top-1&&bounds.bottom<=bounds.view.bottom+1&&bounds.right<=bounds.view.width+1,JSON.stringify(bounds));
   const footer=dialog.getByRole('button',{name:'Criar videochamada',exact:true});await footer.focus();await new Promise(r=>setTimeout(r,80));assert.ok(await footer.evaluate(el=>{const r=el.getBoundingClientRect(),v=visualViewport;return r.top>=v.offsetTop-1&&r.bottom<=v.offsetTop+v.height+1}));

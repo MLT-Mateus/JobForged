@@ -26,6 +26,8 @@ export { EditorSection, EditorAccordion, EditorWorkbench, WidgetGroup, WidgetDiv
 export { WorkspaceState, WorkspaceTabs, WorkspaceActionMenu } from "./WorkspacePatterns";
 
 export { NotificationPanel } from "./NotificationPanel";
+export { UnreadCount } from "./UnreadCount";
+export { NotificationButton } from "./NotificationButton";
 
 export {ColorField} from "./ColorField";
 

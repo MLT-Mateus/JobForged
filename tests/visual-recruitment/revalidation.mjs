@@ -10,14 +10,14 @@ const base=process.env.RECRUITMENT_PREVIEW||'http://127.0.0.1:5185/recruitment';
 const out='outputs/recruitment-revalidation';await fs.mkdir(out,{recursive:true});
 const check=(name,condition)=>{assert.ok(condition,name);passed.push(name)};
 try{
- await page.goto(base+'?view=editor&new');await page.locator('.job-editor-fields').waitFor();
+ await page.goto(base+'?view=editor&new',{waitUntil:'domcontentloaded',timeout:60000});await page.locator('.job-editor-fields').waitFor();
  check('mobile readiness is compact',await page.locator('.jf-readiness-details').isHidden());
  check('next missing field is visible',await page.getByRole('button',{name:'Próximo: Cargo',exact:true}).isVisible());
  await page.getByRole('button',{name:'Ver pendências',exact:true}).click();
  check('mobile can expand all missing fields',await page.locator('.jf-readiness-details').isVisible());
  await page.screenshot({path:out+'/mobile-readiness-expanded.png'});
  await page.setViewportSize({width:1440,height:1000});
- await page.goto(base+'?view=editor');await page.locator('.job-editor-fields').waitFor();
+ await page.goto(base+'?view=editor',{waitUntil:'domcontentloaded',timeout:60000});await page.locator('.job-editor-fields').waitFor();
  await page.getByLabel('Horário ou escala',{exact:true}).fill('');
  await page.locator('.jf-readiness-details').getByRole('button',{name:'Jornada',exact:true}).click();
  await page.waitForTimeout(100);
@@ -38,7 +38,7 @@ try{
  check('publication offers direct next actions',await page.getByRole('link',{name:'Abrir página',exact:true}).isVisible());
  await page.screenshot({path:out+'/published-actions-isolated.png'});
  await page.setViewportSize({width:390,height:844});
- await page.goto(base+'?application=73000000-0000-4000-8000-000000000002');
+ await page.goto(base+'?application=73000000-0000-4000-8000-000000000002',{waitUntil:'domcontentloaded',timeout:60000});
  await page.getByRole('button',{name:'Ver currículo',exact:true}).click();
  await page.locator('.jf-pdf-preview canvas').waitFor();
  check('private PDF renders without native viewer',await page.locator('.jf-pdf-preview canvas').count()===1&&await page.locator('.jf-pdf-preview iframe').count()===0);

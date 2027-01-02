@@ -3,6 +3,7 @@ import {publicSearchPaths,searchEnvironment} from './app/lib/seo';
 import {getSupabaseConfig,requestDatabase} from './app/api/auth/_server';
 import {validCompanyHostname} from './app/lib/company-domain';
 import {isCareerPhotoMask} from './app/components/personalization/career-defaults';
+import {canonicalWorkspaceUrl} from './shared/workspace-location.mjs';
 /** Custom hosts can render only their verified tenant, never the business/admin panels. */
 export async function proxy(request:NextRequest){
  const path=request.nextUrl.pathname;const headers=new Headers();
@@ -37,6 +38,9 @@ export async function proxy(request:NextRequest){
    if(!allowed)return new NextResponse('Página não encontrada.',{status:404,headers});
   }catch{return new NextResponse('Serviço temporariamente indisponível.',{status:503,headers})}
  }
+ // Resolve old bookmarks before rendering. Keep custom hosts behind the tenant gate above.
+ const workspace=canonical&&['GET','HEAD'].includes(request.method)?canonicalWorkspaceUrl(request.url):null;
+ if(workspace){headers.set('Cache-Control','private, no-store');return NextResponse.redirect(workspace,{status:307,headers})}
  if(path==='/500'||path==='/503'){headers.set('Cache-Control','no-store');return NextResponse.next({status:path==='/503'?503:500,headers})}
  return NextResponse.next({headers});
 }

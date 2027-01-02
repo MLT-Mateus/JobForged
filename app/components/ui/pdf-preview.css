@@ -3,3 +3,5 @@
 .jf-pdf-preview__viewport{min-width:0;max-height:65dvh;overflow:auto;border:1px solid var(--jf-ui-border);border-radius:var(--jf-ui-control-radius);background:var(--jf-ui-surface-soft)}
 .jf-pdf-preview__viewport canvas{display:block;max-width:100%;margin-inline:auto}
 .jf-pdf-preview__text{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.jf-pdf-preview summary{box-sizing:border-box;min-height:var(--jf-ui-hit-target);padding-block:var(--jf-ui-space-2);cursor:pointer}.jf-pdf-preview summary:focus-visible{outline:2px solid var(--jf-ui-focus);outline-offset:2px}

@@ -26,7 +26,7 @@ export function SecurityClient({revision=0,supportUrl,verifiedAction}:{revision?
  {!!status?.factors.length&&!qr&&!confirmed&&<SelectField label="Autenticador" value={factor} onValueChange={value=>{setFactor(value);setCode('')}} options={status.factors.map(f=>({value:f.id,label:f.name}))}/>}
  {selectedFactor&&(!confirmed||!!enrollment)&&<form className="jf-workspace-stack" onSubmit={(e:FormEvent)=>{e.preventDefault();void act('verify')}}><TextField format="otp" label="Código de verificação" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e=>setCode(e.target.value.replace(/\D/g,'').slice(0,6))} required minLength={6} maxLength={6}/><div className="jf-form-actions__buttons"><ActionButton type="submit" disabled={busy||code.length!==6}>Confirmar código</ActionButton></div></form>}
  {confirmed&&!status.mfaEnforced&&<ActionButton disabled={busy} onClick={()=>void act('enable')}>Ativar proteção administrativa</ActionButton>}
- {!confirmed&&!enrollment&&<p>Perdeu o autenticador? <a href={supportUrl} target="_blank" rel="noopener noreferrer">Solicite a recuperação administrativa</a>. Após a aprovação do cadastro, você poderá gerar um novo QR nesta tela.</p>}
+ {!confirmed&&!enrollment&&<p>Perdeu o autenticador? <a className="jf-inline-action" href={supportUrl} target="_blank" rel="noopener noreferrer">Solicite a recuperação administrativa</a>. Após a aprovação do cadastro, você poderá gerar um novo QR nesta tela.</p>}
  {loadError&&<InlineNotice tone="danger">{loadError}</InlineNotice>}<EditorAccordion title="Ajuda com o autenticador"><p>Use data e hora automáticas no celular. Se o código expirar, aguarde o próximo. Mantenha os códigos e chaves no aplicativo autenticador.</p></EditorAccordion>
  </div></Panel>;
 }
