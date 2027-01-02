@@ -10,9 +10,6 @@
 .job-chat-footer{display:grid;gap:var(--jf-ui-space-2);width:100%;min-width:0}
 .job-chat-footer form{display:grid;gap:var(--jf-ui-space-2);min-width:0}
 .job-chat-footer>small,.job-chat-note,.job-chat-hint{font-size:var(--jf-ui-font-size-xs);color:var(--jf-ui-text-muted);line-height:1.5;margin:0;overflow-wrap:anywhere}
-.job-chat-label{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:var(--jf-ui-space-2);font-size:var(--jf-ui-font-size-xs);color:var(--jf-ui-text-muted)}
-.job-chat-label label{font-weight:600;color:var(--jf-ui-text)}
-.job-chat-label span{font-variant-numeric:tabular-nums}
 .job-chat-review{margin-top:var(--jf-ui-space-4);border:1px solid var(--jf-ui-border);border-radius:var(--jf-ui-radius-card);padding:var(--jf-ui-space-4);background:var(--jf-ui-surface);min-width:0}
 .job-chat-review summary{display:flex;align-items:center;gap:var(--jf-ui-space-2);min-height:44px;cursor:pointer;font-weight:600}
 .job-chat-review section{padding-block:var(--jf-ui-space-3);border-top:1px solid var(--jf-ui-border)}

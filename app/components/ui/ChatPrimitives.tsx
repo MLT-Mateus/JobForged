@@ -5,7 +5,11 @@ import {InlineBrandLoader} from '../InlineBrandLoader';
 import {fieldPlaceholder} from './field-copy';
 export function ChatBubble({role,children}:{role:'assistant'|'user';children:ReactNode}){return <article className={'jf-chat-message is-'+role}>{role==='assistant'&&<span className="jf-chat-avatar"><BrandAsset src="/brand/jobforged-symbol.svg" width={30} height={30} alt=""/></span>}<div className="jf-chat-bubble"><span className="jf-chat-author">{role==='assistant'?'JobForged':'Você'}</span>{children}</div></article>}
 export function ChatProcessing({label='Preparando sua resposta'}:{label?:string}){return <div className="jf-chat-processing" role="status"><InlineBrandLoader originalColors/><span>{label}<span className="jf-chat-dots" aria-hidden="true">...</span></span></div>}
-export function ChatComposer({children}:{children:ReactNode}){return <div className="jf-chat-composer">{children}</div>}
+export function ChatComposer({children}:{children:ReactNode}){return <div className="jf-chat-composer" onPointerDown={event=>{
+ if(event.defaultPrevented||event.button!==0||(event.target as Element).closest('button,a,input,textarea,select,label,[contenteditable],[role="button"]'))return;
+ const field=event.currentTarget.querySelector<HTMLTextAreaElement>('textarea:not(:disabled)');
+ if(field){event.preventDefault();field.focus({preventScroll:true})}
+ }}>{children}</div>}
 
 /** Grow with the draft, then scroll inside the field at the shared viewport limit. */
 export const ChatInput=forwardRef<HTMLTextAreaElement,TextareaHTMLAttributes<HTMLTextAreaElement>>(function ChatInput({value,rows=2,className='',...props},forwardedRef){
