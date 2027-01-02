@@ -1,35 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
+import {prepare as setup,visibleControl} from './support.mjs';
 const {chromium}=await import(process.env.JBFD_PLAYWRIGHT_MODULE||'playwright');
 const browser=await chromium.launch(),results=[],errors=[];
-const out=new URL('../../../outputs/job-chat-ui/',import.meta.url);
+const prepare=async(...args)=>{const fixture=await setup(browser,...args);fixture.page.on('pageerror',e=>errors.push(e.message));return fixture};
+const out=new URL('../../../outputs/'+(process.env.JBFD_CHAT_QA_FOLDER||'job-chat-ui')+'/',import.meta.url);
 await fs.mkdir(out,{recursive:true});
-async function prepare(viewport,theme='light'){
- const context=await browser.newContext({viewport,reducedMotion:'reduce'});
- await context.addInitScript(()=>{
-  const visible=new EventTarget();Object.assign(visible,{width:innerWidth,height:innerHeight,offsetTop:0,offsetLeft:0,scale:1});Object.defineProperty(window,'visualViewport',{value:visible,configurable:true});window.__keyboard=bounds=>{Object.assign(visible,bounds);visible.dispatchEvent(new Event('resize'))};
-  const original=window.fetch.bind(window);window.__chatQA={requests:[],mode:'success'};
-  window.fetch=async(input,init)=>{
-   if(String(input)!=='/api/company/jobs/assistant')return original(input,init);
-   const qa=window.__chatQA;qa.requests.push(JSON.parse(init.body));
-   if(qa.mode==='error')return Response.json({message:'Falha simulada. Sua mensagem foi preservada.'},{status:503});
-   const reply=('Resposta de validação com várias linhas.\n'.repeat(10))+'https://example.invalid/'+('caminho-sem-espacos'.repeat(25));
-   const done={type:'done',reply,patch:qa.mode==='proposal'?{title:'Analista de suporte',description:reply}:{},branches:[],coverage:{completed:[],missing:[]}};
-   if(qa.mode==='stream')return new Response(new ReadableStream({start(controller){const encoder=new TextEncoder();controller.enqueue(encoder.encode(JSON.stringify({type:'reply',text:reply})+'\n'));qa.more=()=>controller.enqueue(encoder.encode(JSON.stringify({type:'reply',text:reply+'\nNovas informações.\n'.repeat(20)})+'\n'));qa.finish=()=>{controller.enqueue(encoder.encode(JSON.stringify(done)+'\n'));controller.close()}}}),{headers:{'Content-Type':'application/x-ndjson'}});
-   return new Response(JSON.stringify(done)+'\n',{headers:{'Content-Type':'application/x-ndjson'}});
-  };
- });
- const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:5191/chat-test?theme='+theme);await page.getByRole('button',{name:'Criar com IA',exact:true}).click();
- const dialog=page.getByRole('dialog',{name:'Criar vaga com IA'});await dialog.waitFor();
- return {context,page,dialog,input:page.getByLabel('Mensagem',{exact:true}),send:page.getByRole('button',{name:'Enviar mensagem',exact:true})};
-}
-async function visibleControl(locator,page,min=0){
- const measured=await locator.evaluate((el,min)=>{const r=el.getBoundingClientRect(),v=visualViewport,f=el.closest('.jf-widget-dialog__footer'),b=f?.getBoundingClientRect();return {visible:r.left>=v.offsetLeft-1&&r.right<=v.offsetLeft+v.width+1&&r.top>=v.offsetTop-1&&r.bottom<=v.offsetTop+v.height+1&&r.height>=min,unclipped:!b||(r.top>=b.top-1&&r.bottom<=b.bottom+1),id:el.id,label:el.getAttribute('aria-label'),rect:r.toJSON(),viewport:{top:v.offsetTop,left:v.offsetLeft,width:v.width,height:v.height}}},min);
- if(!measured.visible||!measured.unclipped){await page.screenshot({path:fileURLToPath(new URL('failure.png',out))});console.log(JSON.stringify(measured))}
- assert(measured.visible,'Control outside visible viewport');assert(measured.unclipped,'Control clipped by footer');
-}
 
 try{
  for(const theme of ['light','dark'])for(const [width,height] of [[320,740],[390,844],[768,1024],[1280,900],[1756,910],[844,390]]){
@@ -37,6 +14,8 @@ try{
   await page.waitForFunction(()=>document.querySelector('dialog')?.getBoundingClientRect().right<=innerWidth+1);
   const box=await dialog.boundingBox();assert(Math.abs(box.width-Math.min(width,620))<2);assert(box.x>=-1&&box.x+box.width<=width+1);
   await visibleControl(page.getByRole('button',{name:'Fechar',exact:true}),page,44);assert(await send.isDisabled());
+  const composer=page.locator('.jf-chat-composer');await input.fill('abcd');await input.press('Home');await input.press('ArrowRight');await input.press('ArrowRight');await page.getByRole('button',{name:'Fechar',exact:true}).focus();const shell=await composer.boundingBox();await composer.click({position:{x:shell.width/2,y:shell.height-4}});assert(await input.evaluate(el=>el.ownerDocument.activeElement===el));await input.pressSequentially('Z');assert.equal(await input.inputValue(),'abZcd');
+  const focus=await input.evaluate(el=>({outline:getComputedStyle(el).outlineStyle,border:getComputedStyle(el).borderTopWidth,shadow:getComputedStyle(el).boxShadow,outer:getComputedStyle(el.closest('.jf-chat-composer')).outlineStyle}));assert.equal(focus.outline,'none');assert.equal(focus.border,'0px');assert.equal(focus.shadow,'none');assert.equal(focus.outer,'solid');await page.getByRole('button',{name:'Fechar',exact:true}).focus();await page.locator('#job-chat-count').click();assert(await input.evaluate(el=>el.ownerDocument.activeElement===el));await input.fill('');
   await page.screenshot({path:fileURLToPath(new URL(`chat-${width}-${theme}.png`,out))});
   const initial=await input.evaluate(el=>el.clientHeight);await input.fill('Linha detalhada para a vaga.\n'.repeat(70));
   const grown=await input.evaluate(el=>({height:el.clientHeight,scroll:el.scrollHeight,font:parseFloat(getComputedStyle(el).fontSize)}));assert(grown.height>initial||height<480);assert(grown.scroll>grown.height);assert(grown.font>=16);

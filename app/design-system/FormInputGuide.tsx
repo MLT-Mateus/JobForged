@@ -22,9 +22,8 @@ export function FormInputGuide(){
    <section className="ds-input-guide__card" aria-labelledby="ds-composer-title">
     <h3 id="ds-composer-title">Input de chat</h3>
     <p>Campo de mensagem com ações agrupadas, sem a área da conversa.</p>
-    <label className="jf-field__label" htmlFor="ds-composer-message">Mensagem</label>
-    <ChatComposer><ChatInput id="ds-composer-message" aria-describedby="ds-composer-help" rows={2} value={message} onChange={e=>setMessage(e.target.value)} placeholder={fieldPlaceholder({label:'Mensagem',placeholder:'Escreva sua mensagem'})}/><footer><div><ActionButton type="button" variant="quiet" disabled aria-label="Anexar arquivo (demonstração)"><Paperclip size={18}/></ActionButton><ActionButton type="button" variant="quiet" disabled aria-label="Gravar áudio (demonstração)"><Mic size={18}/></ActionButton></div><ActionButton type="button" disabled aria-label="Enviar mensagem (demonstração)"><Send size={18}/></ActionButton></footer></ChatComposer>
-    <p id="ds-composer-help">O campo cresce com o texto até o limite da área visível; depois, a rolagem acontece dentro dele. Anexo, áudio e envio são exemplos visuais.</p>
+    <ChatComposer><div className="jf-chat-composer__header"><label htmlFor="ds-composer-message">Mensagem</label></div><ChatInput id="ds-composer-message" aria-describedby="ds-composer-help" rows={2} value={message} onChange={e=>setMessage(e.target.value)} placeholder={fieldPlaceholder({label:'Mensagem',placeholder:'Escreva sua mensagem'})}/><footer><div><ActionButton type="button" variant="quiet" disabled aria-label="Anexar arquivo (demonstração)"><Paperclip size={18}/></ActionButton><ActionButton type="button" variant="quiet" disabled aria-label="Gravar áudio (demonstração)"><Mic size={18}/></ActionButton></div><ActionButton type="button" disabled aria-label="Enviar mensagem (demonstração)"><Send size={18}/></ActionButton></footer></ChatComposer>
+    <p id="ds-composer-help">Um único contorno delimita a mensagem e as ações. Clique no espaço livre, inclusive perto dos botões, para digitar. Os botões mantêm suas próprias ações. O campo cresce com o texto e depois rola internamente. Ações são demonstrações visuais.</p>
     <p>Placeholder curto, ações com nome acessível e mensagem preservada durante a edição.</p>
    </section>
   </div>
